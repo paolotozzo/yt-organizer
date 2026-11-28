@@ -32,6 +32,8 @@ type EmbeddedYoutubePlayerProps = {
   onProgress: (videoId: string, positionSeconds: number, durationSeconds: number) => void;
   onEnded: (videoId: string) => void;
   onError: (errorCode: number) => void;
+  /** Takes all the space it is given instead of a 16:9 frame, e.g. in landscape. */
+  isFillingScreen?: boolean;
   ref?: Ref<EmbeddedYoutubePlayerHandle>;
 };
 
@@ -60,6 +62,7 @@ export function EmbeddedYoutubePlayer({
   onProgress,
   onEnded,
   onError,
+  isFillingScreen = false,
   ref,
 }: EmbeddedYoutubePlayerProps) {
   const webViewRef = useRef<ComponentRef<typeof WebView>>(null);
@@ -107,7 +110,7 @@ export function EmbeddedYoutubePlayer({
   }
 
   return (
-    <View style={styles.frame}>
+    <View style={isFillingScreen ? styles.fillingFrame : styles.frame}>
       <WebView
         ref={webViewRef}
         source={{ html: pageHtml, baseUrl: APP_ORIGIN }}
@@ -185,6 +188,10 @@ const styles = StyleSheet.create({
   frame: {
     width: '100%',
     aspectRatio: VIDEO_ASPECT_RATIO,
+    backgroundColor: colors.videoBackdrop,
+  },
+  fillingFrame: {
+    flex: 1,
     backgroundColor: colors.videoBackdrop,
   },
   webView: {

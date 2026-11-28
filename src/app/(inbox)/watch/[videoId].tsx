@@ -1,7 +1,15 @@
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef, useState } from 'react';
-import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import {
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
@@ -19,6 +27,7 @@ import { VideoDescription } from '@/features/player/components/VideoDescription'
 import { VideoSummary } from '@/features/player/components/VideoSummary';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { useRotationWhileFocused } from '@/features/player/useRotationWhileFocused';
 import { getResumePositionSeconds } from '@/features/player/watchProgress';
 import { isEmbedRefusedError } from '@/features/player/youtubeEmbedPage';
 import { buildVideoUrl } from '@/features/videos/channelVideo';
@@ -35,7 +44,8 @@ type PlaybackError = { videoId: string; errorCode: number };
 /**
  * Plays a video in YouTube's embedded player, with its details, share and save, and the
  * rest of the list it was opened from as "Up next". Everything shown comes from data already
- * loaded, so opening a video costs no API quota.
+ * loaded, so opening a video costs no API quota. Turning the phone sideways shows only the
+ * video, filling the screen.
  */
 export default function WatchVideoScreen() {
   const { videoId } = useLocalSearchParams<{ videoId: string }>();
@@ -57,6 +67,9 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
   const { getProgress, recordPosition, markWatched } = useWatchProgress();
   const [playbackError, setPlaybackError] = useState<PlaybackError | null>(null);
   const [isSaveSheetVisible, setIsSaveSheetVisible] = useState(false);
+  const windowSize = useWindowDimensions();
+  const isLandscape = windowSize.width > windowSize.height;
+  useRotationWhileFocused();
 
   const currentError = playbackError?.videoId === video.videoId ? playbackError : null;
   const canPlayHere = video.isEmbeddable !== false && currentError === null;
@@ -70,30 +83,37 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <ScreenTopBar
-        title={video.channelTitle}
-        subtitle={`${queueIndex + 1} of ${queue.length} in this list`}
-        leading={
-          <Avatar
-            imageUrl={video.channelThumbnailUrl}
-            name={video.channelTitle}
-            size={TOP_BAR_AVATAR_SIZE}
-          />
-        }
-      >
-        <IconButton
-          iconName="view-list-outline"
-          color={colors.accent}
-          accessibilityLabel={`All videos from ${video.channelTitle}`}
-          onPress={() =>
-            router.dismissTo({
-              pathname: '/channels/[channelId]',
-              params: { channelId: video.channelId },
-            })
+    // Every part keeps its place in the tree when rotating, so the player isn't reloaded.
+    <SafeAreaView
+      style={[styles.screen, isLandscape && styles.landscapeScreen]}
+      edges={isLandscape ? ['left', 'right'] : ['top', 'left', 'right']}
+    >
+      <StatusBar hidden={isLandscape} />
+      {isLandscape ? null : (
+        <ScreenTopBar
+          title={video.channelTitle}
+          subtitle={`${queueIndex + 1} of ${queue.length} in this list`}
+          leading={
+            <Avatar
+              imageUrl={video.channelThumbnailUrl}
+              name={video.channelTitle}
+              size={TOP_BAR_AVATAR_SIZE}
+            />
           }
-        />
-      </ScreenTopBar>
+        >
+          <IconButton
+            iconName="view-list-outline"
+            color={colors.accent}
+            accessibilityLabel={`All videos from ${video.channelTitle}`}
+            onPress={() =>
+              router.dismissTo({
+                pathname: '/channels/[channelId]',
+                params: { channelId: video.channelId },
+              })
+            }
+          />
+        </ScreenTopBar>
+      )}
 
       {canPlayHere ? (
         <EmbeddedYoutubePlayer
@@ -103,6 +123,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
           onProgress={recordPosition}
           onEnded={markWatched}
           onError={handlePlayerError}
+          isFillingScreen={isLandscape}
         />
       ) : (
         <PlaybackUnavailableNotice
@@ -114,37 +135,39 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
         />
       )}
 
-      <ScrollView contentContainerStyle={styles.details}>
-        <VideoSummary video={video} now={now} />
-        <View style={styles.actions}>
-          <PillButton
-            iconName="share-variant-outline"
-            label="Share"
-            onPress={() => shareVideo(video)}
+      {isLandscape ? null : (
+        <ScrollView contentContainerStyle={styles.details}>
+          <VideoSummary video={video} now={now} />
+          <View style={styles.actions}>
+            <PillButton
+              iconName="share-variant-outline"
+              label="Share"
+              onPress={() => shareVideo(video)}
+            />
+            <PillButton
+              iconName="playlist-plus"
+              label="Save"
+              onPress={() => setIsSaveSheetVisible(true)}
+            />
+            <PillButton
+              iconName="open-in-new"
+              label="YouTube"
+              accessibilityHint="Opens this video in the YouTube app"
+              onPress={openInYoutube}
+            />
+          </View>
+          {video.description ? (
+            <VideoDescription
+              description={video.description}
+              onTimestampPress={(seconds) => playerRef.current?.seekTo(seconds)}
+            />
+          ) : null}
+          <UpNextList
+            videos={upNextVideos}
+            onVideoPress={(nextVideo) => router.setParams({ videoId: nextVideo.videoId })}
           />
-          <PillButton
-            iconName="playlist-plus"
-            label="Save"
-            onPress={() => setIsSaveSheetVisible(true)}
-          />
-          <PillButton
-            iconName="open-in-new"
-            label="YouTube"
-            accessibilityHint="Opens this video in the YouTube app"
-            onPress={openInYoutube}
-          />
-        </View>
-        {video.description ? (
-          <VideoDescription
-            description={video.description}
-            onTimestampPress={(seconds) => playerRef.current?.seekTo(seconds)}
-          />
-        ) : null}
-        <UpNextList
-          videos={upNextVideos}
-          onVideoPress={(nextVideo) => router.setParams({ videoId: nextVideo.videoId })}
-        />
-      </ScrollView>
+        </ScrollView>
+      )}
 
       <SaveVideoSheet
         video={isSaveSheetVisible ? video : null}
@@ -155,7 +178,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
         }}
         onClose={() => setIsSaveSheetVisible(false)}
       />
-      <NavigationBarScrim />
+      {isLandscape ? null : <NavigationBarScrim />}
     </SafeAreaView>
   );
 }
@@ -195,6 +218,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  landscapeScreen: {
+    backgroundColor: colors.videoBackdrop,
   },
   details: {
     gap: spacing.medium,

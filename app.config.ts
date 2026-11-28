@@ -71,6 +71,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-background-task',
     'expo-localization',
     'expo-notifications',
+    // Lets the player screen rotate while the rest of the app stays portrait.
+    ['expo-screen-orientation', { initialOrientation: 'PORTRAIT_UP' }],
     [
       '@react-native-google-signin/google-signin',
       { iosUrlScheme: buildGoogleIosUrlScheme(GOOGLE_OAUTH_CLIENT_IDS.iosClientId) },

@@ -1,0 +1,194 @@
+import Constants from 'expo-constants';
+import * as Linking from 'expo-linking';
+import { useFocusEffect } from 'expo-router';
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ComponentRef,
+  type Ref,
+} from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
+
+import {
+  buildEmbedPageHtml,
+  parseEmbedPageMessage,
+  type EmbedPageMessage,
+} from '@/features/player/youtubeEmbedPage';
+import { colors } from '@/theme/colors';
+
+export type EmbeddedYoutubePlayerHandle = {
+  seekTo: (seconds: number) => void;
+};
+
+type EmbeddedYoutubePlayerProps = {
+  videoId: string;
+  /** Where playback starts, for the first video and for each video switched to. */
+  startSeconds: number;
+  onProgress: (videoId: string, positionSeconds: number, durationSeconds: number) => void;
+  onEnded: (videoId: string) => void;
+  onError: (errorCode: number) => void;
+  ref?: Ref<EmbeddedYoutubePlayerHandle>;
+};
+
+const VIDEO_ASPECT_RATIO = 16 / 9;
+
+/**
+ * YouTube asks apps that embed its player in a WebView to identify themselves through the
+ * page's origin, as https://<application id>. Without it, many videos refuse to play.
+ */
+function buildAppOrigin(): string {
+  const applicationId =
+    Constants.expoConfig?.android?.package ?? Constants.expoConfig?.ios?.bundleIdentifier ?? '';
+  return `https://${applicationId.toLowerCase()}`;
+}
+
+const APP_ORIGIN = buildAppOrigin();
+
+/**
+ * YouTube's own embedded player, unmodified, in a 16:9 frame. Switching `videoId` loads the
+ * next video in the same player. Playback pauses whenever the screen or the app goes out of
+ * sight, since YouTube doesn't allow playing in the background.
+ */
+export function EmbeddedYoutubePlayer({
+  videoId,
+  startSeconds,
+  onProgress,
+  onEnded,
+  onError,
+  ref,
+}: EmbeddedYoutubePlayerProps) {
+  const webViewRef = useRef<ComponentRef<typeof WebView>>(null);
+  const loadedVideoIdRef = useRef(videoId);
+  // Built once: later videos load through the player API, without reloading the page.
+  const [pageHtml] = useState(() =>
+    buildEmbedPageHtml({ videoId, startSeconds, origin: APP_ORIGIN }),
+  );
+
+  const runInPage = useCallback((script: string) => {
+    webViewRef.current?.injectJavaScript(`${script}; true;`);
+  }, []);
+
+  const pause = useCallback(() => runInPage('window.channelDesk.pause()'), [runInPage]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      seekTo: (seconds) => runInPage(`window.channelDesk.seekTo(${Number(seconds)})`),
+    }),
+    [runInPage],
+  );
+
+  useEffect(() => {
+    if (loadedVideoIdRef.current === videoId) {
+      return;
+    }
+
+    loadedVideoIdRef.current = videoId;
+    runInPage(
+      `window.channelDesk.loadVideo(${JSON.stringify(videoId)}, ${Number(startSeconds)})`,
+    );
+    // Only a new video reloads; the start position is read at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videoId, runInPage]);
+
+  usePauseWhenOutOfSight(pause);
+
+  function handleMessage(event: WebViewMessageEvent) {
+    const message = parseEmbedPageMessage(event.nativeEvent.data);
+
+    if (message) {
+      dispatchPageMessage(message, { onProgress, onEnded, onError });
+    }
+  }
+
+  return (
+    <View style={styles.frame}>
+      <WebView
+        ref={webViewRef}
+        source={{ html: pageHtml, baseUrl: APP_ORIGIN }}
+        originWhitelist={['*']}
+        onMessage={handleMessage}
+        onShouldStartLoadWithRequest={keepPlayerPageInApp}
+        onOpenWindow={(event) => openOutsideApp(event.nativeEvent.targetUrl)}
+        allowsInlineMediaPlayback
+        allowsFullscreenVideo
+        mediaPlaybackRequiresUserAction={false}
+        style={styles.webView}
+      />
+    </View>
+  );
+}
+
+function dispatchPageMessage(
+  message: EmbedPageMessage,
+  handlers: Pick<EmbeddedYoutubePlayerProps, 'onProgress' | 'onEnded' | 'onError'>,
+) {
+  switch (message.type) {
+    case 'progress':
+      handlers.onProgress(message.videoId, message.positionSeconds, message.durationSeconds);
+      break;
+    case 'ended':
+      if (message.videoId) {
+        handlers.onEnded(message.videoId);
+      }
+      break;
+    case 'error':
+      handlers.onError(message.errorCode);
+      break;
+    case 'ready':
+      break;
+  }
+}
+
+/** Pauses when the user leaves the screen (it stays mounted under the next one) or the app. */
+function usePauseWhenOutOfSight(pause: () => void) {
+  useFocusEffect(useCallback(() => pause, [pause]));
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (appState) => {
+      if (appState !== 'active') {
+        pause();
+      }
+    });
+
+    return () => subscription.remove();
+  }, [pause]);
+}
+
+/**
+ * The player page and YouTube's frames inside it load in the WebView. Anything the user
+ * opens from the player, such as the YouTube logo, goes to the YouTube app or the browser.
+ */
+function keepPlayerPageInApp(request: ShouldStartLoadRequest): boolean {
+  const isPlayerPage = request.url.startsWith(APP_ORIGIN) || request.url.startsWith('about:');
+
+  if (request.isTopFrame === false || isPlayerPage) {
+    return true;
+  }
+
+  openOutsideApp(request.url);
+  return false;
+}
+
+function openOutsideApp(url: string) {
+  Linking.openURL(url).catch((error: unknown) => {
+    console.warn(`Could not open ${url}`, error);
+  });
+}
+
+const styles = StyleSheet.create({
+  frame: {
+    width: '100%',
+    aspectRatio: VIDEO_ASPECT_RATIO,
+    backgroundColor: colors.videoBackdrop,
+  },
+  webView: {
+    flex: 1,
+    backgroundColor: colors.videoBackdrop,
+  },
+});

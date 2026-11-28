@@ -26,18 +26,21 @@ type VideoResource = {
   snippet?: {
     title?: string;
     publishedAt?: string;
+    description?: string;
     liveBroadcastContent?: string;
     thumbnails?: YoutubeThumbnails;
   };
   contentDetails?: { duration?: string };
-  statistics?: { viewCount?: string };
+  statistics?: { viewCount?: string; likeCount?: string; commentCount?: string };
+  status?: { embeddable?: boolean };
 };
 
 type VideoListResponse = { items?: VideoResource[] };
 
 /**
  * One page of the channel's uploads, newest first: the ids come from the uploads playlist,
- * then videos.list adds duration, view count and live status for the whole page at once.
+ * then videos.list adds duration, counts, description, live status and whether the video can
+ * be embedded, for the whole page at once.
  */
 export async function fetchChannelVideosPage(
   accessToken: string,
@@ -89,7 +92,8 @@ async function fetchVideoDetails(accessToken: string, videoIds: string[]): Promi
   }
 
   const response = await fetchYoutubeResource<VideoListResponse>(accessToken, 'videos', {
-    part: 'snippet,contentDetails,statistics',
+    // videos.list costs 1 unit whatever parts are asked for, so `status` comes for free.
+    part: 'snippet,contentDetails,statistics,status',
     id: videoIds.join(','),
     maxResults: String(videoIds.length),
   });
@@ -114,17 +118,30 @@ function toChannelVideo(resource: VideoResource): ChannelVideo | null {
     return null;
   }
 
-  const viewCount = Number(resource.statistics?.viewCount);
-
   return {
     videoId: resource.id,
     title: resource.snippet.title ?? 'Untitled video',
     thumbnailUrl: pickThumbnailUrl(resource.snippet.thumbnails),
     publishedAt,
     durationSeconds: parseIsoDuration(resource.contentDetails?.duration ?? ''),
-    viewCount: Number.isFinite(viewCount) ? viewCount : null,
+    viewCount: parseCount(resource.statistics?.viewCount),
     liveStatus: toLiveStatus(resource.snippet.liveBroadcastContent),
+    description: resource.snippet.description ?? '',
+    likeCount: parseCount(resource.statistics?.likeCount),
+    commentCount: parseCount(resource.statistics?.commentCount),
+    // Missing only if YouTube leaves the part out; assume embeddable and let the player say.
+    isEmbeddable: resource.status?.embeddable ?? true,
   };
+}
+
+/** YouTube sends counts as strings, and leaves them out when the channel hides them. */
+function parseCount(count: string | undefined): number | null {
+  if (count === undefined) {
+    return null;
+  }
+
+  const parsedCount = Number(count);
+  return Number.isFinite(parsedCount) ? parsedCount : null;
 }
 
 /** "high" (480x360) is sharp enough for a full-width phone card and always present. */

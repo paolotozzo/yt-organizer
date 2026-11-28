@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { IconButton, type IconName } from '@/components/IconButton';
+import { WatchProgressBar } from '@/features/player/components/WatchProgressBar';
 import { formatTimeAgo } from '@/features/sorting/formatRelativeTime';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
@@ -31,8 +32,8 @@ const CHANNEL_AVATAR_SIZE = 36;
 const THUMBNAIL_ASPECT_RATIO = 16 / 9;
 
 /**
- * Full-width thumbnail with its length, then the title, channel, views and age below, and an
- * action button beside them.
+ * Full-width thumbnail with its length and how much was watched, then the title, channel,
+ * views and age below, and an action button beside them.
  */
 export const VideoCard = memo(function VideoCard({
   video,
@@ -45,7 +46,7 @@ export const VideoCard = memo(function VideoCard({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={video.title}
-      accessibilityHint="Opens the video on YouTube"
+      accessibilityHint="Plays the video"
       onPress={() => onPress(video)}
       style={({ pressed }) => [styles.card, pressed && styles.pressedCard]}
     >
@@ -62,6 +63,7 @@ export const VideoCard = memo(function VideoCard({
           />
         ) : null}
         <ThumbnailBadge video={video} />
+        <WatchProgressBar videoId={video.videoId} />
       </View>
 
       <View style={styles.details}>

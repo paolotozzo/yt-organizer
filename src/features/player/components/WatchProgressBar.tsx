@@ -1,0 +1,44 @@
+import { StyleSheet, View } from 'react-native';
+
+import { useWatchProgress } from '@/features/player/WatchProgressProvider';
+import { getWatchedFraction } from '@/features/player/watchProgress';
+import { colors } from '@/theme/colors';
+
+/**
+ * A thin bar along the bottom of a thumbnail showing how much of the video was seen. Place it
+ * inside a thumbnail container; it draws nothing for unseen videos.
+ */
+export function WatchProgressBar({ videoId }: { videoId: string }) {
+  const { getProgress } = useWatchProgress();
+  const watchedFraction = getWatchedFraction(getProgress(videoId));
+  const watchedPercent = Math.round(watchedFraction * 100);
+
+  if (watchedFraction <= 0) {
+    return null;
+  }
+
+  return (
+    <View
+      style={styles.track}
+      accessible
+      accessibilityLabel={watchedFraction >= 1 ? 'Watched' : `${watchedPercent}% watched`}
+    >
+      <View style={[styles.fill, { width: `${watchedFraction * 100}%` }]} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  track: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 3,
+    backgroundColor: colors.mediaOverlay,
+  },
+  fill: {
+    height: '100%',
+    backgroundColor: colors.accent,
+  },
+});

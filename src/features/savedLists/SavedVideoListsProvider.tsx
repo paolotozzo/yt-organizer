@@ -105,7 +105,7 @@ export function SavedVideoListsProvider({
           type: 'videoAdded',
           listId,
           video: {
-            ...video,
+            ...withoutDescription(video),
             channelId: channel.channelId,
             channelTitle: channel.title,
             channelThumbnailUrl: channel.thumbnailUrl,
@@ -122,6 +122,16 @@ export function SavedVideoListsProvider({
       {children}
     </SavedVideoListsContext.Provider>
   );
+}
+
+/**
+ * Descriptions can run to thousands of characters and every list is stored as one value on
+ * the device, so lists keep only what their cards and the player screen's header need.
+ */
+function withoutDescription(video: ChannelVideo): ChannelVideo {
+  const listedVideo = { ...video };
+  delete listedVideo.description;
+  return listedVideo;
 }
 
 export function useSavedVideoLists(): SavedVideoListsContextValue {

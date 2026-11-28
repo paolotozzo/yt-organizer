@@ -1,5 +1,4 @@
 import { FlashList } from '@shopify/flash-list';
-import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text } from 'react-native';
@@ -9,6 +8,7 @@ import { IconButton } from '@/components/IconButton';
 import { NameSheet } from '@/components/NameSheet';
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
+import { useWatchQueue } from '@/features/player/WatchQueueProvider';
 import { useSavedVideoLists } from '@/features/savedLists/SavedVideoListsProvider';
 import {
   LIST_NAME_FIELD,
@@ -16,7 +16,7 @@ import {
   type SavedVideo,
   type SavedVideoList,
 } from '@/features/savedLists/savedVideoLists';
-import { buildVideoUrl, type ChannelVideo } from '@/features/videos/channelVideo';
+import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { formatVideoCount } from '@/features/videos/components/SaveTargetOption';
 import { VideoCard, type VideoCardAction } from '@/features/videos/components/VideoCard';
 import { colors, spacing } from '@/theme/colors';
@@ -45,9 +45,11 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
   const [isRenameSheetVisible, setIsRenameSheetVisible] = useState(false);
   const now = useCurrentTime();
 
-  const openVideo = useCallback((video: ChannelVideo) => {
-    Linking.openURL(buildVideoUrl(video.videoId));
-  }, []);
+  const { playVideo } = useWatchQueue();
+  const openVideo = useCallback(
+    (video: ChannelVideo) => playVideo(video.videoId, list.videos),
+    [list.videos, playVideo],
+  );
   const removeAction = useMemo<VideoCardAction>(
     () => ({
       iconName: 'bookmark-remove-outline',

@@ -1,0 +1,159 @@
+/**
+ * The page the player screen's WebView loads: YouTube's official IFrame Player API, filling
+ * the view, with a small bridge that reports playback to the app and takes commands back.
+ * The player itself is never altered or covered, as YouTube's embedding terms require.
+ */
+
+/**
+ * Messages the page sends to the app. Times are in seconds. Playback messages name their
+ * video, since a report about the previous video can arrive after the next one was loaded.
+ */
+export type EmbedPageMessage =
+  | { type: 'ready' }
+  | { type: 'progress'; videoId: string; positionSeconds: number; durationSeconds: number }
+  | { type: 'ended'; videoId: string }
+  | { type: 'error'; errorCode: number };
+
+/**
+ * IFrame API errors meaning this video can't play outside YouTube: 101 and 150 when the
+ * uploader disallows embedding, 153 when YouTube can't tell which app embeds it.
+ */
+const EMBED_REFUSED_ERROR_CODES: readonly number[] = [101, 150, 153];
+
+export function isEmbedRefusedError(errorCode: number): boolean {
+  return EMBED_REFUSED_ERROR_CODES.includes(errorCode);
+}
+
+/** How often the page reports the position while playing. */
+const PROGRESS_REPORT_INTERVAL_MILLISECONDS = 5_000;
+
+type EmbedPageOptions = {
+  videoId: string;
+  startSeconds: number;
+  /** Where the page claims to be served from, which YouTube uses to identify the app. */
+  origin: string;
+};
+
+export function buildEmbedPageHtml({ videoId, startSeconds, origin }: EmbedPageOptions): string {
+  const playerOptions = {
+    videoId,
+    playerVars: {
+      autoplay: 1,
+      playsinline: 1,
+      start: Math.floor(startSeconds),
+      // Suggestions at the end come from the same channel only.
+      rel: 0,
+      origin,
+    },
+  };
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #player { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="player"></div>
+<script>
+  var player = null;
+  var progressTimer = null;
+
+  function send(message) {
+    window.ReactNativeWebView.postMessage(JSON.stringify(message));
+  }
+
+  function currentVideoId() {
+    var videoData = player && player.getVideoData ? player.getVideoData() : null;
+    return videoData && videoData.video_id ? videoData.video_id : null;
+  }
+
+  function reportProgress() {
+    var videoId = currentVideoId();
+    if (!videoId || !player.getDuration) {
+      return;
+    }
+    send({
+      type: 'progress',
+      videoId: videoId,
+      positionSeconds: player.getCurrentTime(),
+      durationSeconds: player.getDuration(),
+    });
+  }
+
+  function stopProgressReports() {
+    if (progressTimer !== null) {
+      clearInterval(progressTimer);
+      progressTimer = null;
+    }
+  }
+
+  function handleStateChange(event) {
+    if (event.data === YT.PlayerState.PLAYING) {
+      stopProgressReports();
+      progressTimer = setInterval(reportProgress, ${PROGRESS_REPORT_INTERVAL_MILLISECONDS});
+      return;
+    }
+
+    stopProgressReports();
+
+    if (event.data === YT.PlayerState.ENDED) {
+      send({ type: 'ended', videoId: currentVideoId() });
+    } else if (event.data === YT.PlayerState.PAUSED) {
+      reportProgress();
+    }
+  }
+
+  window.channelDesk = {
+    pause: function () {
+      if (player && player.pauseVideo) {
+        player.pauseVideo();
+      }
+    },
+    seekTo: function (seconds) {
+      if (player && player.seekTo) {
+        player.seekTo(seconds, true);
+        player.playVideo();
+      }
+    },
+    loadVideo: function (videoId, startSeconds) {
+      if (player && player.loadVideoById) {
+        reportProgress();
+        player.loadVideoById({ videoId: videoId, startSeconds: startSeconds });
+      }
+    },
+    reportProgress: reportProgress,
+  };
+
+  function onYouTubeIframeAPIReady() {
+    var options = ${JSON.stringify(playerOptions)};
+    options.events = {
+      onReady: function () { send({ type: 'ready' }); },
+      onStateChange: handleStateChange,
+      onError: function (event) { send({ type: 'error', errorCode: Number(event.data) }); },
+    };
+    player = new YT.Player('player', options);
+  }
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>`;
+}
+
+/** Reads a message from the page, ignoring anything that doesn't look like one. */
+export function parseEmbedPageMessage(data: string): EmbedPageMessage | null {
+  try {
+    const message: unknown = JSON.parse(data);
+
+    if (typeof message !== 'object' || message === null || !('type' in message)) {
+      return null;
+    }
+
+    return message as EmbedPageMessage;
+  } catch {
+    return null;
+  }
+}

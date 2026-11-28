@@ -20,6 +20,8 @@ export const colors = {
   /** Text on dark overlays drawn over thumbnails, such as the video length. */
   onMedia: '#FFFFFF',
   mediaOverlay: 'rgba(0, 0, 0, 0.8)',
+  /** Behind the video player and its letterboxing. */
+  videoBackdrop: '#000000',
   warning: '#F5A524',
   danger: '#FF6B6B',
 } as const;

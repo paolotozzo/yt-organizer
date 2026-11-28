@@ -1,5 +1,4 @@
 import { FlashList } from '@shopify/flash-list';
-import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
@@ -16,7 +15,8 @@ import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { TopicsSheet } from '@/features/inbox/components/TopicsSheet';
 import { SaveVideoSheet } from '@/features/videos/components/SaveVideoSheet';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import { buildVideoUrl, type ChannelVideo } from '@/features/videos/channelVideo';
+import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { VideoCard, type VideoCardAction } from '@/features/videos/components/VideoCard';
 import { useChannelVideos } from '@/features/videos/useChannelVideos';
 import { colors, spacing } from '@/theme/colors';
@@ -25,7 +25,7 @@ import { useCurrentTime } from '@/utils/useCurrentTime';
 const TOP_BAR_AVATAR_SIZE = 32;
 
 /**
- * A channel's uploads, newest first. Tapping a video opens it in the YouTube app; its save
+ * A channel's uploads, newest first. Tapping a video plays it in the app; its save
  * button adds it to a list or playlist. The folder button picks the channel's topics.
  */
 export default function ChannelVideosScreen() {
@@ -48,9 +48,22 @@ export default function ChannelVideosScreen() {
   const [videoToSave, setVideoToSave] = useState<ChannelVideo | null>(null);
   const [isTopicsSheetVisible, setIsTopicsSheetVisible] = useState(false);
 
-  const openVideo = useCallback((video: ChannelVideo) => {
-    Linking.openURL(buildVideoUrl(video.videoId));
-  }, []);
+  const { playVideo } = useWatchQueue();
+  const loadedVideos = videos.state.status === 'loaded' ? videos.state.value.videos : null;
+  const openVideo = useCallback(
+    (video: ChannelVideo) => {
+      const queue = (loadedVideos ?? [video]).map(
+        (loadedVideo): QueuedVideo => ({
+          ...loadedVideo,
+          channelId,
+          channelTitle,
+          channelThumbnailUrl,
+        }),
+      );
+      playVideo(video.videoId, queue);
+    },
+    [channelId, channelThumbnailUrl, channelTitle, loadedVideos, playVideo],
+  );
   const saveAction = useMemo<VideoCardAction>(
     () => ({ iconName: 'playlist-plus', label: 'Save', onPress: setVideoToSave }),
     [setVideoToSave],

@@ -10,6 +10,17 @@ export type ChannelVideo = {
   /** Null when the channel hides its view counts. */
   viewCount: number | null;
   liveStatus: 'none' | 'live' | 'upcoming';
+  /**
+   * The fields below come with the same videos.list call at no extra quota cost. They are
+   * optional because videos cached or saved before they were added don't have them.
+   */
+  description?: string;
+  /** Null when the channel hides its like count. */
+  likeCount?: number | null;
+  /** Null when comments are turned off. */
+  commentCount?: number | null;
+  /** False when the uploader doesn't allow playing the video outside YouTube. */
+  isEmbeddable?: boolean;
 };
 
 /** One page of a channel's uploads, newest first, plus the token for the next page. */
@@ -53,6 +64,26 @@ export function isChannelVideo(value: unknown): value is ChannelVideo {
     (candidate.viewCount === null || typeof candidate.viewCount === 'number') &&
     (candidate.liveStatus === 'none' ||
       candidate.liveStatus === 'live' ||
-      candidate.liveStatus === 'upcoming')
+      candidate.liveStatus === 'upcoming') &&
+    isOptional(candidate.description, isString) &&
+    isOptional(candidate.likeCount, isNullableNumber) &&
+    isOptional(candidate.commentCount, isNullableNumber) &&
+    isOptional(candidate.isEmbeddable, isBoolean)
   );
+}
+
+function isOptional(value: unknown, isExpectedType: (value: unknown) => boolean): boolean {
+  return value === undefined || isExpectedType(value);
+}
+
+function isString(value: unknown): boolean {
+  return typeof value === 'string';
+}
+
+function isNullableNumber(value: unknown): boolean {
+  return value === null || typeof value === 'number';
+}
+
+function isBoolean(value: unknown): boolean {
+  return typeof value === 'boolean';
 }

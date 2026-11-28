@@ -29,8 +29,12 @@ export type ChannelVideosPage = {
   nextPageToken: string | null;
 };
 
-export function buildVideoUrl(videoId: string): string {
-  return `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+/** The video's YouTube link, optionally starting at a moment (YouTube's `t` parameter). */
+export function buildVideoUrl(videoId: string, startSeconds = 0): string {
+  const videoUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+  const wholeSeconds = Math.floor(startSeconds);
+
+  return wholeSeconds > 0 ? `${videoUrl}&t=${wholeSeconds}s` : videoUrl;
 }
 
 /** Checks data read back from the cache before trusting it as a page of videos. */

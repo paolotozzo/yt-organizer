@@ -60,7 +60,9 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
 
   const currentError = playbackError?.videoId === video.videoId ? playbackError : null;
   const canPlayHere = video.isEmbeddable !== false && currentError === null;
-  const openInYoutube = () => openVideoInYoutube(video.videoId);
+  // Continues where the user is; positions are reported every few seconds and on pause.
+  const openInYoutube = () =>
+    openVideoInYoutube(video.videoId, getProgress(video.videoId)?.positionSeconds ?? 0);
 
   const handlePlayerError = useCallback(
     (errorCode: number) => setPlaybackError({ videoId: video.videoId, errorCode }),
@@ -177,8 +179,8 @@ function VideoNotLoadedScreen({ videoId }: { videoId: string }) {
   );
 }
 
-function openVideoInYoutube(videoId: string) {
-  Linking.openURL(buildVideoUrl(videoId)).catch((error: unknown) => {
+function openVideoInYoutube(videoId: string, startSeconds = 0) {
+  Linking.openURL(buildVideoUrl(videoId, startSeconds)).catch((error: unknown) => {
     console.warn(`Could not open video ${videoId} in YouTube`, error);
   });
 }

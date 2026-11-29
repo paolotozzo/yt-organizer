@@ -93,19 +93,18 @@ function TodayBriefingView() {
         <>
           <View style={styles.controls}>
             <Text style={styles.controlsLabel}>Time today</Text>
-            {DAILY_BUDGET_CHOICES_MINUTES.map((minutes, choiceIndex) => (
+            {DAILY_BUDGET_CHOICES_MINUTES.map((minutes) => (
               <TvChip
                 key={minutes}
                 label={formatMinutes(minutes * 60)}
                 isSelected={briefing.budgetMinutes === minutes}
                 onSelect={() => briefing.setBudgetMinutes(minutes)}
                 selectsOnFocus={false}
-                hasTVPreferredFocus={!firstUnwatchedItem && choiceIndex === 0}
               />
             ))}
             <View style={styles.controlsGap} />
             {firstUnwatchedItem ? (
-              <TvButton label="Play all" iconName="play" onPress={playAll} hasTVPreferredFocus />
+              <TvButton label="Play all" iconName="play" onPress={playAll} />
             ) : null}
             <TvButton label="New list" iconName="shuffle-variant" onPress={briefing.createNewPlan} />
           </View>
@@ -136,7 +135,6 @@ function TodayBriefingView() {
         now={now}
         onPlay={playVideo}
         header={header}
-        focusesFirstRow={false}
       />
     </View>
   );

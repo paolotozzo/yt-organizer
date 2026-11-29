@@ -1,9 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Tabs, useIsFocused } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
+import { useRef, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
+import { TvWebViewPrewarmer } from '@/features/player/components/tv/TvWebViewPrewarmer';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
@@ -18,27 +20,76 @@ const TV_MENU_ITEMS: readonly TvMenuItem[] = [
 ];
 
 /**
+ * A focus move from one menu item to the next reaches the new item within a few milliseconds of
+ * leaving the old one. A focus that arrives without such a departure came from elsewhere.
+ */
+const MENU_FOCUS_MOVE_MILLISECONDS = 150;
+
+/**
  * The Google TV layout: the phone's four tabs as a menu down the left side, which the remote
- * reaches by pressing left from the content. Focusing an item opens its section, as on Google TV.
+ * reaches by pressing left from the content. Moving the focus up and down the menu opens each
+ * section, as on Google TV.
  */
 export function MainTabsLayout() {
   return (
-    <Tabs
-      tabBar={(props) => <TvSideMenu {...props} />}
-      screenOptions={{ headerShown: false, tabBarPosition: 'left', sceneStyle: styles.scene }}
-    >
-      {TV_MENU_ITEMS.map((item) => (
-        <Tabs.Screen key={item.routeName} name={item.routeName} options={{ title: item.title }} />
-      ))}
-    </Tabs>
+    <>
+      <Tabs
+        tabBar={(props) => <TvSideMenu {...props} />}
+        screenOptions={{
+          headerShown: false,
+          tabBarPosition: 'left',
+          sceneStyle: styles.scene,
+        }}
+      >
+        {TV_MENU_ITEMS.map((item) => (
+          <Tabs.Screen key={item.routeName} name={item.routeName} options={{ title: item.title }} />
+        ))}
+      </Tabs>
+      <TvWebViewPrewarmer />
+    </>
   );
 }
 
+type FocusableView = ComponentRef<typeof View> & { requestTVFocus?: () => void };
+
+/**
+ * Moving the focus up and down the menu opens each section. A focus that lands on the menu any
+ * other way (the remote entering it from the content, or Android placing a dropped focus on the
+ * first item, Home) instead goes to the item of the open section, as in Google TV's own menu.
+ * The two are told apart by timing: a move within the menu arrives right after another item
+ * lost the focus.
+ *
+ * Items are keyed by route name, not route key: the tab navigator gives a section a new key the
+ * first time it opens, and a new React key remounted the focused item, dropping the focus.
+ */
 function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
-  // While a screen such as the player covers the tabs, Android may hand the focus to a menu item
-  // underneath (e.g. when the player's WebView takes none). Opening its section then would close
-  // the covering screen, so focus only opens a section while the tabs are on screen.
   const areTabsOnScreen = useIsFocused();
+  const isFocusMovingWithinMenuRef = useRef(false);
+  const itemViewsRef = useRef(new Map<string, FocusableView>());
+  const openRouteName = state.routes[state.index]?.name;
+
+  function markFocusLeftMenuItem() {
+    isFocusMovingWithinMenuRef.current = true;
+    setTimeout(() => {
+      isFocusMovingWithinMenuRef.current = false;
+    }, MENU_FOCUS_MOVE_MILLISECONDS);
+  }
+
+  function handleItemFocus(routeName: string, routeKey: string) {
+    const hasMovedWithinMenu = isFocusMovingWithinMenuRef.current;
+    // One blur allows one section change.
+    isFocusMovingWithinMenuRef.current = false;
+
+    if (!areTabsOnScreen) {
+      return;
+    }
+
+    if (hasMovedWithinMenu) {
+      navigateToTab(routeKey);
+    } else if (routeName !== openRouteName && openRouteName) {
+      itemViewsRef.current.get(openRouteName)?.requestTVFocus?.();
+    }
+  }
 
   return (
     <View style={styles.menu} accessibilityRole="tablist">
@@ -54,15 +105,19 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
 
         return (
           <Pressable
-            key={route.key}
+            key={route.name}
             accessibilityRole="tab"
             accessibilityState={{ selected: isOpen }}
             accessibilityLabel={item.title}
-            onFocus={() => {
-              if (areTabsOnScreen) {
-                navigateToTab(route.key);
+            ref={(view: FocusableView | null) => {
+              if (view) {
+                itemViewsRef.current.set(route.name, view);
+              } else {
+                itemViewsRef.current.delete(route.name);
               }
             }}
+            onFocus={() => handleItemFocus(route.name, route.key)}
+            onBlur={markFocusLeftMenuItem}
             onPress={() => navigateToTab(route.key)}
             style={({ focused }) => [
               styles.item,

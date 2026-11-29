@@ -95,13 +95,12 @@ function ChannelGrid() {
         style={styles.chipRow}
         contentContainerStyle={styles.chipRowContent}
       >
-        {chipFilters.map((chip, chipIndex) => (
+        {chipFilters.map((chip) => (
           <TvChip
             key={chip.key}
             label={chip.label}
             isSelected={isSameChannelFilter(channelFilter, chip.filter)}
             onSelect={() => setRequestedFilter(chip.filter)}
-            hasTVPreferredFocus={chipIndex === 0}
           />
         ))}
       </ScrollView>

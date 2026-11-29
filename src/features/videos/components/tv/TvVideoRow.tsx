@@ -15,12 +15,10 @@ type TvVideoRowProps = {
   now: number;
   /** Plays a video with the rest of the row as "Up next". */
   onPlay: (videoId: string, queue: QueuedVideo[]) => void;
-  /** Gives the row's first video the focus when the screen opens. */
-  hasInitialFocus?: boolean;
 };
 
 /** A titled, horizontally scrolling row of videos, the building block of the TV screens. */
-export function TvVideoRow({ title, videos, now, onPlay, hasInitialFocus = false }: TvVideoRowProps) {
+export function TvVideoRow({ title, videos, now, onPlay }: TvVideoRowProps) {
   const playFromRow = useCallback((videoId: string) => onPlay(videoId, videos), [onPlay, videos]);
 
   return (
@@ -32,14 +30,7 @@ export function TvVideoRow({ title, videos, now, onPlay, hasInitialFocus = false
         horizontal
         data={videos}
         keyExtractor={(video) => video.videoId}
-        renderItem={({ item, index }) => (
-          <TvVideoCard
-            video={item}
-            now={now}
-            onPress={playFromRow}
-            hasTVPreferredFocus={hasInitialFocus && index === 0}
-          />
-        )}
+        renderItem={({ item }) => <TvVideoCard video={item} now={now} onPress={playFromRow} />}
         getItemLayout={(_, index) => ({ length: CARD_STEP, offset: CARD_STEP * index, index })}
         ItemSeparatorComponent={CardGap}
         showsHorizontalScrollIndicator={false}

@@ -20,8 +20,6 @@ type TvVideoRowListProps = {
   header?: ReactElement;
   /** Shown instead of the rows when there are none. */
   emptyContent?: ReactElement;
-  /** Gives the first row's first video the focus when the screen opens. */
-  focusesFirstRow?: boolean;
 };
 
 /**
@@ -34,20 +32,13 @@ export function TvVideoRowList({
   onPlay,
   header,
   emptyContent,
-  focusesFirstRow = true,
 }: TvVideoRowListProps) {
   return (
     <FlatList
       data={rows}
       keyExtractor={(row) => row.key}
-      renderItem={({ item, index }) => (
-        <TvVideoRow
-          title={item.title}
-          videos={item.videos}
-          now={now}
-          onPlay={onPlay}
-          hasInitialFocus={focusesFirstRow && index === 0}
-        />
+      renderItem={({ item }) => (
+        <TvVideoRow title={item.title} videos={item.videos} now={now} onPlay={onPlay} />
       )}
       ListHeaderComponent={header}
       ListEmptyComponent={emptyContent}

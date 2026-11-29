@@ -13,21 +13,33 @@ type StackedThumbnailProps = {
 };
 
 const ASPECT_RATIO = 16 / 9;
-/** How far the card behind peeks out above the thumbnail. */
-const STACK_OFFSET = 6;
-const BACK_CARD_INSET = 12;
+/** How much of the card behind shows above the thumbnail, as a share of its height. */
+const PEEK_FRACTION = 0.1;
+/** How much narrower the card behind is on each side, as a share of the width. */
+const BACK_CARD_INSET_FRACTION = 0.07;
+/** A thin line of background between the two cards, so they read as separate layers. */
+const LAYER_GAP = 2;
 const CORNER_RADIUS = 12;
+/** Blurring this much averages the thumbnail into one muted tint of its colors. */
+const TINT_BLUR_RADIUS = 40;
 
 /**
- * A rounded thumbnail with a second card peeking out behind it, so it reads as a pile of
- * videos. The back card is the same image blurred and darkened, so its color matches.
+ * A rounded thumbnail with a narrower card peeking out above it, like the top video of a
+ * deck. The card behind is the same image blurred into a muted tint of its colors.
  */
 export function StackedThumbnail({ imageUrl, badgeIconName, width }: StackedThumbnailProps) {
   const height = width / ASPECT_RATIO;
+  const peekHeight = Math.round(height * PEEK_FRACTION);
+  const backCardInset = Math.round(width * BACK_CARD_INSET_FRACTION);
 
   return (
-    <View style={{ width, height: height + STACK_OFFSET }}>
-      <View style={[styles.backCard, { height }]}>
+    <View style={{ width, height: height + peekHeight }}>
+      <View
+        style={[
+          styles.backCard,
+          { left: backCardInset, right: backCardInset, height: peekHeight + CORNER_RADIUS },
+        ]}
+      >
         {imageUrl ? (
           <>
             <Image
@@ -35,12 +47,14 @@ export function StackedThumbnail({ imageUrl, badgeIconName, width }: StackedThum
               style={StyleSheet.absoluteFill}
               contentFit="cover"
               cachePolicy="memory-disk"
-              blurRadius={12}
+              blurRadius={TINT_BLUR_RADIUS}
             />
             <View style={styles.backCardShade} />
           </>
         ) : null}
       </View>
+      {/* Cuts the gap line out of the card behind, just above the front card. */}
+      <View style={[styles.layerGap, { top: peekHeight - LAYER_GAP, height: height + LAYER_GAP }]} />
       <View style={[styles.frontCard, { height }]}>
         {imageUrl ? (
           <Image
@@ -74,15 +88,21 @@ const styles = StyleSheet.create({
   backCard: {
     position: 'absolute',
     top: 0,
-    left: BACK_CARD_INSET,
-    right: BACK_CARD_INSET,
     overflow: 'hidden',
-    borderRadius: CORNER_RADIUS,
+    borderTopLeftRadius: CORNER_RADIUS,
+    borderTopRightRadius: CORNER_RADIUS,
     backgroundColor: colors.surfaceBorder,
   },
   backCardShade: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+  },
+  layerGap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    borderRadius: CORNER_RADIUS + LAYER_GAP,
+    backgroundColor: colors.background,
   },
   frontCard: {
     position: 'absolute',

@@ -96,8 +96,9 @@ const styles = StyleSheet.create({
     paddingRight: spacing.extraSmall,
     paddingVertical: spacing.small,
   },
+  // Fading instead of tinting the row keeps the gap between the stacked cards invisible.
   pressedRow: {
-    backgroundColor: colors.surface,
+    opacity: 0.7,
   },
   texts: {
     flex: 1,

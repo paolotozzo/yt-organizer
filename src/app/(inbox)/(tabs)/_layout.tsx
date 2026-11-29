@@ -6,8 +6,10 @@ import type { IconName } from '@/components/IconButton';
 import { colors } from '@/theme/colors';
 
 /**
- * The bottom navigation: Home (the organized inbox) and Topics (each topic's newest videos).
- * Screens opened from either tab, such as a channel or the player, cover the bar.
+ * The bottom navigation: Home (the organized inbox), Topics (each topic's newest videos),
+ * Today (a random viewing plan and the newest videos of each topic) and Your list (videos to
+ * continue and the saved lists). Screens opened from any tab, such as a channel or the player,
+ * cover the bar.
  */
 export default function MainTabsLayout() {
   return (
@@ -32,6 +34,20 @@ export default function MainTabsLayout() {
         options={{
           title: 'Topics',
           tabBarIcon: renderTabIcon('folder-play', 'folder-play-outline'),
+        }}
+      />
+      <Tabs.Screen
+        name="today"
+        options={{
+          title: 'Today',
+          tabBarIcon: renderTabIcon('calendar-today', 'calendar-today-outline'),
+        }}
+      />
+      <Tabs.Screen
+        name="your-list"
+        options={{
+          title: 'Your list',
+          tabBarIcon: renderTabIcon('bookmark-multiple', 'bookmark-multiple-outline'),
         }}
       />
     </Tabs>

@@ -1,15 +1,20 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  CONTINUE_WATCHING_MAX_AGE_MILLISECONDS,
   MAX_TRACKED_VIDEOS,
   createEmptyWatchProgressLibrary,
   getResumePositionSeconds,
   getWatchedFraction,
   isVideoWatched,
+  listUnfinishedVideos,
   markVideoWatched,
   recordWatchPosition,
+  rememberVideoDetails,
+  removeFromContinueWatching,
   type WatchProgressLibrary,
 } from './watchProgress';
+import type { QueuedVideo } from './WatchQueueProvider';
 
 const NOW = 1_700_000_000_000;
 const VIDEO_ID = 'video-1';
@@ -104,5 +109,83 @@ describe('getWatchedFraction', () => {
     expect(getWatchedFraction(libraryAt(150).progressByVideoId[VIDEO_ID])).toBe(0.25);
     expect(getWatchedFraction(libraryAt(560).progressByVideoId[VIDEO_ID])).toBe(1);
     expect(getWatchedFraction(undefined)).toBe(0);
+  });
+});
+
+function buildQueuedVideo(videoId: string): QueuedVideo {
+  return {
+    videoId,
+    title: `Video ${videoId}`,
+    thumbnailUrl: null,
+    publishedAt: NOW,
+    durationSeconds: 600,
+    viewCount: null,
+    liveStatus: 'none',
+    description: 'A long description that is not worth storing',
+    channelId: 'channel',
+    channelTitle: 'Channel',
+    channelThumbnailUrl: null,
+  };
+}
+
+function playVideo(
+  library: WatchProgressLibrary,
+  videoId: string,
+  positionSeconds: number,
+  time: number,
+): WatchProgressLibrary {
+  return recordWatchPosition(
+    rememberVideoDetails(library, buildQueuedVideo(videoId)),
+    videoId,
+    positionSeconds,
+    600,
+    time,
+  );
+}
+
+describe('listUnfinishedVideos', () => {
+  it('lists started, unfinished videos with their details, most recently played first', () => {
+    let library = playVideo(createEmptyWatchProgressLibrary(), 'older', 60, NOW);
+    library = playVideo(library, 'newer', 60, NOW + 1);
+    library = playVideo(library, 'finished', 590, NOW + 2);
+    // Played before details were remembered.
+    library = recordWatchPosition(library, 'unknown', 60, 600, NOW + 3);
+
+    const unfinished = listUnfinishedVideos(library, NOW + 4);
+
+    expect(unfinished.map(({ video }) => video.videoId)).toEqual(['newer', 'older']);
+    expect(unfinished[0].video).not.toHaveProperty('description');
+  });
+
+  it('leaves out videos not played for 30 days', () => {
+    let library = playVideo(createEmptyWatchProgressLibrary(), 'stale', 60, NOW);
+    library = playVideo(library, 'recent', 60, NOW + 1);
+
+    const later = NOW + CONTINUE_WATCHING_MAX_AGE_MILLISECONDS + 1;
+
+    expect(listUnfinishedVideos(library, later).map(({ video }) => video.videoId)).toEqual([
+      'recent',
+    ]);
+  });
+
+  it('hides a removed video until it is played again, keeping its position', () => {
+    let library = playVideo(createEmptyWatchProgressLibrary(), 'removed', 60, NOW);
+    library = removeFromContinueWatching(library, 'removed', NOW + 1);
+
+    expect(listUnfinishedVideos(library, NOW + 2)).toEqual([]);
+    expect(library.progressByVideoId.removed.positionSeconds).toBe(60);
+
+    library = playVideo(library, 'removed', 70, NOW + 3);
+
+    expect(listUnfinishedVideos(library, NOW + 4)).toHaveLength(1);
+    expect(library.removedFromContinueWatchingAt).toEqual({});
+  });
+
+  it('forgets details of opened videos once another video records progress', () => {
+    let library = rememberVideoDetails(createEmptyWatchProgressLibrary(), buildQueuedVideo('peek'));
+    library = rememberVideoDetails(library, buildQueuedVideo('watched'));
+    library = recordWatchPosition(library, 'watched', 60, 600, NOW);
+
+    expect(Object.keys(library.videoDetailsById)).toEqual(['watched']);
   });
 });

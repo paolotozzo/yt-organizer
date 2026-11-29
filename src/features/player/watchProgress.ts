@@ -1,3 +1,5 @@
+import type { QueuedVideo } from './WatchQueueProvider';
+
 /**
  * Pure functions for how far the user got in each video, kept on the device. YouTube's API
  * doesn't share watch history, so this is the app's own record, filled in by the player.
@@ -15,8 +17,18 @@ export type WatchProgress = {
   updatedAt: number;
 };
 
+/** What the app shows about a played video, kept so "Continue watching" needs no request. */
+export type WatchedVideoDetails = Omit<QueuedVideo, 'description' | 'likeCount' | 'commentCount'>;
+
 export type WatchProgressLibrary = {
   progressByVideoId: Record<string, WatchProgress>;
+  /** Details of the videos opened in the player; only kept for videos that have progress. */
+  videoDetailsById: Record<string, WatchedVideoDetails>;
+  /**
+   * Videos the user removed from "Continue watching", with when. Playing one again after
+   * that brings it back, so only the dismissal time is kept, not a permanent block.
+   */
+  removedFromContinueWatchingAt: Record<string, number>;
 };
 
 /** Past this share of the video it counts as watched, so skipping end credits still counts. */
@@ -26,11 +38,101 @@ export const WATCHED_FRACTION = 0.9;
 export const MINIMUM_RESUME_SECONDS = 10;
 export const RESUME_END_MARGIN_SECONDS = 15;
 
+/** Started videos not played for this long leave "Continue watching" on their own. */
+export const CONTINUE_WATCHING_MAX_AGE_MILLISECONDS = 30 * 24 * 60 * 60 * 1000;
+
 /** Oldest entries are dropped beyond this, so the stored value stays small. */
 export const MAX_TRACKED_VIDEOS = 1_000;
 
 export function createEmptyWatchProgressLibrary(): WatchProgressLibrary {
-  return { progressByVideoId: {} };
+  return { progressByVideoId: {}, videoDetailsById: {}, removedFromContinueWatchingAt: {} };
+}
+
+/**
+ * Remembers what the player shows about a video, without its long text fields, so the
+ * stored record stays small. Details of videos without progress are dropped meanwhile.
+ */
+export function rememberVideoDetails(
+  library: WatchProgressLibrary,
+  video: QueuedVideo,
+): WatchProgressLibrary {
+  return {
+    ...library,
+    videoDetailsById: keepDetailsOfTrackedVideos(
+      { ...library.videoDetailsById, [video.videoId]: toWatchedVideoDetails(video) },
+      library.progressByVideoId,
+      video.videoId,
+    ),
+  };
+}
+
+function toWatchedVideoDetails(video: QueuedVideo): WatchedVideoDetails {
+  return {
+    videoId: video.videoId,
+    title: video.title,
+    thumbnailUrl: video.thumbnailUrl,
+    publishedAt: video.publishedAt,
+    durationSeconds: video.durationSeconds,
+    viewCount: video.viewCount,
+    liveStatus: video.liveStatus,
+    ...(video.isEmbeddable === undefined ? {} : { isEmbeddable: video.isEmbeddable }),
+    channelId: video.channelId,
+    channelTitle: video.channelTitle,
+    channelThumbnailUrl: video.channelThumbnailUrl,
+  };
+}
+
+export type UnfinishedVideo = {
+  video: WatchedVideoDetails;
+  progress: WatchProgress;
+};
+
+/**
+ * Videos the user started and didn't finish, most recently played first. Left out: videos
+ * not played in the last 30 days, videos the user removed and hasn't played since, and
+ * videos played before their details were remembered, which can't be shown.
+ */
+export function listUnfinishedVideos(
+  library: WatchProgressLibrary,
+  now: number,
+): UnfinishedVideo[] {
+  return Object.entries(library.progressByVideoId)
+    .filter(
+      ([videoId, progress]) =>
+        progress.positionSeconds > 0 &&
+        !isVideoWatched(progress) &&
+        now - progress.updatedAt <= CONTINUE_WATCHING_MAX_AGE_MILLISECONDS &&
+        !isRemovedSinceLastPlay(library, videoId, progress),
+    )
+    .sort(([, first], [, second]) => second.updatedAt - first.updatedAt)
+    .flatMap(([videoId, progress]) => {
+      const video = library.videoDetailsById[videoId];
+      return video ? [{ video, progress }] : [];
+    });
+}
+
+/** Takes a video off "Continue watching" until it is played again; its position is kept. */
+export function removeFromContinueWatching(
+  library: WatchProgressLibrary,
+  videoId: string,
+  now: number,
+): WatchProgressLibrary {
+  return {
+    ...library,
+    removedFromContinueWatchingAt: {
+      ...library.removedFromContinueWatchingAt,
+      [videoId]: now,
+    },
+  };
+}
+
+function isRemovedSinceLastPlay(
+  library: WatchProgressLibrary,
+  videoId: string,
+  progress: WatchProgress,
+): boolean {
+  const removedAt = library.removedFromContinueWatchingAt[videoId];
+  return removedAt !== undefined && removedAt >= progress.updatedAt;
 }
 
 /**
@@ -116,9 +218,42 @@ function storeProgress(
   videoId: string,
   progress: WatchProgress,
 ): WatchProgressLibrary {
+  const progressByVideoId = keepMostRecent({ ...library.progressByVideoId, [videoId]: progress });
+
   return {
-    progressByVideoId: keepMostRecent({ ...library.progressByVideoId, [videoId]: progress }),
+    progressByVideoId,
+    videoDetailsById: keepDetailsOfTrackedVideos(library.videoDetailsById, progressByVideoId),
+    removedFromContinueWatchingAt: keepRemovalsOfTrackedVideos(
+      library.removedFromContinueWatchingAt,
+      progressByVideoId,
+    ),
   };
+}
+
+/** Details only for videos with progress, plus the one just opened, which has none yet. */
+function keepDetailsOfTrackedVideos(
+  videoDetailsById: Record<string, WatchedVideoDetails>,
+  progressByVideoId: Record<string, WatchProgress>,
+  openedVideoId?: string,
+): Record<string, WatchedVideoDetails> {
+  return Object.fromEntries(
+    Object.entries(videoDetailsById).filter(
+      ([videoId]) => videoId === openedVideoId || videoId in progressByVideoId,
+    ),
+  );
+}
+
+/** Removals only matter while the video has progress, and lapse once it is played again. */
+function keepRemovalsOfTrackedVideos(
+  removedAtByVideoId: Record<string, number>,
+  progressByVideoId: Record<string, WatchProgress>,
+): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(removedAtByVideoId).filter(([videoId, removedAt]) => {
+      const progress = progressByVideoId[videoId];
+      return progress !== undefined && removedAt >= progress.updatedAt;
+    }),
+  );
 }
 
 function keepMostRecent(

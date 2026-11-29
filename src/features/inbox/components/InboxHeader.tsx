@@ -1,10 +1,8 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { BottomSheet } from '@/components/BottomSheet';
-import { IconButton } from '@/components/IconButton';
 import { SheetOption } from '@/components/SheetOption';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
@@ -13,8 +11,8 @@ import { colors, spacing } from '@/theme/colors';
 const AVATAR_SIZE = 36;
 
 /**
- * App title, a button to the user's saved lists, and the account avatar, whose menu offers
- * clearing cached data and signing out.
+ * App title and the account avatar, whose menu offers clearing cached data and signing out.
+ * Saved lists live in the Your list tab.
  */
 type InboxHeaderProps = {
   /** A live summary under the title, e.g. how many channels have new uploads. */
@@ -49,11 +47,6 @@ export function InboxHeader({ summary }: InboxHeaderProps) {
         <Text style={styles.title} accessibilityRole="header" accessibilityLabel="Channel Desk">
           Channel<Text style={styles.titleAccent}>Desk</Text>
         </Text>
-        <IconButton
-          iconName="bookmark-multiple-outline"
-          accessibilityLabel="Your lists"
-          onPress={() => router.push('/lists')}
-        />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Account ${user.email}`}

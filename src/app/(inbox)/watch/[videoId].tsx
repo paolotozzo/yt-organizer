@@ -1,7 +1,7 @@
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ScrollView,
   Share,
@@ -22,12 +22,14 @@ import {
   type EmbeddedYoutubePlayerHandle,
 } from '@/features/player/components/EmbeddedYoutubePlayer';
 import { PlaybackUnavailableNotice } from '@/features/player/components/PlaybackUnavailableNotice';
+import { UpNextCountdownBanner } from '@/features/player/components/UpNextCountdownBanner';
 import { UpNextList } from '@/features/player/components/UpNextList';
 import { VideoDescription } from '@/features/player/components/VideoDescription';
 import { VideoSummary } from '@/features/player/components/VideoSummary';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { useRotationWhileFocused } from '@/features/player/useRotationWhileFocused';
+import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
 import { getResumePositionSeconds } from '@/features/player/watchProgress';
 import { isEmbedRefusedError } from '@/features/player/youtubeEmbedPage';
 import { buildVideoUrl } from '@/features/videos/channelVideo';
@@ -43,7 +45,8 @@ type PlaybackError = { videoId: string; errorCode: number };
 
 /**
  * Plays a video in YouTube's embedded player, with its details, share and save, and the
- * rest of the list it was opened from as "Up next". Everything shown comes from data already
+ * rest of the list it was opened from as "Up next", which plays on its own a few seconds after
+ * each video ends. Everything shown comes from data already
  * loaded, so opening a video costs no API quota. Turning the phone sideways shows only the
  * video, filling the screen.
  */
@@ -62,14 +65,38 @@ export default function WatchVideoScreen() {
 function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: number }) {
   const video = queue[queueIndex];
   const upNextVideos = queue.slice(queueIndex + 1, queueIndex + 1 + MAX_UP_NEXT_VIDEOS);
+  const nextVideo = upNextVideos[0] ?? null;
   const now = useCurrentTime();
   const playerRef = useRef<EmbeddedYoutubePlayerHandle>(null);
-  const { getProgress, recordPosition, markWatched } = useWatchProgress();
+  const { getProgress, recordPosition, markWatched, rememberVideo } = useWatchProgress();
   const [playbackError, setPlaybackError] = useState<PlaybackError | null>(null);
   const [isSaveSheetVisible, setIsSaveSheetVisible] = useState(false);
   const windowSize = useWindowDimensions();
   const isLandscape = windowSize.width > windowSize.height;
   useRotationWhileFocused();
+
+  useEffect(() => {
+    rememberVideo(video);
+  }, [rememberVideo, video]);
+
+  const switchToVideo = useCallback(
+    (nextVideoId: string) => router.setParams({ videoId: nextVideoId }),
+    [],
+  );
+  const upNextCountdown = useUpNextCountdown(
+    video.videoId,
+    nextVideo?.videoId ?? null,
+    switchToVideo,
+  );
+  const startUpNextCountdown = upNextCountdown.start;
+
+  const handleVideoEnded = useCallback(
+    (endedVideoId: string) => {
+      markWatched(endedVideoId);
+      startUpNextCountdown();
+    },
+    [markWatched, startUpNextCountdown],
+  );
 
   const currentError = playbackError?.videoId === video.videoId ? playbackError : null;
   const canPlayHere = video.isEmbeddable !== false && currentError === null;
@@ -121,7 +148,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
           videoId={video.videoId}
           startSeconds={getResumePositionSeconds(getProgress(video.videoId))}
           onProgress={recordPosition}
-          onEnded={markWatched}
+          onEnded={handleVideoEnded}
           onError={handlePlayerError}
           isFillingScreen={isLandscape}
         />
@@ -134,6 +161,16 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
           onOpenInYoutube={openInYoutube}
         />
       )}
+
+      {nextVideo && upNextCountdown.secondsLeft !== null ? (
+        <UpNextCountdownBanner
+          nextVideo={nextVideo}
+          secondsLeft={upNextCountdown.secondsLeft}
+          onPlayNow={() => switchToVideo(nextVideo.videoId)}
+          onCancel={upNextCountdown.cancel}
+          style={isLandscape ? styles.landscapeCountdown : styles.portraitCountdown}
+        />
+      ) : null}
 
       {isLandscape ? null : (
         <ScrollView contentContainerStyle={styles.details}>
@@ -164,7 +201,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
           ) : null}
           <UpNextList
             videos={upNextVideos}
-            onVideoPress={(nextVideo) => router.setParams({ videoId: nextVideo.videoId })}
+            onVideoPress={(upNextVideo) => switchToVideo(upNextVideo.videoId)}
           />
         </ScrollView>
       )}
@@ -221,6 +258,17 @@ const styles = StyleSheet.create({
   },
   landscapeScreen: {
     backgroundColor: colors.videoBackdrop,
+  },
+  portraitCountdown: {
+    marginHorizontal: spacing.medium,
+    marginTop: spacing.medium,
+  },
+  // Over the bottom of the full-screen video, clear of YouTube's own controls at the edges.
+  landscapeCountdown: {
+    position: 'absolute',
+    right: spacing.large,
+    bottom: spacing.extraLarge * 2,
+    width: 360,
   },
   details: {
     gap: spacing.medium,

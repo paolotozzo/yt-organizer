@@ -1,7 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { isChannelVideo } from '@/features/videos/channelVideo';
+
 import {
   createEmptyWatchProgressLibrary,
+  type WatchedVideoDetails,
   type WatchProgress,
   type WatchProgressLibrary,
 } from './watchProgress';
@@ -51,7 +54,26 @@ function parseStoredWatchProgress(serializedValue: string | null): WatchProgress
       (entry): entry is [string, WatchProgress] => isWatchProgress(entry[1]),
     );
 
-    return { progressByVideoId: Object.fromEntries(validEntries) };
+    // Added later without a schema change: older records simply have no details or removals.
+    const storedDetails = isRecord(storedValue.library.videoDetailsById)
+      ? storedValue.library.videoDetailsById
+      : {};
+    const validDetails = Object.entries(storedDetails).filter(
+      (entry): entry is [string, WatchedVideoDetails] => isWatchedVideoDetails(entry[1]),
+    );
+
+    const storedRemovals = isRecord(storedValue.library.removedFromContinueWatchingAt)
+      ? storedValue.library.removedFromContinueWatchingAt
+      : {};
+    const validRemovals = Object.entries(storedRemovals).filter(
+      (entry): entry is [string, number] => typeof entry[1] === 'number',
+    );
+
+    return {
+      progressByVideoId: Object.fromEntries(validEntries),
+      videoDetailsById: Object.fromEntries(validDetails),
+      removedFromContinueWatchingAt: Object.fromEntries(validRemovals),
+    };
   } catch {
     return createEmptyWatchProgressLibrary();
   }
@@ -64,6 +86,20 @@ function isWatchProgress(value: unknown): value is WatchProgress {
     typeof value.durationSeconds === 'number' &&
     (value.watchedAt === null || typeof value.watchedAt === 'number') &&
     typeof value.updatedAt === 'number'
+  );
+}
+
+function isWatchedVideoDetails(value: unknown): value is WatchedVideoDetails {
+  if (!isChannelVideo(value)) {
+    return false;
+  }
+
+  const candidate = value as unknown as Record<string, unknown>;
+
+  return (
+    typeof candidate.channelId === 'string' &&
+    typeof candidate.channelTitle === 'string' &&
+    (candidate.channelThumbnailUrl === null || typeof candidate.channelThumbnailUrl === 'string')
   );
 }
 

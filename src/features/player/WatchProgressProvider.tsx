@@ -1,11 +1,17 @@
-import { createContext, useContext, useMemo, type PropsWithChildren } from 'react';
+import { createContext, useCallback, useContext, useMemo, type PropsWithChildren } from 'react';
 
+import { useCurrentTime } from '@/utils/useCurrentTime';
 import { usePersistedReducer } from '@/utils/usePersistedReducer';
 
+import type { QueuedVideo } from './WatchQueueProvider';
 import {
   createEmptyWatchProgressLibrary,
+  listUnfinishedVideos,
   markVideoWatched,
   recordWatchPosition,
+  rememberVideoDetails,
+  removeFromContinueWatching,
+  type UnfinishedVideo,
   type WatchProgress,
   type WatchProgressLibrary,
 } from './watchProgress';
@@ -20,13 +26,20 @@ type WatchProgressAction =
       durationSeconds: number;
       now: number;
     }
-  | { type: 'videoEnded'; videoId: string; now: number };
+  | { type: 'videoEnded'; videoId: string; now: number }
+  | { type: 'videoOpened'; video: QueuedVideo }
+  | { type: 'removedFromContinueWatching'; videoId: string; now: number };
 
 type WatchProgressContextValue = {
   isLoaded: boolean;
   getProgress: (videoId: string) => WatchProgress | undefined;
   recordPosition: (videoId: string, positionSeconds: number, durationSeconds: number) => void;
   markWatched: (videoId: string) => void;
+  /** Keeps what the player shows about a video, for "Continue watching". Stable. */
+  rememberVideo: (video: QueuedVideo) => void;
+  library: WatchProgressLibrary;
+  /** Hides a video from "Continue watching" until it is played again. */
+  removeFromContinueWatching: (videoId: string) => void;
 };
 
 const WatchProgressContext = createContext<WatchProgressContextValue | null>(null);
@@ -48,6 +61,10 @@ function watchProgressReducer(
       );
     case 'videoEnded':
       return markVideoWatched(library, action.videoId, action.now);
+    case 'videoOpened':
+      return rememberVideoDetails(library, action.video);
+    case 'removedFromContinueWatching':
+      return removeFromContinueWatching(library, action.videoId, action.now);
   }
 }
 
@@ -71,6 +88,16 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
     description: 'watch progress',
   });
 
+  // Stable, so the player can call it from an effect without running it on every change.
+  const rememberVideo = useCallback(
+    (video: QueuedVideo) => {
+      if (isLoaded) {
+        dispatch({ type: 'videoOpened', video });
+      }
+    },
+    [dispatch, isLoaded],
+  );
+
   const contextValue = useMemo<WatchProgressContextValue>(
     () => ({
       isLoaded,
@@ -92,8 +119,15 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
           dispatch({ type: 'videoEnded', videoId, now: Date.now() });
         }
       },
+      rememberVideo,
+      library,
+      removeFromContinueWatching: (videoId) => {
+        if (isLoaded) {
+          dispatch({ type: 'removedFromContinueWatching', videoId, now: Date.now() });
+        }
+      },
     }),
-    [dispatch, isLoaded, library],
+    [dispatch, isLoaded, library, rememberVideo],
   );
 
   return (
@@ -109,4 +143,12 @@ export function useWatchProgress(): WatchProgressContextValue {
   }
 
   return contextValue;
+}
+
+/** Started, unfinished videos played in the last 30 days, most recently played first. */
+export function useUnfinishedVideos(): UnfinishedVideo[] {
+  const { library } = useWatchProgress();
+  const now = useCurrentTime();
+
+  return useMemo(() => listUnfinishedVideos(library, now), [library, now]);
 }

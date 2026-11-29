@@ -19,12 +19,15 @@ export function parseIsoDuration(isoDuration: string): number | null {
   return totalSeconds > 0 ? totalSeconds : null;
 }
 
-/** 337 -> "5:37", 4271 -> "1:11:11", like YouTube's thumbnail badge. */
-export function formatDuration(totalSeconds: number): string {
+/**
+ * 337 -> "5:37", 4271 -> "1:11:11", like YouTube's thumbnail badge. Fractions of a second, as
+ * the player reports positions, are dropped.
+ */
+export function formatDuration(seconds: number): string {
+  const totalSeconds = Math.floor(seconds);
   const hours = Math.floor(totalSeconds / 3_600);
   const minutes = Math.floor((totalSeconds % 3_600) / 60);
-  const seconds = totalSeconds % 60;
-  const paddedSeconds = String(seconds).padStart(2, '0');
+  const paddedSeconds = String(totalSeconds % 60).padStart(2, '0');
 
   if (hours > 0) {
     return `${hours}:${String(minutes).padStart(2, '0')}:${paddedSeconds}`;

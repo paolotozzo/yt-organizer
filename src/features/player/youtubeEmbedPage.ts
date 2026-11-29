@@ -12,6 +12,14 @@ export type EmbedPageMessage =
   | { type: 'ready' }
   | { type: 'progress'; videoId: string; positionSeconds: number; durationSeconds: number }
   | { type: 'ended'; videoId: string }
+  /** Sent whenever playback starts, pauses or buffers. */
+  | {
+      type: 'status';
+      videoId: string;
+      positionSeconds: number;
+      durationSeconds: number;
+      isPlaying: boolean;
+    }
   | { type: 'error'; errorCode: number };
 
 /**
@@ -84,6 +92,20 @@ export function buildEmbedPageHtml({ videoId, startSeconds, origin }: EmbedPageO
     });
   }
 
+  function reportStatus() {
+    var videoId = currentVideoId();
+    if (!videoId || !player.getDuration) {
+      return;
+    }
+    send({
+      type: 'status',
+      videoId: videoId,
+      positionSeconds: player.getCurrentTime(),
+      durationSeconds: player.getDuration(),
+      isPlaying: player.getPlayerState() === YT.PlayerState.PLAYING,
+    });
+  }
+
   function stopProgressReports() {
     if (progressTimer !== null) {
       clearInterval(progressTimer);
@@ -92,6 +114,8 @@ export function buildEmbedPageHtml({ videoId, startSeconds, origin }: EmbedPageO
   }
 
   function handleStateChange(event) {
+    reportStatus();
+
     if (event.data === YT.PlayerState.PLAYING) {
       stopProgressReports();
       progressTimer = setInterval(reportProgress, ${PROGRESS_REPORT_INTERVAL_MILLISECONDS});

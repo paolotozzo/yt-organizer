@@ -1,14 +1,7 @@
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useTVEventHandler,
-  View,
-  type TVRemoteEvent,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TvButton } from '@/components/tv/TvButton';
 import {
@@ -17,6 +10,7 @@ import {
 } from '@/features/player/components/EmbeddedYoutubePlayer';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { useTvRemotePlayback } from '@/features/player/useTvRemotePlayback';
 import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
 import { getResumePositionSeconds } from '@/features/player/watchProgress';
 import { isEmbedRefusedError } from '@/features/player/youtubeEmbedPage';
@@ -24,16 +18,13 @@ import { buildVideoUrl } from '@/features/videos/channelVideo';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
-/** How far the remote's left and right buttons jump in the video. */
-const REMOTE_SEEK_SECONDS = 10;
-
 /** A playback failure belongs to the video it happened on, so the next video gets a fresh try. */
 type PlaybackError = { videoId: string; errorCode: number };
 
 /**
- * The Google TV player: YouTube's embedded player filling the screen, driven by the remote
- * (select or play/pause toggles playback, left and right jump 10 seconds, back returns to the
- * list). The rest of the row it was opened from plays next on its own, after a short countdown.
+ * The Google TV player: YouTube's embedded player filling the screen, driven by the remote.
+ * Any button brings up YouTube's own controls; left and right jump 10 seconds, select or
+ * play/pause toggles playback, and Back returns to the list. The rest of the row it was opened from plays next on its own, after a short countdown.
  * Videos that can't be embedded open in the YouTube app instead.
  */
 export function WatchVideoScreen() {
@@ -91,7 +82,7 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
   const currentError = playbackError?.videoId === video.videoId ? playbackError : null;
   const canPlayHere = video.isEmbeddable !== false && currentError === null;
 
-  useRemotePlaybackControls(playerRef, canPlayHere && !isCountingDown);
+  const remote = useTvRemotePlayback(playerRef, canPlayHere && !isCountingDown);
 
   // Continues where the person is; positions are reported every few seconds and on pause.
   const openInYoutube = () =>
@@ -116,34 +107,40 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
 
   return (
     <View style={styles.screen}>
-      <EmbeddedYoutubePlayer
-        ref={playerRef}
-        videoId={video.videoId}
-        startSeconds={getResumePositionSeconds(getProgress(video.videoId))}
-        onProgress={recordPosition}
-        onEnded={handleVideoEnded}
-        onError={handlePlayerError}
-        isFillingScreen
-      />
+      <View style={styles.video}>
+        <EmbeddedYoutubePlayer
+          ref={playerRef}
+          videoId={video.videoId}
+          startSeconds={getResumePositionSeconds(getProgress(video.videoId))}
+          onProgress={recordPosition}
+          onEnded={handleVideoEnded}
+          onError={handlePlayerError}
+          onStatus={remote.handleStatus}
+          isFillingScreen
+        />
+      </View>
       {/*
-        Holds the focus over the video. The WebView takes none, and without a focused view here
-        Android would move the focus to the menu under this screen. Select toggles playback.
+        Holds the focus during playback. The WebView takes none, and without a focused view here
+        Android would move the focus to the menu under this screen. It is a single transparent
+        pixel, so nothing is drawn over YouTube's player.
       */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Play or pause"
         focusable={!isCountingDown}
         hasTVPreferredFocus
-        onPress={() => playerRef.current?.togglePlayback()}
-        style={StyleSheet.absoluteFill}
+        onPress={remote.togglePlayback}
+        style={styles.focusHolder}
       />
 
       {isCountingDown ? (
         <View style={styles.upNext}>
-          <Text style={styles.upNextLabel}>Up next in {upNextCountdown.secondsLeft} s</Text>
-          <Text style={styles.upNextTitle} numberOfLines={2}>
-            {nextVideo.title}
-          </Text>
+          <View style={styles.upNextTexts}>
+            <Text style={styles.upNextLabel}>Up next in {upNextCountdown.secondsLeft} s</Text>
+            <Text style={styles.upNextTitle} numberOfLines={1}>
+              {nextVideo.title}
+            </Text>
+          </View>
           <View style={styles.upNextActions}>
             <TvButton
               label="Play now"
@@ -157,45 +154,6 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
       ) : null}
     </View>
   );
-}
-
-/**
- * Maps the remote's play/pause, rewind, fast-forward and left/right buttons to the player while
- * `isEnabled`. Android TV reports each press twice (key down and key up); only the key up counts.
- */
-function useRemotePlaybackControls(
-  playerRef: React.RefObject<EmbeddedYoutubePlayerHandle | null>,
-  isEnabled: boolean,
-) {
-  const handleRemoteEvent = useCallback(
-    (event: TVRemoteEvent) => {
-      if (!isEnabled || isKeyDown(event)) {
-        return;
-      }
-
-      switch (event.eventType) {
-        // Select is handled by the focused view over the video.
-        case 'playPause':
-          playerRef.current?.togglePlayback();
-          break;
-        case 'left':
-        case 'rewind':
-          playerRef.current?.seekBy(-REMOTE_SEEK_SECONDS);
-          break;
-        case 'right':
-        case 'fastForward':
-          playerRef.current?.seekBy(REMOTE_SEEK_SECONDS);
-          break;
-      }
-    },
-    [isEnabled, playerRef],
-  );
-
-  useTVEventHandler(handleRemoteEvent);
-}
-
-function isKeyDown(event: TVRemoteEvent): boolean {
-  return event.eventKeyAction !== undefined && Number(event.eventKeyAction) === 0;
 }
 
 function PlaybackUnavailable({
@@ -229,15 +187,28 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.videoBackdrop,
   },
-  upNext: {
+  video: {
+    flex: 1,
+  },
+  focusHolder: {
     position: 'absolute',
-    right: tvSpacing.screenHorizontal,
-    bottom: tvSpacing.screenVertical * 2,
-    width: 360,
-    gap: tvSpacing.small,
-    padding: tvSpacing.medium,
-    borderRadius: 12,
-    backgroundColor: colors.mediaOverlay,
+    top: 0,
+    left: 0,
+    width: 1,
+    height: 1,
+  },
+  // Below the video like the control bar, since nothing may be drawn over YouTube's player.
+  upNext: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tvSpacing.medium,
+    paddingHorizontal: tvSpacing.screenHorizontal,
+    paddingVertical: tvSpacing.medium,
+    backgroundColor: colors.background,
+  },
+  upNextTexts: {
+    flex: 1,
+    gap: 2,
   },
   upNextLabel: {
     color: colors.textSecondary,
@@ -251,7 +222,6 @@ const styles = StyleSheet.create({
   upNextActions: {
     flexDirection: 'row',
     gap: tvSpacing.medium,
-    marginTop: tvSpacing.small,
   },
   unavailable: {
     alignItems: 'center',

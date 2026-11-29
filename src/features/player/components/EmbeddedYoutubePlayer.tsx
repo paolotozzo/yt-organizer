@@ -10,10 +10,11 @@ import {
   type ComponentRef,
   type Ref,
 } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, findNodeHandle, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 
+import { tapView } from '@/features/player/tvPlayerTap';
 import {
   buildEmbedPageHtml,
   parseEmbedPageMessage,
@@ -26,6 +27,18 @@ export type EmbeddedYoutubePlayerHandle = {
   /** Moves forward (positive) or back (negative) from the current position, e.g. from a TV remote. */
   seekBy: (seconds: number) => void;
   togglePlayback: () => void;
+  /**
+   * TV: taps the player where it shows nothing, which brings up YouTube's own controls (title,
+   * progress bar, times); they appear only on a tap, and a remote can't tap.
+   */
+  revealYoutubeControls: () => void;
+};
+
+export type PlayerStatus = {
+  videoId: string;
+  positionSeconds: number;
+  durationSeconds: number;
+  isPlaying: boolean;
 };
 
 type EmbeddedYoutubePlayerProps = {
@@ -35,12 +48,20 @@ type EmbeddedYoutubePlayerProps = {
   onProgress: (videoId: string, positionSeconds: number, durationSeconds: number) => void;
   onEnded: (videoId: string) => void;
   onError: (errorCode: number) => void;
+  /** Called with the playback status whenever playback starts, pauses or buffers. */
+  onStatus?: (status: PlayerStatus) => void;
   /** Takes all the space it is given instead of a 16:9 frame, e.g. in landscape. */
   isFillingScreen?: boolean;
   ref?: Ref<EmbeddedYoutubePlayerHandle>;
 };
 
 const VIDEO_ASPECT_RATIO = 16 / 9;
+
+/**
+ * Where a tap reveals YouTube's controls without pressing one: left of the play button and
+ * below the title, which is empty in both regular videos and Shorts.
+ */
+const EMPTY_PLAYER_SPOT = { xFraction: 0.25, yFraction: 0.4 };
 
 /**
  * YouTube asks apps that embed its player in a WebView to identify themselves through the
@@ -65,10 +86,14 @@ export function EmbeddedYoutubePlayer({
   onProgress,
   onEnded,
   onError,
+  onStatus,
   isFillingScreen = false,
   ref,
 }: EmbeddedYoutubePlayerProps) {
   const webViewRef = useRef<ComponentRef<typeof WebView>>(null);
+  // The WebView's ref is an imperative handle with no native view; taps go to this host frame,
+  // which passes them on to the WebView inside it.
+  const frameRef = useRef<ComponentRef<typeof View>>(null);
   const loadedVideoIdRef = useRef(videoId);
   // Built once: later videos load through the player API, without reloading the page.
   const [pageHtml] = useState(() =>
@@ -87,6 +112,14 @@ export function EmbeddedYoutubePlayer({
       seekTo: (seconds) => runInPage(`window.channelDesk.seekTo(${Number(seconds)})`),
       seekBy: (seconds) => runInPage(`window.channelDesk.seekBy(${Number(seconds)})`),
       togglePlayback: () => runInPage('window.channelDesk.togglePlayback()'),
+      revealYoutubeControls: () => {
+        const frameTag = findNodeHandle(frameRef.current);
+        if (frameTag) {
+          tapView(frameTag, EMPTY_PLAYER_SPOT.xFraction, EMPTY_PLAYER_SPOT.yFraction).catch(
+            (error: unknown) => console.warn('Could not reveal the player controls', error),
+          );
+        }
+      },
     }),
     [runInPage],
   );
@@ -110,12 +143,16 @@ export function EmbeddedYoutubePlayer({
     const message = parseEmbedPageMessage(event.nativeEvent.data);
 
     if (message) {
-      dispatchPageMessage(message, { onProgress, onEnded, onError });
+      dispatchPageMessage(message, { onProgress, onEnded, onError, onStatus });
     }
   }
 
   return (
-    <View style={isFillingScreen ? styles.fillingFrame : styles.frame}>
+    <View
+      ref={frameRef}
+      collapsable={false}
+      style={isFillingScreen ? styles.fillingFrame : styles.frame}
+    >
       <WebView
         ref={webViewRef}
         source={{ html: pageHtml, baseUrl: APP_ORIGIN }}
@@ -134,7 +171,7 @@ export function EmbeddedYoutubePlayer({
 
 function dispatchPageMessage(
   message: EmbedPageMessage,
-  handlers: Pick<EmbeddedYoutubePlayerProps, 'onProgress' | 'onEnded' | 'onError'>,
+  handlers: Pick<EmbeddedYoutubePlayerProps, 'onProgress' | 'onEnded' | 'onError' | 'onStatus'>,
 ) {
   switch (message.type) {
     case 'progress':
@@ -147,6 +184,9 @@ function dispatchPageMessage(
       break;
     case 'error':
       handlers.onError(message.errorCode);
+      break;
+    case 'status':
+      handlers.onStatus?.(message);
       break;
     case 'ready':
       break;

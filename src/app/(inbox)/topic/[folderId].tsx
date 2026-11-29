@@ -1,0 +1,234 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { NavigationBarScrim } from '@/components/NavigationBarScrim';
+import { ScreenTopBar } from '@/components/ScreenTopBar';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { findFolder, type TopicFolder } from '@/features/folders/folderLibrary';
+import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
+import { useWatchProgress } from '@/features/player/WatchProgressProvider';
+import { isVideoWatched } from '@/features/player/watchProgress';
+import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
+import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
+import { ChannelFilterPills } from '@/features/topics/components/ChannelFilterPills';
+import { HideWatchedToggle } from '@/features/topics/components/HideWatchedToggle';
+import { getTopicChannels } from '@/features/topics/topicChannels';
+import {
+  filterTopicFeed,
+  mergeChannelVideos,
+  type TopicVideo,
+} from '@/features/topics/topicFeed';
+import { useChannelFeedVideos, type ChannelFeedVideos } from '@/features/topics/useChannelFeedVideos';
+import { PagedVideoList } from '@/features/videos/components/PagedVideoList';
+import type { PagedVideos } from '@/features/videos/usePagedVideos';
+import { colors, spacing } from '@/theme/colors';
+import { usePersistedBoolean } from '@/utils/usePersistedBoolean';
+
+const HIDE_WATCHED_STORAGE_KEY = 'topicFeed:hideWatched';
+
+/**
+ * A topic's feed: the newest uploads of all its channels, newest first, from their free RSS
+ * feeds. Pills narrow it to one channel, and watched videos can be hidden. Videos play in the
+ * app with the visible feed as "Up next".
+ */
+export default function TopicFeedScreen() {
+  const { folderId } = useLocalSearchParams<{ folderId: string }>();
+  const { library } = useChannelInbox();
+  const folder = findFolder(library, folderId);
+
+  if (!folder) {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <ScreenTopBar title="Topic not found" />
+        <Text style={styles.hint}>This topic no longer exists.</Text>
+      </SafeAreaView>
+    );
+  }
+
+  return <TopicFeed folder={folder} />;
+}
+
+function TopicFeed({ folder }: { folder: TopicFolder }) {
+  const { session } = useAuth();
+  const { library, subscribedChannels } = useChannelInbox();
+  const { getProgress } = useWatchProgress();
+  const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
+  const hideWatched = usePersistedBoolean(HIDE_WATCHED_STORAGE_KEY, false);
+
+  const channels = useMemo(
+    () => getTopicChannels(library, folder, subscribedChannels),
+    [folder, library, subscribedChannels],
+  );
+  const channelIds = useMemo(() => channels.map((channel) => channel.channelId), [channels]);
+  const feeds = useChannelFeedVideos(session?.user.id ?? '', channelIds);
+  // A channel taken out of the topic while it was selected falls back to "All".
+  const channelFilter = channelIds.includes(selectedChannelId ?? '') ? selectedChannelId : null;
+
+  const allVideos = useMemo(
+    () => mergeChannelVideos(channelIds, feeds.videosByChannelId),
+    [channelIds, feeds.videosByChannelId],
+  );
+  const visibleVideos = useMemo(
+    () =>
+      filterTopicFeed(
+        allVideos,
+        { channelId: channelFilter, hideWatched: hideWatched.value },
+        (videoId) => isVideoWatched(getProgress(videoId)),
+      ),
+    [allVideos, channelFilter, getProgress, hideWatched.value],
+  );
+  const pagedVideos = useTopicFeedAsPagedVideos(feeds, visibleVideos, channelIds.length);
+  const getVideoChannel = useVideoChannelLookup(channels);
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+      <ScreenTopBar title={folder.name} subtitle={describeChannelCount(channels.length)} />
+      {channels.length > 1 ? (
+        <View style={styles.pills}>
+          <ChannelFilterPills
+            channels={channels}
+            selectedChannelId={channelFilter}
+            onSelect={setSelectedChannelId}
+          />
+        </View>
+      ) : null}
+
+      <PagedVideoList
+        pagedVideos={pagedVideos}
+        getVideoChannel={getVideoChannel}
+        emptyMessage={describeEmptyFeed(channels.length, hideWatched.value)}
+        header={
+          <View style={styles.toolbar}>
+            <Text style={styles.toolbarText} numberOfLines={1}>
+              {describeFeedStatus(visibleVideos.length, feeds)}
+            </Text>
+            <HideWatchedToggle isOn={hideWatched.value} onToggle={hideWatched.setValue} />
+          </View>
+        }
+      />
+      <NavigationBarScrim />
+    </SafeAreaView>
+  );
+}
+
+/**
+ * Presents the merged feed the way PagedVideoList expects: a single page that never loads
+ * more, with pull to refresh reading every feed again.
+ */
+function useTopicFeedAsPagedVideos(
+  feeds: ChannelFeedVideos,
+  visibleVideos: TopicVideo[],
+  channelCount: number,
+): PagedVideos<TopicVideo> {
+  const { hasReadCache, checkProgress, unavailableChannelCount, isRefreshing, refresh } = feeds;
+  const hasNoVideosYet = feeds.videosByChannelId.size === 0;
+
+  return useMemo<PagedVideos<TopicVideo>>(() => {
+    const isWaitingForFirstVideos = !hasReadCache || (hasNoVideosYet && checkProgress !== null);
+    const haveAllFeedsFailed = channelCount > 0 && unavailableChannelCount === channelCount;
+
+    return {
+      state: isWaitingForFirstVideos
+        ? { status: 'loading' }
+        : haveAllFeedsFailed
+          ? {
+              status: 'failed',
+              errorMessage: "Couldn't load the uploads of this topic's channels.",
+            }
+          : { status: 'loaded', value: { videos: visibleVideos, nextPageToken: null } },
+      isRefreshing,
+      isLoadingMore: false,
+      loadMoreErrorMessage: null,
+      refresh,
+      loadMore: loadNothingMore,
+    };
+  }, [
+    channelCount,
+    checkProgress,
+    hasNoVideosYet,
+    hasReadCache,
+    isRefreshing,
+    refresh,
+    unavailableChannelCount,
+    visibleVideos,
+  ]);
+}
+
+async function loadNothingMore(): Promise<void> {}
+
+/** A stable function giving each video's channel, as PagedVideoList requires. */
+function useVideoChannelLookup(
+  channels: readonly SubscribedChannel[],
+): (video: TopicVideo) => VideoChannel {
+  const channelsById = useMemo(
+    () => new Map(channels.map((channel) => [channel.channelId, channel])),
+    [channels],
+  );
+
+  return useCallback(
+    (video: TopicVideo) =>
+      channelsById.get(video.channelId) ?? {
+        channelId: video.channelId,
+        title: '',
+        thumbnailUrl: null,
+      },
+    [channelsById],
+  );
+}
+
+function describeChannelCount(channelCount: number): string {
+  return channelCount === 1 ? '1 channel' : `${channelCount} channels`;
+}
+
+function describeFeedStatus(videoCount: number, feeds: ChannelFeedVideos): string {
+  if (feeds.checkProgress) {
+    return `Checking ${feeds.checkProgress.checkedCount} of ${feeds.checkProgress.totalCount} channels…`;
+  }
+
+  const videos = videoCount === 1 ? '1 video' : `${videoCount} videos`;
+  return feeds.unavailableChannelCount > 0
+    ? `${videos} · ${feeds.unavailableChannelCount} unavailable`
+    : videos;
+}
+
+function describeEmptyFeed(channelCount: number, isHidingWatched: boolean): string {
+  if (channelCount === 0) {
+    return 'No channels in this topic yet. On Home, long press channels and tap Topics… to add them.';
+  }
+
+  return isHidingWatched
+    ? 'You have watched everything here. Turn off Hide watched to see it again.'
+    : 'No uploads found for these channels.';
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  pills: {
+    paddingBottom: spacing.small,
+  },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.medium,
+    paddingHorizontal: spacing.medium,
+    paddingVertical: spacing.small,
+  },
+  toolbarText: {
+    flexShrink: 1,
+    color: colors.textSecondary,
+    fontSize: 13,
+  },
+  hint: {
+    color: colors.textSecondary,
+    fontSize: 14,
+    lineHeight: 20,
+    padding: spacing.large,
+    textAlign: 'center',
+  },
+});

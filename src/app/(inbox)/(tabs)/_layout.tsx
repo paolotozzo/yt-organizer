@@ -1,0 +1,72 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Tabs } from 'expo-router';
+import { StyleSheet } from 'react-native';
+
+import type { IconName } from '@/components/IconButton';
+import { colors } from '@/theme/colors';
+
+/**
+ * The bottom navigation: Home (the organized inbox) and Topics (each topic's newest videos).
+ * Screens opened from either tab, such as a channel or the player, cover the bar.
+ */
+export default function MainTabsLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: styles.scene,
+        tabBarStyle: styles.tabBar,
+        tabBarLabelStyle: styles.tabLabel,
+        tabBarActiveTintColor: ACTIVE_TAB_COLOR,
+        tabBarInactiveTintColor: INACTIVE_TAB_COLOR,
+        // The search keyboard on Home would otherwise push the bar up above it.
+        tabBarHideOnKeyboard: true,
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{ title: 'Home', tabBarIcon: renderTabIcon('home-variant', 'home-variant-outline') }}
+      />
+      <Tabs.Screen
+        name="topics"
+        options={{
+          title: 'Topics',
+          tabBarIcon: renderTabIcon('folder-play', 'folder-play-outline'),
+        }}
+      />
+    </Tabs>
+  );
+}
+
+const ACTIVE_TAB_COLOR = colors.accent;
+const INACTIVE_TAB_COLOR = colors.textSecondary;
+
+type TabIconProps = { focused: boolean; size: number };
+
+/** A filled, accent-colored icon for the open tab and an outlined one for the others. */
+function renderTabIcon(focusedIconName: IconName, unfocusedIconName: IconName) {
+  return function TabIcon({ focused, size }: TabIconProps) {
+    return (
+      <MaterialCommunityIcons
+        name={focused ? focusedIconName : unfocusedIconName}
+        color={focused ? ACTIVE_TAB_COLOR : INACTIVE_TAB_COLOR}
+        size={size}
+      />
+    );
+  };
+}
+
+const styles = StyleSheet.create({
+  scene: {
+    backgroundColor: colors.background,
+  },
+  tabBar: {
+    backgroundColor: colors.background,
+    borderTopColor: colors.surfaceBorder,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  tabLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+});

@@ -7,6 +7,11 @@ import { WatchQueueProvider } from '@/features/player/WatchQueueProvider';
 import { SavedVideoListsProvider } from '@/features/savedLists/SavedVideoListsProvider';
 import { colors } from '@/theme/colors';
 
+/** The tabs are the base of the stack, so Back from any screen ends up there. */
+export const unstable_settings = {
+  initialRouteName: '(tabs)',
+};
+
 /**
  * Screens of the signed-in app. They share the subscriptions, folders, saved lists, watch
  * progress and the queue of the playing video.

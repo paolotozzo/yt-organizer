@@ -24,6 +24,8 @@ export const youtubeCacheMaxAge = {
   channelPlaylists: 6 * HOUR,
   /** The first page of a playlist opened from a channel. */
   playlistVideos: HOUR,
+  /** A channel's 15 newest uploads from its free RSS feed, for the topic feeds. */
+  channelFeedVideos: HOUR,
 } as const;
 
 export const youtubeCacheEntryNames = {
@@ -35,4 +37,5 @@ export const youtubeCacheEntryNames = {
   channelProfile: (channelId: string) => `channelProfile:${channelId}`,
   channelPlaylists: (channelId: string) => `channelPlaylists:${channelId}`,
   playlistVideos: (playlistId: string) => `playlistVideos:${playlistId}`,
+  channelFeedVideos: (channelId: string) => `channelFeedVideos:${channelId}`,
 } as const;

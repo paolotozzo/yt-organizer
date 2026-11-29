@@ -1,8 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import type { IconName } from '@/components/IconButton';
+import { FILTER_PILL_HEIGHT, FilterPill } from '@/components/FilterPill';
 import type { TopicFolder } from '@/features/folders/folderLibrary';
 import {
   ALL_CHANNELS_FILTER,
@@ -44,7 +44,7 @@ export function TopicPills({
         contentContainerStyle={styles.row}
         keyboardShouldPersistTaps="handled"
       >
-        <TopicPill
+        <FilterPill
           label="All"
           isSelected={isSameChannelFilter(selectedFilter, ALL_CHANNELS_FILTER)}
           onPress={() => onSelect(ALL_CHANNELS_FILTER)}
@@ -53,18 +53,19 @@ export function TopicPills({
           const folderFilter: ChannelFilter = { kind: 'folder', folderId: folder.id };
 
           return (
-            <TopicPill
+            <FilterPill
               key={folder.id}
               label={folder.name}
               iconName={folder.isPinned ? 'pin' : undefined}
               isSelected={isSameChannelFilter(selectedFilter, folderFilter)}
               onPress={() => onSelect(folderFilter)}
               onLongPress={() => onFolderLongPress(folder.id)}
+              accessibilityHint="Long press for folder options"
             />
           );
         })}
         {hasUnassignedPill ? (
-          <TopicPill
+          <FilterPill
             label="Unassigned"
             isSelected={isSameChannelFilter(selectedFilter, UNASSIGNED_FILTER)}
             onPress={() => onSelect(UNASSIGNED_FILTER)}
@@ -85,7 +86,7 @@ export function TopicPills({
             accessibilityRole="button"
             accessibilityLabel="Create a folder"
             onPress={onCreateFolder}
-            style={({ pressed }) => [styles.newFolderButton, pressed && styles.pressedPill]}
+            style={({ pressed }) => [styles.newFolderButton, pressed && styles.pressedButton]}
           >
             <MaterialCommunityIcons name="plus" size={20} color={colors.accent} />
           </Pressable>
@@ -95,47 +96,6 @@ export function TopicPills({
   );
 }
 
-type TopicPillProps = {
-  label: string;
-  iconName?: IconName;
-  isSelected: boolean;
-  onPress: () => void;
-  onLongPress?: () => void;
-};
-
-function TopicPill({
-  label,
-  iconName,
-  isSelected,
-  onPress,
-  onLongPress,
-}: TopicPillProps) {
-  const contentColor = isSelected ? colors.onAccent : colors.textPrimary;
-
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityState={{ selected: isSelected }}
-      accessibilityLabel={label}
-      accessibilityHint={onLongPress ? 'Long press for folder options' : undefined}
-      onPress={onPress}
-      onLongPress={onLongPress}
-      delayLongPress={300}
-      style={({ pressed }) => [
-        styles.pill,
-        isSelected && styles.selectedPill,
-        pressed && !isSelected && styles.pressedPill,
-      ]}
-    >
-      {iconName ? <MaterialCommunityIcons name={iconName} size={14} color={contentColor} /> : null}
-      <Text style={[styles.label, { color: contentColor }, isSelected && styles.selectedLabel]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-const PILL_HEIGHT = 36;
 const FADE_WIDTH = 24;
 /** The background at zero opacity, so the fade blends into it on every device. */
 const TRANSPARENT_BACKGROUND = 'rgba(15, 15, 18, 0)';
@@ -149,7 +109,7 @@ const styles = StyleSheet.create({
     gap: spacing.small,
     paddingLeft: spacing.medium,
     // Lets the last pill scroll fully clear of the fixed button.
-    paddingRight: PILL_HEIGHT + FADE_WIDTH + spacing.medium,
+    paddingRight: FILTER_PILL_HEIGHT + FADE_WIDTH + spacing.medium,
   },
   fixedActions: {
     position: 'absolute',
@@ -167,38 +127,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   newFolderButton: {
-    width: PILL_HEIGHT,
-    height: PILL_HEIGHT,
-    borderRadius: PILL_HEIGHT / 2,
+    width: FILTER_PILL_HEIGHT,
+    height: FILTER_PILL_HEIGHT,
+    borderRadius: FILTER_PILL_HEIGHT / 2,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
     backgroundColor: colors.surface,
   },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.extraSmall,
-    height: PILL_HEIGHT,
-    paddingHorizontal: 14,
-    borderRadius: PILL_HEIGHT / 2,
-    borderWidth: 1,
-    borderColor: colors.surface,
-    backgroundColor: colors.surface,
-  },
-  selectedPill: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accent,
-  },
-  pressedPill: {
+  pressedButton: {
     backgroundColor: colors.surfaceBorder,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  selectedLabel: {
-    fontWeight: '700',
   },
 });

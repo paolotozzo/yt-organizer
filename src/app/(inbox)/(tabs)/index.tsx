@@ -1,10 +1,9 @@
 import { FlashList } from '@shopify/flash-list';
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NameSheet } from '@/components/NameSheet';
-import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { SearchField } from '@/components/SearchField';
 import { StatusView } from '@/components/StatusView';
 import {
@@ -97,7 +96,6 @@ function OrganizedInbox() {
   const channelSelectionHint = useGestureHint('selectChannels');
   const { markGestureUsed: markChannelSelectionUsed } = channelSelectionHint;
   const now = useCurrentTime();
-  const { bottom: bottomInset } = useSafeAreaInsets();
 
   const hasUnassignedChannels = useMemo(
     () => getUnassignedChannels(library, subscribedChannels).length > 0,
@@ -217,7 +215,7 @@ function OrganizedInbox() {
         extraData={channelRowInputs}
         contentContainerStyle={{
           ...styles.listContent,
-          paddingBottom: SELECTION_BAR_CLEARANCE + bottomInset,
+          paddingBottom: SELECTION_BAR_CLEARANCE,
         }}
         // Taps on a channel still work while the search keyboard is open.
         keyboardShouldPersistTaps="handled"
@@ -245,10 +243,9 @@ function OrganizedInbox() {
         }
       />
 
-      <NavigationBarScrim />
-
       {hasSelection ? (
-        <SafeAreaView edges={['bottom']} style={styles.actionBarContainer}>
+        // The tab bar below already keeps clear of Android's navigation buttons.
+        <View style={styles.actionBarContainer}>
           <SelectionActionBar
             selectedCount={selection.selectedCount}
             onEditTopics={() => setIsTopicsSheetVisible(true)}
@@ -257,7 +254,7 @@ function OrganizedInbox() {
             }
             onClear={clearSelection}
           />
-        </SafeAreaView>
+        </View>
       ) : null}
 
       <TopicsSheet

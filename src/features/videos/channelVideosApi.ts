@@ -1,7 +1,8 @@
 import { fetchYoutubeResource, YoutubeApiError } from '@/features/youtube/youtubeApiClient';
 import { getUploadsPlaylistId } from '@/features/youtube/uploadsPlaylist';
+import { parseYoutubeCount } from '@/features/youtube/youtubeCount';
 
-import type { ChannelVideo, ChannelVideosPage } from './channelVideo';
+import type { ChannelVideosPage, PlaylistVideo, PlaylistVideosPage } from './channelVideo';
 import { parseIsoDuration } from './videoFormatting';
 
 /** Videos per page. Each page costs 2 quota units: one for the playlist, one for details. */
@@ -25,6 +26,8 @@ type VideoResource = {
   id?: string;
   snippet?: {
     title?: string;
+    channelId?: string;
+    channelTitle?: string;
     publishedAt?: string;
     description?: string;
     liveBroadcastContent?: string;
@@ -37,11 +40,7 @@ type VideoResource = {
 
 type VideoListResponse = { items?: VideoResource[] };
 
-/**
- * One page of the channel's uploads, newest first: the ids come from the uploads playlist,
- * then videos.list adds duration, counts, description, live status and whether the video can
- * be embedded, for the whole page at once.
- */
+/** One page of the channel's uploads, newest first. */
 export async function fetchChannelVideosPage(
   accessToken: string,
   channelId: string,
@@ -53,7 +52,20 @@ export async function fetchChannelVideosPage(
     return { videos: [], nextPageToken: null };
   }
 
-  const playlistPage = await fetchUploadsPlaylistPage(accessToken, uploadsPlaylistId, pageToken);
+  return fetchPlaylistVideosPage(accessToken, uploadsPlaylistId, pageToken);
+}
+
+/**
+ * One page of a playlist, in its order: the ids come from the playlist, then videos.list adds
+ * duration, counts, description, live status, uploader and whether the video can be embedded,
+ * for the whole page at once.
+ */
+export async function fetchPlaylistVideosPage(
+  accessToken: string,
+  playlistId: string,
+  pageToken: string | null,
+): Promise<PlaylistVideosPage> {
+  const playlistPage = await fetchPlaylistItemsPage(accessToken, playlistId, pageToken);
   const videoIds = (playlistPage.items ?? [])
     .map((item) => item.contentDetails?.videoId)
     .filter((videoId): videoId is string => Boolean(videoId));
@@ -64,20 +76,20 @@ export async function fetchChannelVideosPage(
   };
 }
 
-async function fetchUploadsPlaylistPage(
+async function fetchPlaylistItemsPage(
   accessToken: string,
-  uploadsPlaylistId: string,
+  playlistId: string,
   pageToken: string | null,
 ): Promise<PlaylistItemListResponse> {
   try {
     return await fetchYoutubeResource<PlaylistItemListResponse>(accessToken, 'playlistItems', {
       part: 'contentDetails',
-      playlistId: uploadsPlaylistId,
+      playlistId,
       maxResults: String(VIDEOS_PER_PAGE),
       ...(pageToken ? { pageToken } : {}),
     });
   } catch (error) {
-    // A channel that never uploaded has no uploads playlist.
+    // A channel that never uploaded has no uploads playlist; a deleted playlist is gone too.
     if (error instanceof YoutubeApiError && error.httpStatus === 404) {
       return {};
     }
@@ -86,7 +98,10 @@ async function fetchUploadsPlaylistPage(
   }
 }
 
-async function fetchVideoDetails(accessToken: string, videoIds: string[]): Promise<ChannelVideo[]> {
+async function fetchVideoDetails(
+  accessToken: string,
+  videoIds: string[],
+): Promise<PlaylistVideo[]> {
   if (videoIds.length === 0) {
     return [];
   }
@@ -99,8 +114,8 @@ async function fetchVideoDetails(accessToken: string, videoIds: string[]): Promi
   });
   const videosById = new Map(
     (response.items ?? [])
-      .map(toChannelVideo)
-      .filter((video): video is ChannelVideo => video !== null)
+      .map(toPlaylistVideo)
+      .filter((video): video is PlaylistVideo => video !== null)
       .map((video) => [video.videoId, video]),
   );
 
@@ -108,40 +123,32 @@ async function fetchVideoDetails(accessToken: string, videoIds: string[]): Promi
   // videos, so rebuild the playlist order from the ids.
   return videoIds
     .map((videoId) => videosById.get(videoId))
-    .filter((video): video is ChannelVideo => video !== undefined);
+    .filter((video): video is PlaylistVideo => video !== undefined);
 }
 
-function toChannelVideo(resource: VideoResource): ChannelVideo | null {
+function toPlaylistVideo(resource: VideoResource): PlaylistVideo | null {
   const publishedAt = Date.parse(resource.snippet?.publishedAt ?? '');
 
-  if (!resource.id || !resource.snippet || Number.isNaN(publishedAt)) {
+  if (!resource.id || !resource.snippet?.channelId || Number.isNaN(publishedAt)) {
     return null;
   }
 
   return {
     videoId: resource.id,
     title: resource.snippet.title ?? 'Untitled video',
+    channelId: resource.snippet.channelId,
+    channelTitle: resource.snippet.channelTitle ?? '',
     thumbnailUrl: pickThumbnailUrl(resource.snippet.thumbnails),
     publishedAt,
     durationSeconds: parseIsoDuration(resource.contentDetails?.duration ?? ''),
-    viewCount: parseCount(resource.statistics?.viewCount),
+    viewCount: parseYoutubeCount(resource.statistics?.viewCount),
     liveStatus: toLiveStatus(resource.snippet.liveBroadcastContent),
     description: resource.snippet.description ?? '',
-    likeCount: parseCount(resource.statistics?.likeCount),
-    commentCount: parseCount(resource.statistics?.commentCount),
+    likeCount: parseYoutubeCount(resource.statistics?.likeCount),
+    commentCount: parseYoutubeCount(resource.statistics?.commentCount),
     // Missing only if YouTube leaves the part out; assume embeddable and let the player say.
     isEmbeddable: resource.status?.embeddable ?? true,
   };
-}
-
-/** YouTube sends counts as strings, and leaves them out when the channel hides them. */
-function parseCount(count: string | undefined): number | null {
-  if (count === undefined) {
-    return null;
-  }
-
-  const parsedCount = Number(count);
-  return Number.isFinite(parsedCount) ? parsedCount : null;
 }
 
 /** "high" (480x360) is sharp enough for a full-width phone card and always present. */
@@ -155,7 +162,7 @@ function pickThumbnailUrl(thumbnails: YoutubeThumbnails | undefined): string | n
   );
 }
 
-function toLiveStatus(liveBroadcastContent: string | undefined): ChannelVideo['liveStatus'] {
+function toLiveStatus(liveBroadcastContent: string | undefined): PlaylistVideo['liveStatus'] {
   if (liveBroadcastContent === 'live' || liveBroadcastContent === 'upcoming') {
     return liveBroadcastContent;
   }

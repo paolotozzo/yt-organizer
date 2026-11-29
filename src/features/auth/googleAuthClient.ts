@@ -85,13 +85,23 @@ export async function signOutOfGoogle(): Promise<void> {
   await GoogleSignin.signOut();
 }
 
+/** The token request in progress, shared by every caller until it settles. */
+let pendingAccessToken: Promise<string> | null = null;
+
 /**
  * Returns a fresh access token for calling the YouTube APIs.
- * The native SDK caches the token and refreshes it when it expires.
+ * The native SDK caches the token and refreshes it when it expires. It also rejects a second
+ * getTokens call while one is running, so callers that ask at the same time (e.g. a screen
+ * loading several resources at once) share one request.
  */
-export async function getGoogleAccessToken(): Promise<string> {
-  const tokens = await GoogleSignin.getTokens();
-  return tokens.accessToken;
+export function getGoogleAccessToken(): Promise<string> {
+  pendingAccessToken ??= GoogleSignin.getTokens()
+    .then((tokens) => tokens.accessToken)
+    .finally(() => {
+      pendingAccessToken = null;
+    });
+
+  return pendingAccessToken;
 }
 
 async function ensurePlayServicesAvailable(): Promise<void> {

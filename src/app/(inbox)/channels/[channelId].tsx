@@ -1,34 +1,39 @@
-import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState, type ReactElement } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Avatar } from '@/components/Avatar';
 import { IconButton } from '@/components/IconButton';
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
-import { StatusView } from '@/components/StatusView';
+import { TabBar, type Tab } from '@/components/TabBar';
 import { useAuth } from '@/features/auth/AuthProvider';
+import type { ChannelProfile } from '@/features/channels/channelProfile';
+import { ChannelProfileHeader } from '@/features/channels/components/ChannelProfileHeader';
+import { useChannelProfile } from '@/features/channels/useChannelProfile';
 import { getFolderNamesOfChannel } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { TopicsSheet } from '@/features/inbox/components/TopicsSheet';
-import { SaveVideoSheet } from '@/features/videos/components/SaveVideoSheet';
+import { ChannelPlaylistList } from '@/features/playlists/components/ChannelPlaylistList';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
-import type { ChannelVideo } from '@/features/videos/channelVideo';
-import { VideoCard, type VideoCardAction } from '@/features/videos/components/VideoCard';
+import { PagedVideoList } from '@/features/videos/components/PagedVideoList';
 import { useChannelVideos } from '@/features/videos/useChannelVideos';
-import { colors, spacing } from '@/theme/colors';
-import { useCurrentTime } from '@/utils/useCurrentTime';
+import { colors } from '@/theme/colors';
 
-const TOP_BAR_AVATAR_SIZE = 32;
+type ChannelTabKey = 'videos' | 'playlists';
+
+const CHANNEL_TABS: readonly Tab<ChannelTabKey>[] = [
+  { key: 'videos', label: 'Videos' },
+  { key: 'playlists', label: 'Playlists' },
+];
+
+const INITIAL_OPENED_TABS: ReadonlySet<ChannelTabKey> = new Set(['videos']);
 
 /**
- * A channel's uploads, newest first. Tapping a video plays it in the app; its save
- * button adds it to a list or playlist. The folder button picks the channel's topics.
+ * A channel's page: its banner, details and description, then its uploads (newest first)
+ * or its playlists. The folder button picks the channel's topics.
  */
-export default function ChannelVideosScreen() {
+export default function ChannelScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
   const { session, getAccessToken } = useAuth();
   const { subscribedChannels, library } = useChannelInbox();
@@ -36,49 +41,44 @@ export default function ChannelVideosScreen() {
   const topicNames = getFolderNamesOfChannel(library, channelId);
   const channelIds = useMemo(() => [channelId], [channelId]);
 
-  const videos = useChannelVideos(session?.user.id ?? '', channelId, getAccessToken);
-  const now = useCurrentTime();
-  const channelTitle = channel?.title ?? 'Channel';
-  const channelThumbnailUrl = channel?.thumbnailUrl ?? null;
-  const channelSummary = useMemo(
-    () => ({ title: channelTitle, thumbnailUrl: channelThumbnailUrl }),
-    [channelTitle, channelThumbnailUrl],
-  );
+  const profile = useChannelProfile(session?.user.id ?? '', channelId, getAccessToken);
+  const displayedProfile =
+    profile.state.status === 'loaded'
+      ? profile.state.value
+      : toProfileFromSubscription(channelId, channel);
 
-  const [videoToSave, setVideoToSave] = useState<ChannelVideo | null>(null);
+  const [selectedTab, setSelectedTab] = useState<ChannelTabKey>('videos');
+  const [openedTabs, setOpenedTabs] = useState<ReadonlySet<ChannelTabKey>>(INITIAL_OPENED_TABS);
+  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [isTopicsSheetVisible, setIsTopicsSheetVisible] = useState(false);
 
-  const { playVideo } = useWatchQueue();
-  const loadedVideos = videos.state.status === 'loaded' ? videos.state.value.videos : null;
-  const openVideo = useCallback(
-    (video: ChannelVideo) => {
-      const queue = (loadedVideos ?? [video]).map(
-        (loadedVideo): QueuedVideo => ({
-          ...loadedVideo,
-          channelId,
-          channelTitle,
-          channelThumbnailUrl,
-        }),
-      );
-      playVideo(video.videoId, queue);
-    },
-    [channelId, channelThumbnailUrl, channelTitle, loadedVideos, playVideo],
+  const selectTab = useCallback((tab: ChannelTabKey) => {
+    setSelectedTab(tab);
+    setOpenedTabs((currentTabs) =>
+      currentTabs.has(tab) ? currentTabs : new Set([...currentTabs, tab]),
+    );
+  }, []);
+  const toggleDescription = useCallback(
+    () => setIsDescriptionExpanded((wasExpanded) => !wasExpanded),
+    [],
   );
-  const saveAction = useMemo<VideoCardAction>(
-    () => ({ iconName: 'playlist-plus', label: 'Save', onPress: setVideoToSave }),
-    [setVideoToSave],
-  );
-  const videoChannel = useMemo(
-    () => ({ channelId, title: channelTitle, thumbnailUrl: channelThumbnailUrl }),
-    [channelId, channelTitle, channelThumbnailUrl],
+
+  const header = (
+    <>
+      <ChannelProfileHeader
+        profile={displayedProfile}
+        isDescriptionExpanded={isDescriptionExpanded}
+        onToggleDescription={toggleDescription}
+      />
+      <TabBar tabs={CHANNEL_TABS} selectedKey={selectedTab} onSelect={selectTab} />
+    </>
   );
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScreenTopBar
-        title={channelSummary.title}
+        title={displayedProfile.title}
         subtitle={topicNames.length > 0 ? `in ${topicNames.join(', ')}` : 'No topic yet'}
-        leading={<ChannelAvatar channel={channel} />}
       >
         <IconButton
           iconName={topicNames.length > 0 ? 'folder-edit-outline' : 'folder-plus-outline'}
@@ -88,91 +88,78 @@ export default function ChannelVideosScreen() {
         />
       </ScreenTopBar>
 
-      {videos.state.status === 'loading' ? (
-        <StatusView status="loading" message="Loading videos…" />
-      ) : videos.state.status === 'failed' ? (
-        <StatusView
-          status="failed"
-          errorMessage={videos.state.errorMessage}
-          onRetry={videos.refresh}
+      {/* A tab stays mounted once opened, so switching back keeps its data and scroll. */}
+      <TabPage isSelected={selectedTab === 'videos'}>
+        <ChannelVideoList
+          channelId={channelId}
+          title={displayedProfile.title}
+          thumbnailUrl={channel?.thumbnailUrl ?? displayedProfile.avatarUrl}
+          header={header}
         />
-      ) : (
-        <FlashList
-          data={videos.state.value.videos}
-          keyExtractor={(video) => video.videoId}
-          renderItem={({ item: video }) => (
-            <VideoCard
-              video={video}
-              channel={channelSummary}
-              now={now}
-              onPress={openVideo}
-              action={saveAction}
-            />
-          )}
-          onEndReached={videos.loadMore}
-          onEndReachedThreshold={0.5}
-          contentContainerStyle={styles.listContent}
-          refreshControl={
-            <RefreshControl
-              refreshing={videos.isRefreshing}
-              onRefresh={videos.refresh}
-              tintColor={colors.accent}
-              colors={[colors.accent]}
-              progressBackgroundColor={colors.surface}
-            />
-          }
-          ListEmptyComponent={
-            <Text style={styles.hint}>This channel has no public videos yet.</Text>
-          }
-          ListFooterComponent={
-            <ListFooter
-              isLoadingMore={videos.isLoadingMore}
-              errorMessage={videos.loadMoreErrorMessage}
-            />
-          }
-        />
-      )}
+      </TabPage>
+      {openedTabs.has('playlists') ? (
+        <TabPage isSelected={selectedTab === 'playlists'}>
+          <ChannelPlaylistList channelId={channelId} header={header} />
+        </TabPage>
+      ) : null}
 
       <TopicsSheet
         isVisible={isTopicsSheetVisible}
         channelIds={channelIds}
-        title={`Topics for ${channelTitle}`}
+        title={`Topics for ${displayedProfile.title}`}
         onClose={() => setIsTopicsSheetVisible(false)}
-      />
-      <SaveVideoSheet
-        video={videoToSave}
-        channel={videoChannel}
-        onClose={() => setVideoToSave(null)}
       />
       <NavigationBarScrim />
     </SafeAreaView>
   );
 }
 
-function ChannelAvatar({ channel }: { channel: SubscribedChannel | undefined }) {
-  if (!channel) {
-    return null;
-  }
-
-  return <Avatar imageUrl={channel.thumbnailUrl} name={channel.title} size={TOP_BAR_AVATAR_SIZE} />;
+function TabPage({ isSelected, children }: { isSelected: boolean; children: ReactElement }) {
+  return <View style={[styles.tabPage, !isSelected && styles.hiddenTabPage]}>{children}</View>;
 }
 
-function ListFooter({
-  isLoadingMore,
-  errorMessage,
-}: {
-  isLoadingMore: boolean;
-  errorMessage: string | null;
-}) {
-  if (isLoadingMore) {
-    return (
-      <View style={styles.footer}>
-        <ActivityIndicator color={colors.accent} />
-      </View>
-    );
-  }
+type ChannelVideoListProps = {
+  channelId: string;
+  title: string;
+  thumbnailUrl: string | null;
+  header: ReactElement;
+};
 
-  return errorMessage ? <Text style={styles.footerError}>{errorMessage}</Text> : null;
+/** The Videos tab: every upload, newest first. */
+function ChannelVideoList({ channelId, title, thumbnailUrl, header }: ChannelVideoListProps) {
+  const { session, getAccessToken } = useAuth();
+  const videos = useChannelVideos(session?.user.id ?? '', channelId, getAccessToken);
+  const videoChannel = useMemo(
+    () => ({ channelId, title, thumbnailUrl }),
+    [channelId, thumbnailUrl, title],
+  );
+  const getVideoChannel = useCallback(() => videoChannel, [videoChannel]);
+
+  return (
+    <PagedVideoList
+      pagedVideos={videos}
+      getVideoChannel={getVideoChannel}
+      emptyMessage="This channel has no public videos yet."
+      header={header}
+    />
+  );
+}
+
+/** What the header shows until the channel's details arrive: what the inbox already knows. */
+function toProfileFromSubscription(
+  channelId: string,
+  channel: SubscribedChannel | undefined,
+): ChannelProfile {
+  return {
+    channelId,
+    title: channel?.title ?? 'Channel',
+    handle: null,
+    description: channel?.description ?? '',
+    avatarUrl: channel?.thumbnailUrl ?? null,
+    bannerUrl: null,
+    subscriberCount: null,
+    videoCount: null,
+  };
 }
 
 const styles = StyleSheet.create({
@@ -180,22 +167,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  listContent: {
-    paddingBottom: spacing.extraLarge,
+  tabPage: {
+    flex: 1,
   },
-  hint: {
-    color: colors.textSecondary,
-    fontSize: 14,
-    padding: spacing.large,
-    textAlign: 'center',
-  },
-  footer: {
-    paddingVertical: spacing.large,
-  },
-  footerError: {
-    color: colors.warning,
-    fontSize: 13,
-    padding: spacing.large,
-    textAlign: 'center',
+  hiddenTabPage: {
+    display: 'none',
   },
 });

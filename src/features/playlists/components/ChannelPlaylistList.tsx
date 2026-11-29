@@ -1,0 +1,74 @@
+import { FlashList } from '@shopify/flash-list';
+import { router } from 'expo-router';
+import { useCallback, type ReactElement } from 'react';
+import { StyleSheet } from 'react-native';
+
+import { AccentRefreshControl } from '@/components/AccentRefreshControl';
+import { ListStatus } from '@/components/ListStatus';
+import { useAuth } from '@/features/auth/AuthProvider';
+import type { ChannelPlaylist } from '@/features/playlists/channelPlaylist';
+import { useChannelPlaylists } from '@/features/playlists/useChannelPlaylists';
+import { spacing } from '@/theme/colors';
+
+import { ChannelPlaylistRow } from './ChannelPlaylistRow';
+
+type ChannelPlaylistListProps = {
+  channelId: string;
+  /** Scrolls with the list, above the playlists. */
+  header?: ReactElement;
+};
+
+/** A channel's Playlists tab. Tapping a playlist opens its videos. */
+export function ChannelPlaylistList({ channelId, header }: ChannelPlaylistListProps) {
+  const { session, getAccessToken } = useAuth();
+  const playlists = useChannelPlaylists(session?.user.id ?? '', channelId, getAccessToken);
+  const { state } = playlists;
+
+  const openPlaylist = useCallback(
+    (playlist: ChannelPlaylist) =>
+      router.push({
+        pathname: '/playlists/[playlistId]',
+        params: { playlistId: playlist.playlistId, title: playlist.title, channelId },
+      }),
+    [channelId],
+  );
+
+  return (
+    <FlashList
+      data={state.status === 'loaded' ? state.value : NO_PLAYLISTS}
+      keyExtractor={(playlist) => playlist.playlistId}
+      renderItem={({ item: playlist }) => (
+        <ChannelPlaylistRow playlist={playlist} onPress={openPlaylist} />
+      )}
+      ListHeaderComponent={header}
+      // The header grows once the channel details and banner arrive; keeping the visible
+      // item in place would then scroll the banner out of view on first load.
+      maintainVisibleContentPosition={{ disabled: true }}
+      contentContainerStyle={styles.listContent}
+      refreshControl={
+        <AccentRefreshControl refreshing={playlists.isRefreshing} onRefresh={playlists.refresh} />
+      }
+      ListEmptyComponent={
+        state.status === 'loading' ? (
+          <ListStatus status="loading" />
+        ) : state.status === 'failed' ? (
+          <ListStatus
+            status="failed"
+            errorMessage={state.errorMessage}
+            onRetry={playlists.refresh}
+          />
+        ) : (
+          <ListStatus status="empty" message="This channel has no public playlists." />
+        )
+      }
+    />
+  );
+}
+
+const NO_PLAYLISTS: ChannelPlaylist[] = [];
+
+const styles = StyleSheet.create({
+  listContent: {
+    paddingBottom: spacing.extraLarge,
+  },
+});

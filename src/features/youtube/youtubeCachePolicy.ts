@@ -18,6 +18,12 @@ export const youtubeCacheMaxAge = {
   channelVideos: HOUR,
   /** The user's own playlists, offered when saving a video. */
   playlists: 6 * HOUR,
+  /** A channel's banner, handle, counts and description. */
+  channelProfile: 24 * HOUR,
+  /** The playlists a channel made, on its Playlists tab. */
+  channelPlaylists: 6 * HOUR,
+  /** The first page of a playlist opened from a channel. */
+  playlistVideos: HOUR,
 } as const;
 
 export const youtubeCacheEntryNames = {
@@ -26,4 +32,7 @@ export const youtubeCacheEntryNames = {
   latestUploads: 'latestUploads',
   channelVideos: (channelId: string) => `channelVideos:${channelId}`,
   playlists: 'playlists',
+  channelProfile: (channelId: string) => `channelProfile:${channelId}`,
+  channelPlaylists: (channelId: string) => `channelPlaylists:${channelId}`,
+  playlistVideos: (playlistId: string) => `playlistVideos:${playlistId}`,
 } as const;

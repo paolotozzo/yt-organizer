@@ -23,11 +23,22 @@ export type ChannelVideo = {
   isEmbeddable?: boolean;
 };
 
-/** One page of a channel's uploads, newest first, plus the token for the next page. */
-export type ChannelVideosPage = {
-  videos: ChannelVideo[];
+/** A video of a playlist, which may come from any channel, with its uploader. */
+export type PlaylistVideo = ChannelVideo & {
+  channelId: string;
+  channelTitle: string;
+};
+
+/** One page of a video list, in its order, plus the token for the next page. */
+export type VideosPage<Video extends ChannelVideo = ChannelVideo> = {
+  videos: Video[];
   nextPageToken: string | null;
 };
+
+/** One page of a channel's uploads, newest first. */
+export type ChannelVideosPage = VideosPage<ChannelVideo>;
+
+export type PlaylistVideosPage = VideosPage<PlaylistVideo>;
 
 /** The video's YouTube link, optionally starting at a moment (YouTube's `t` parameter). */
 export function buildVideoUrl(videoId: string, startSeconds = 0): string {
@@ -39,6 +50,18 @@ export function buildVideoUrl(videoId: string, startSeconds = 0): string {
 
 /** Checks data read back from the cache before trusting it as a page of videos. */
 export function isChannelVideosPage(value: unknown): value is ChannelVideosPage {
+  return isVideosPage(value, isChannelVideo);
+}
+
+/** Checks data read back from the cache before trusting it as a page of playlist videos. */
+export function isPlaylistVideosPage(value: unknown): value is PlaylistVideosPage {
+  return isVideosPage(value, isPlaylistVideo);
+}
+
+function isVideosPage<Video extends ChannelVideo>(
+  value: unknown,
+  isVideo: (candidate: unknown) => candidate is Video,
+): value is VideosPage<Video> {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
@@ -47,9 +70,18 @@ export function isChannelVideosPage(value: unknown): value is ChannelVideosPage 
 
   return (
     Array.isArray(candidate.videos) &&
-    candidate.videos.every(isChannelVideo) &&
+    candidate.videos.every(isVideo) &&
     (candidate.nextPageToken === null || typeof candidate.nextPageToken === 'string')
   );
+}
+
+function isPlaylistVideo(value: unknown): value is PlaylistVideo {
+  if (!isChannelVideo(value)) {
+    return false;
+  }
+
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.channelId === 'string' && typeof candidate.channelTitle === 'string';
 }
 
 export function isChannelVideo(value: unknown): value is ChannelVideo {

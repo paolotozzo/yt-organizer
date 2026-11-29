@@ -93,6 +93,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-notifications',
     // Lets the player screen rotate while the rest of the app stays portrait.
     ['expo-screen-orientation', { initialOrientation: 'PORTRAIT_UP' }],
+    [
+      'expo-build-properties',
+      {
+        android: {
+          // R8 strips the no-argument constructors Room instantiates by reflection, which crashed
+          // release builds at launch in WorkManager (used by expo-background-task).
+          extraProguardRules: '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+        },
+      },
+    ],
     // Generates the Android TV / Apple TV native projects when EXPO_TV=1, and has no effect otherwise.
     ['@react-native-tvos/config-tv', { androidTVBanner: './assets/android-tv-banner.png' }],
     [

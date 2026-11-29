@@ -54,3 +54,16 @@ export function formatCompactCount(count: number): string {
 
   return `${roundedCount}${unit.suffix}`;
 }
+
+/** 2280 -> "38 min", 4800 -> "1 h 20 min", 3600 -> "1 h". Rounded to whole minutes. */
+export function formatMinutes(totalSeconds: number): string {
+  const totalMinutes = Math.round(totalSeconds / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (hours === 0) {
+    return `${minutes} min`;
+  }
+
+  return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
+}

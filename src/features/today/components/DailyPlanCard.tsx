@@ -1,0 +1,128 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import { colors, spacing } from '@/theme/colors';
+
+import type { DailyPlan } from '../dailyPlan';
+import { formatMinutes } from '@/features/videos/videoFormatting';
+
+import { describeCount, joinNames } from '../planFormatting';
+
+import { BudgetPicker } from './BudgetPicker';
+
+type DailyPlanCardProps = {
+  plan: DailyPlan;
+  /** The topics of the planned videos, in display order. */
+  topicNames: readonly string[];
+  budgetChoicesMinutes: readonly number[];
+  budgetMinutes: number;
+  onSelectBudget: (minutes: number) => void;
+};
+
+/** The plan's total time, its topics, how much was already watched, and the budget choice. */
+const ESTIMATE_NOTE =
+  "~ Some lengths haven't loaded from YouTube yet, so those videos count as 15 min for now.";
+
+export function DailyPlanCard({
+  plan,
+  topicNames,
+  budgetChoicesMinutes,
+  budgetMinutes,
+  onSelectBudget,
+}: DailyPlanCardProps) {
+  const estimatePrefix = plan.hasEstimatedDurations ? '~' : '';
+  const plannedLabel = `${estimatePrefix}${formatMinutes(plan.plannedSeconds)}`;
+  const watchedFraction = plan.plannedSeconds > 0 ? plan.watchedSeconds / plan.plannedSeconds : 0;
+  const videoSummary = [describeCount(plan.items.length, 'video', 'videos'), joinNames(topicNames)]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.caption}>Your plan for today</Text>
+      <Text style={styles.total}>{plannedLabel}</Text>
+      <Text style={styles.summary} numberOfLines={2}>
+        {videoSummary}
+      </Text>
+
+      <View
+        style={styles.track}
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 0, max: 100, now: Math.round(watchedFraction * 100) }}
+      >
+        <View style={[styles.fill, { width: `${Math.min(1, watchedFraction) * 100}%` }]} />
+      </View>
+      <Text style={styles.progressText}>
+        {`${formatMinutes(plan.watchedSeconds)} of ${plannedLabel} watched`}
+      </Text>
+
+      <View style={styles.budget}>
+        <Text style={styles.caption}>Time for today</Text>
+        <BudgetPicker
+          choicesMinutes={budgetChoicesMinutes}
+          selectedMinutes={budgetMinutes}
+          onSelect={onSelectBudget}
+        />
+      </View>
+
+      {plan.hasEstimatedDurations ? (
+        <Text style={styles.note}>
+          {ESTIMATE_NOTE}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    gap: spacing.extraSmall,
+    marginHorizontal: spacing.medium,
+    padding: spacing.medium,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.surfaceBorder,
+    backgroundColor: colors.surface,
+  },
+  caption: {
+    color: colors.textSecondary,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  total: {
+    color: colors.accent,
+    fontSize: 40,
+    fontWeight: '800',
+  },
+  summary: {
+    color: colors.textPrimary,
+    fontSize: 15,
+  },
+  track: {
+    height: 6,
+    marginTop: spacing.medium,
+    borderRadius: 3,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceBorder,
+  },
+  fill: {
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: colors.accent,
+  },
+  progressText: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    marginTop: spacing.extraSmall,
+  },
+  budget: {
+    gap: spacing.small,
+    marginTop: spacing.medium,
+  },
+  note: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: spacing.small,
+  },
+});

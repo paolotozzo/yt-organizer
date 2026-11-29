@@ -1,0 +1,181 @@
+import * as SecureStore from 'expo-secure-store';
+
+import { readGoogleTvOAuthClient } from '@/config/googleTvOAuthConfig';
+
+import type { AuthSession, SignInOptions } from './authSession';
+import { calculateScopeCoverage } from './scopeCoverage';
+import {
+  DeviceAuthorizationError,
+  fetchGoogleUserProfile,
+  refreshGoogleAccessToken,
+  requestDeviceAuthorization,
+  waitForDeviceApproval,
+  type GoogleDeviceClient,
+  type GoogleTokens,
+  type GoogleUserProfile,
+} from './tv/googleDeviceAuthorization';
+import { TV_SIGN_IN_SCOPE_URLS, TV_YOUTUBE_SCOPES } from './youtubeScopes';
+
+/**
+ * The Google TV version of `googleAuthClient.ts`, with the same exports. Google Sign-In's native
+ * sheet doesn't work on TVs, so this signs in with Google's device flow: the TV shows a code that
+ * the person enters on their phone. The refresh token is kept in the Android Keystore-backed
+ * secure store, and access tokens are refreshed from it.
+ */
+
+export type GoogleSignInResult =
+  | { status: 'signedIn'; session: AuthSession }
+  | { status: 'cancelled' };
+
+/** An error whose message is safe to show to the user as is. */
+export class GoogleAuthError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = 'GoogleAuthError';
+  }
+}
+
+const REFRESH_TOKEN_STORAGE_KEY = 'googleTvRefreshToken';
+const GRANTED_SCOPES_STORAGE_KEY = 'googleTvGrantedScopes';
+
+/** Access tokens are renewed this long before they expire, so a request never races the expiry. */
+const ACCESS_TOKEN_RENEWAL_MARGIN_MILLISECONDS = 60_000;
+
+let cachedTokens: GoogleTokens | null = null;
+let deviceClient: GoogleDeviceClient | null = null;
+
+/** Kept for parity with the phone client; the TV client reads its configuration lazily. */
+export function configureGoogleSignIn(): void {}
+
+export async function signInWithGoogle(options?: SignInOptions): Promise<GoogleSignInResult> {
+  const signal = options?.signal ?? new AbortController().signal;
+
+  try {
+    const client = getDeviceClient();
+    const authorization = await requestDeviceAuthorization(client, TV_SIGN_IN_SCOPE_URLS);
+    options?.onDeviceCode(authorization);
+
+    const tokens = await waitForDeviceApproval(client, authorization, signal);
+    if (!tokens.refreshToken) {
+      throw new GoogleAuthError('Google returned no refresh token. Please sign in again.');
+    }
+
+    await saveTokens(tokens.refreshToken, tokens.grantedScopes);
+    cachedTokens = tokens;
+    const profile = await fetchGoogleUserProfile(tokens.accessToken);
+
+    return { status: 'signedIn', session: buildAuthSession(profile, tokens.grantedScopes) };
+  } catch (error) {
+    if (signal.aborted) {
+      return { status: 'cancelled' };
+    }
+
+    throw toGoogleAuthError(error);
+  }
+}
+
+/** Restores the session saved by a previous sign-in, without any UI. */
+export async function restorePreviousGoogleSession(): Promise<AuthSession | null> {
+  const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_STORAGE_KEY);
+
+  if (!refreshToken) {
+    return null;
+  }
+
+  try {
+    const tokens = await refreshGoogleAccessToken(getDeviceClient(), refreshToken);
+    cachedTokens = tokens;
+    const profile = await fetchGoogleUserProfile(tokens.accessToken);
+    const grantedScopes = await readGrantedScopes();
+
+    return buildAuthSession(profile, grantedScopes);
+  } catch (error) {
+    if (error instanceof DeviceAuthorizationError && error.reason === 'expired') {
+      await clearTokens();
+    }
+
+    console.warn('Could not restore the previous Google session', error);
+    return null;
+  }
+}
+
+export async function signOutOfGoogle(): Promise<void> {
+  await clearTokens();
+}
+
+/** The token refresh in progress, shared by every caller until it settles. */
+let pendingAccessToken: Promise<string> | null = null;
+
+/** Returns a fresh access token for calling the YouTube APIs, refreshing it when needed. */
+export function getGoogleAccessToken(): Promise<string> {
+  if (
+    cachedTokens &&
+    cachedTokens.accessTokenExpiresAt - ACCESS_TOKEN_RENEWAL_MARGIN_MILLISECONDS > Date.now()
+  ) {
+    return Promise.resolve(cachedTokens.accessToken);
+  }
+
+  pendingAccessToken ??= renewAccessToken().finally(() => {
+    pendingAccessToken = null;
+  });
+
+  return pendingAccessToken;
+}
+
+async function renewAccessToken(): Promise<string> {
+  const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_STORAGE_KEY);
+
+  if (!refreshToken) {
+    throw new GoogleAuthError('You are signed out. Please sign in again.');
+  }
+
+  cachedTokens = await refreshGoogleAccessToken(getDeviceClient(), refreshToken);
+  return cachedTokens.accessToken;
+}
+
+function getDeviceClient(): GoogleDeviceClient {
+  deviceClient ??= readGoogleTvOAuthClient();
+  return deviceClient;
+}
+
+async function saveTokens(refreshToken: string, grantedScopes: string[]): Promise<void> {
+  await SecureStore.setItemAsync(REFRESH_TOKEN_STORAGE_KEY, refreshToken);
+  await SecureStore.setItemAsync(GRANTED_SCOPES_STORAGE_KEY, grantedScopes.join(' '));
+}
+
+async function readGrantedScopes(): Promise<string[]> {
+  const grantedScopes = await SecureStore.getItemAsync(GRANTED_SCOPES_STORAGE_KEY);
+  return grantedScopes ? grantedScopes.split(' ') : [];
+}
+
+async function clearTokens(): Promise<void> {
+  cachedTokens = null;
+  await SecureStore.deleteItemAsync(REFRESH_TOKEN_STORAGE_KEY);
+  await SecureStore.deleteItemAsync(GRANTED_SCOPES_STORAGE_KEY);
+}
+
+function buildAuthSession(profile: GoogleUserProfile, grantedScopes: string[]): AuthSession {
+  return {
+    user: {
+      id: profile.id,
+      displayName: profile.name ?? profile.email,
+      email: profile.email,
+      photoUrl: profile.photoUrl,
+    },
+    scopeCoverage: calculateScopeCoverage(TV_YOUTUBE_SCOPES, grantedScopes),
+  };
+}
+
+function toGoogleAuthError(error: unknown): GoogleAuthError {
+  if (error instanceof GoogleAuthError) {
+    return error;
+  }
+
+  if (error instanceof DeviceAuthorizationError) {
+    return new GoogleAuthError(error.message, { cause: error });
+  }
+
+  return new GoogleAuthError('Something went wrong while signing in. Please try again.', {
+    cause: error,
+  });
+}

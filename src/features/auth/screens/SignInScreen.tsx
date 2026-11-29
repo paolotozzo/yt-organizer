@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { YOUTUBE_SCOPES } from '@/features/auth/youtubeScopes';
 import { colors, spacing } from '@/theme/colors';
 
-export default function SignInScreen() {
+export function SignInScreen() {
   const { status, errorMessage, signIn } = useAuth();
 
   return (

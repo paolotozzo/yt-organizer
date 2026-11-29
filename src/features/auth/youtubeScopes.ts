@@ -53,3 +53,18 @@ export const YOUTUBE_SCOPES: readonly YoutubeScope[] = [
 ];
 
 export const YOUTUBE_SCOPE_URLS: readonly string[] = YOUTUBE_SCOPES.map((scope) => scope.url);
+
+/**
+ * The scopes the TV app asks for. Google's device flow only allows a few scopes, so it gets the
+ * main YouTube scope (browse, play, save to playlists) plus the profile to identify the account.
+ */
+export const TV_YOUTUBE_SCOPES: readonly YoutubeScope[] = YOUTUBE_SCOPES.filter(
+  (scope) => scope.url === 'https://www.googleapis.com/auth/youtube',
+);
+
+export const TV_SIGN_IN_SCOPE_URLS: readonly string[] = [
+  'openid',
+  'email',
+  'profile',
+  ...TV_YOUTUBE_SCOPES.map((scope) => scope.url),
+];

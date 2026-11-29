@@ -9,7 +9,7 @@ import { Platform } from 'react-native';
 
 import { googleOAuthConfig } from '@/config/googleOAuthConfig';
 
-import type { AuthSession } from './authSession';
+import type { AuthSession, SignInOptions } from './authSession';
 import { calculateScopeCoverage } from './scopeCoverage';
 import { YOUTUBE_SCOPES, YOUTUBE_SCOPE_URLS } from './youtubeScopes';
 
@@ -47,7 +47,8 @@ export function configureGoogleSignIn(): void {
   isGoogleSignInConfigured = true;
 }
 
-export async function signInWithGoogle(): Promise<GoogleSignInResult> {
+/** The native sign-in sheet shows no code and can't be cancelled from the app, so the options are unused. */
+export async function signInWithGoogle(_options?: SignInOptions): Promise<GoogleSignInResult> {
   try {
     await ensurePlayServicesAvailable();
     const response = await GoogleSignin.signIn();

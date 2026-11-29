@@ -48,7 +48,7 @@ const SELECTION_BAR_CLEARANCE = 120;
  * The organized inbox: topic pills on top ("All" first, then each folder), and the chosen
  * topic's channels below. Long press channels to select them and move them to a folder.
  */
-export default function InboxScreen() {
+export function InboxScreen() {
   const inbox = useChannelInbox();
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {

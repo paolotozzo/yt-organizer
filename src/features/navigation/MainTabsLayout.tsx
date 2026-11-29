@@ -11,7 +11,7 @@ import { colors } from '@/theme/colors';
  * continue and the saved lists). Screens opened from any tab, such as a channel or the player,
  * cover the bar.
  */
-export default function MainTabsLayout() {
+export function MainTabsLayout() {
   return (
     <Tabs
       screenOptions={{

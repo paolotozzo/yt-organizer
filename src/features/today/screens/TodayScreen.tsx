@@ -42,7 +42,7 @@ const NO_TOPIC_VIDEOS_MESSAGE = 'No uploads found yet. Pull down to check again.
  * of each topic with the start of their descriptions. Computed on the device from the free RSS
  * feeds of the channels in their topics.
  */
-export default function TodayScreen() {
+export function TodayScreen() {
   const inbox = useChannelInbox();
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {

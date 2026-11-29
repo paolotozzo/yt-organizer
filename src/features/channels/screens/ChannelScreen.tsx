@@ -33,7 +33,7 @@ const INITIAL_OPENED_TABS: ReadonlySet<ChannelTabKey> = new Set(['videos']);
  * A channel's page: its banner, details and description, then its uploads (newest first)
  * or its playlists. The folder button picks the channel's topics.
  */
-export default function ChannelScreen() {
+export function ChannelScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
   const { session, getAccessToken } = useAuth();
   const { subscribedChannels, library } = useChannelInbox();

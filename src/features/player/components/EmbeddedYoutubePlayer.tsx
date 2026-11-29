@@ -23,6 +23,9 @@ import { colors } from '@/theme/colors';
 
 export type EmbeddedYoutubePlayerHandle = {
   seekTo: (seconds: number) => void;
+  /** Moves forward (positive) or back (negative) from the current position, e.g. from a TV remote. */
+  seekBy: (seconds: number) => void;
+  togglePlayback: () => void;
 };
 
 type EmbeddedYoutubePlayerProps = {
@@ -82,6 +85,8 @@ export function EmbeddedYoutubePlayer({
     ref,
     () => ({
       seekTo: (seconds) => runInPage(`window.channelDesk.seekTo(${Number(seconds)})`),
+      seekBy: (seconds) => runInPage(`window.channelDesk.seekBy(${Number(seconds)})`),
+      togglePlayback: () => runInPage('window.channelDesk.togglePlayback()'),
     }),
     [runInPage],
   );

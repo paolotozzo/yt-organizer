@@ -50,7 +50,7 @@ type PlaybackError = { videoId: string; errorCode: number };
  * loaded, so opening a video costs no API quota. Turning the phone sideways shows only the
  * video, filling the screen.
  */
-export default function WatchVideoScreen() {
+export function WatchVideoScreen() {
   const { videoId } = useLocalSearchParams<{ videoId: string }>();
   const { queue } = useWatchQueue();
   const queueIndex = queue.findIndex((video) => video.videoId === videoId);

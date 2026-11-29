@@ -1,0 +1,147 @@
+import { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { StatusView } from '@/components/StatusView';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
+import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
+import { getChannelIdsInAnyTopic, getTopicChannels } from '@/features/topics/topicChannels';
+import { mergeChannelVideos, type TopicVideo } from '@/features/topics/topicFeed';
+import { useChannelFeedVideos, type FeedCheckProgress } from '@/features/topics/useChannelFeedVideos';
+import {
+  TvVideoRowList,
+  type TvVideoRowData,
+} from '@/features/videos/components/tv/TvVideoRowList';
+import { colors } from '@/theme/colors';
+import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { useCurrentTime } from '@/utils/useCurrentTime';
+
+/** Enough to fill a few screens of a row; older videos are a topic page away. */
+const MAX_VIDEOS_PER_ROW = 20;
+
+
+/**
+ * The Google TV home: one row per topic with its newest videos from all its channels, moved
+ * through with the remote. Selecting a video plays it, with the rest of the row as "Up next".
+ * Uploads come from the free RSS feeds, as on the phone's Topics tab.
+ */
+export function TopicsScreen() {
+  const inbox = useChannelInbox();
+
+  if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
+    return <StatusView status="loading" message="Loading your topics…" />;
+  }
+
+  return <TopicRows />;
+}
+
+function TopicRows() {
+  const { session } = useAuth();
+  const { library, subscribedChannels } = useChannelInbox();
+  const { playVideo } = useWatchQueue();
+  const now = useCurrentTime();
+
+  const channelIdsInTopics = useMemo(
+    () => getChannelIdsInAnyTopic(library, subscribedChannels),
+    [library, subscribedChannels],
+  );
+  const feeds = useChannelFeedVideos(session?.user.id ?? '', channelIdsInTopics);
+  const { videosByChannelId } = feeds;
+
+  const rows = useMemo<TvVideoRowData[]>(() => {
+    const channelsById = new Map(subscribedChannels.map((channel) => [channel.channelId, channel]));
+
+    return library.folders
+      .map((folder) => {
+        const channelIds = getTopicChannels(library, folder, subscribedChannels).map(
+          (channel) => channel.channelId,
+        );
+        const newestVideos = mergeChannelVideos(channelIds, videosByChannelId).slice(
+          0,
+          MAX_VIDEOS_PER_ROW,
+        );
+
+        return {
+          key: folder.id,
+          title: folder.name,
+          videos: newestVideos.map((video) => toQueuedVideo(video, channelsById)),
+        };
+      })
+      .filter((row) => row.videos.length > 0);
+  }, [library, subscribedChannels, videosByChannelId]);
+
+  if (!feeds.hasReadCache) {
+    return <StatusView status="loading" message="Loading your topics…" />;
+  }
+
+  return (
+    <View style={styles.screen}>
+      <TvVideoRowList
+        rows={rows}
+        now={now}
+        onPlay={playVideo}
+        header={
+          <View style={styles.header}>
+            <Text style={styles.title} accessibilityRole="header">
+              Topics
+            </Text>
+            <Text style={styles.subtitle}>{describeFeedCheck(feeds.checkProgress)}</Text>
+          </View>
+        }
+        emptyContent={
+          <Text style={styles.emptyMessage}>
+            {library.folders.length === 0
+              ? 'No topics yet. Create topics in Channel Desk on your phone.'
+              : 'No videos yet. Checking your channels for new uploads…'}
+          </Text>
+        }
+      />
+    </View>
+  );
+}
+
+function toQueuedVideo(
+  video: TopicVideo,
+  channelsById: ReadonlyMap<string, SubscribedChannel>,
+): QueuedVideo {
+  const channel = channelsById.get(video.channelId);
+
+  return {
+    ...video,
+    channelTitle: channel?.title ?? '',
+    channelThumbnailUrl: channel?.thumbnailUrl ?? null,
+  };
+}
+
+function describeFeedCheck(checkProgress: FeedCheckProgress | null): string {
+  return checkProgress
+    ? `Checking new uploads… ${checkProgress.checkedCount} of ${checkProgress.totalCount} channels`
+    : 'The newest videos of each topic';
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  header: {
+    gap: 2,
+    paddingHorizontal: tvSpacing.large,
+    paddingBottom: tvSpacing.large,
+  },
+  title: {
+    color: colors.textPrimary,
+    fontSize: tvFontSizes.headline,
+    fontWeight: '800',
+  },
+  subtitle: {
+    color: colors.textSecondary,
+    fontSize: tvFontSizes.body,
+  },
+  emptyMessage: {
+    paddingHorizontal: tvSpacing.large,
+    color: colors.textSecondary,
+    fontSize: tvFontSizes.title,
+  },
+});

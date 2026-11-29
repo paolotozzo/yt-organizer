@@ -29,7 +29,7 @@ const NO_SAVED_LISTS_MESSAGE =
  * The Your list tab: videos the user started and didn't finish, then their own saved lists
  * (such as Watch later). Everything here is kept on the phone.
  */
-export default function YourListScreen() {
+export function YourListScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>

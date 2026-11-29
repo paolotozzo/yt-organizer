@@ -35,7 +35,7 @@ type TopicListItem = {
  * The Topics tab: one row per topic with the thumbnail of its newest upload. Tapping a topic
  * opens the newest videos of all its channels. Uploads come from the free RSS feeds.
  */
-export default function TopicsScreen() {
+export function TopicsScreen() {
   const inbox = useChannelInbox();
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {

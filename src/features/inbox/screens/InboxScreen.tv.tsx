@@ -1,0 +1,189 @@
+import { router } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { StatusView } from '@/components/StatusView';
+import { TvChip } from '@/components/tv/TvChip';
+import { findFolder, type FolderLibrary } from '@/features/folders/folderLibrary';
+import { getUnassignedChannels } from '@/features/folders/folderViews';
+import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
+import {
+  ALL_CHANNELS_FILTER,
+  getChannelsForFilter,
+  isSameChannelFilter,
+  type ChannelFilter,
+} from '@/features/inbox/channelFilter';
+import { TvChannelCard } from '@/features/inbox/components/tv/TvChannelCard';
+import { colors } from '@/theme/colors';
+import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+
+/** Fits the content area of a 960 dp wide TV next to the side menu. */
+const CHANNEL_GRID_COLUMNS = 5;
+
+/**
+ * The Google TV Home: the same organized inbox as the phone, with topic chips on top ("All",
+ * each topic, "Unassigned") and the chosen topic's channels as a grid. Selecting a channel opens
+ * its videos. Organizing (creating topics, moving channels) stays on the phone.
+ */
+export function InboxScreen() {
+  const inbox = useChannelInbox();
+
+  if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
+    return <StatusView status="loading" message="Loading your subscriptions…" />;
+  }
+
+  if (inbox.subscriptionsState.status === 'failed') {
+    return (
+      <StatusView
+        status="failed"
+        errorMessage={inbox.subscriptionsState.errorMessage}
+        onRetry={inbox.refreshSubscriptions}
+      />
+    );
+  }
+
+  return <ChannelGrid />;
+}
+
+function ChannelGrid() {
+  const { library, subscribedChannels } = useChannelInbox();
+  const [requestedFilter, setRequestedFilter] = useState<ChannelFilter>(ALL_CHANNELS_FILTER);
+
+  const hasUnassignedChannels = useMemo(
+    () => getUnassignedChannels(library, subscribedChannels).length > 0,
+    [library, subscribedChannels],
+  );
+  const channelFilter = resolveChannelFilter(library, requestedFilter, hasUnassignedChannels);
+  const visibleChannels = useMemo(() => {
+    const { pinnedChannels, otherChannels } = getChannelsForFilter(
+      library,
+      subscribedChannels,
+      channelFilter,
+    );
+    return [...pinnedChannels, ...otherChannels];
+  }, [channelFilter, library, subscribedChannels]);
+
+  const openChannel = useCallback(
+    (channelId: string) => router.push({ pathname: '/channels/[channelId]', params: { channelId } }),
+    [],
+  );
+
+  const chipFilters: { key: string; label: string; filter: ChannelFilter }[] = [
+    { key: 'all', label: 'All', filter: ALL_CHANNELS_FILTER },
+    ...library.folders.map((folder) => ({
+      key: folder.id,
+      label: folder.name,
+      filter: { kind: 'folder', folderId: folder.id } as const,
+    })),
+    ...(hasUnassignedChannels && library.folders.length > 0
+      ? [{ key: 'unassigned', label: 'Unassigned', filter: { kind: 'unassigned' } as const }]
+      : []),
+  ];
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.header}>
+        <Text style={styles.title} accessibilityRole="header">
+          Home
+        </Text>
+        <Text style={styles.subtitle}>{describeChannelCount(visibleChannels.length)}</Text>
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipRow}
+        contentContainerStyle={styles.chipRowContent}
+      >
+        {chipFilters.map((chip, chipIndex) => (
+          <TvChip
+            key={chip.key}
+            label={chip.label}
+            isSelected={isSameChannelFilter(channelFilter, chip.filter)}
+            onSelect={() => setRequestedFilter(chip.filter)}
+            hasTVPreferredFocus={chipIndex === 0}
+          />
+        ))}
+      </ScrollView>
+
+      <FlatList
+        // A new key per column count is required by FlatList; the count never changes here.
+        key={CHANNEL_GRID_COLUMNS}
+        data={visibleChannels}
+        keyExtractor={(channel) => channel.channelId}
+        numColumns={CHANNEL_GRID_COLUMNS}
+        renderItem={({ item }) => <TvChannelCard channel={item} onPress={openChannel} />}
+        initialNumToRender={3}
+        maxToRenderPerBatch={2}
+        windowSize={3}
+        columnWrapperStyle={styles.gridRow}
+        contentContainerStyle={styles.gridContent}
+        ListEmptyComponent={<Text style={styles.emptyMessage}>No channels here.</Text>}
+      />
+    </View>
+  );
+}
+
+/** Falls back to "All" when the chosen topic was deleted or nothing is left unassigned. */
+function resolveChannelFilter(
+  library: FolderLibrary,
+  requestedFilter: ChannelFilter,
+  hasUnassignedChannels: boolean,
+): ChannelFilter {
+  if (requestedFilter.kind === 'folder' && !findFolder(library, requestedFilter.folderId)) {
+    return ALL_CHANNELS_FILTER;
+  }
+
+  if (requestedFilter.kind === 'unassigned' && !hasUnassignedChannels) {
+    return ALL_CHANNELS_FILTER;
+  }
+
+  return requestedFilter;
+}
+
+function describeChannelCount(channelCount: number): string {
+  return channelCount === 1 ? '1 channel' : `${channelCount} channels`;
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+    paddingTop: tvSpacing.screenVertical,
+  },
+  header: {
+    gap: 2,
+    paddingHorizontal: tvSpacing.large,
+  },
+  title: {
+    color: colors.textPrimary,
+    fontSize: tvFontSizes.headline,
+    fontWeight: '800',
+  },
+  subtitle: {
+    color: colors.textSecondary,
+    fontSize: tvFontSizes.body,
+  },
+  chipRow: {
+    flexGrow: 0,
+    flexShrink: 0,
+    marginTop: tvSpacing.medium,
+  },
+  chipRowContent: {
+    gap: tvSpacing.small,
+    paddingHorizontal: tvSpacing.large,
+    paddingVertical: tvSpacing.small,
+  },
+  gridContent: {
+    paddingHorizontal: tvSpacing.large,
+    paddingTop: tvSpacing.small,
+    paddingBottom: tvSpacing.screenVertical,
+  },
+  gridRow: {
+    gap: tvSpacing.medium,
+  },
+  emptyMessage: {
+    color: colors.textSecondary,
+    fontSize: tvFontSizes.title,
+  },
+});

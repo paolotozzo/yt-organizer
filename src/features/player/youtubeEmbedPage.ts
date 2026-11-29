@@ -113,6 +113,21 @@ export function buildEmbedPageHtml({ videoId, startSeconds, origin }: EmbedPageO
         player.pauseVideo();
       }
     },
+    togglePlayback: function () {
+      if (!player || !player.getPlayerState) {
+        return;
+      }
+      if (player.getPlayerState() === YT.PlayerState.PLAYING) {
+        player.pauseVideo();
+      } else {
+        player.playVideo();
+      }
+    },
+    seekBy: function (seconds) {
+      if (player && player.getCurrentTime && player.seekTo) {
+        player.seekTo(Math.max(0, player.getCurrentTime() + seconds), true);
+      }
+    },
     seekTo: function (seconds) {
       if (player && player.seekTo) {
         player.seekTo(seconds, true);

@@ -3,6 +3,12 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const APP_IDENTIFIER = 'com.paolotozzo.ytorganizer';
 const DARK_BACKGROUND_COLOR = '#0F0F12';
 
+/**
+ * `EXPO_TV=1` switches prebuild, Metro and EAS to the Google TV app (see `npm run start:tv`
+ * and the `*_tv` profiles in eas.json). The same variable is read by `@react-native-tvos/config-tv`.
+ */
+const IS_TV_BUILD = ['1', 'true'].includes(process.env.EXPO_TV ?? '');
+
 /** EAS project created with `eas init` (a public identifier, not a secret). */
 const EAS_PROJECT_ID = 'a1ac9132-586b-4669-9973-364a2cfca2a7';
 
@@ -26,9 +32,22 @@ function buildGoogleIosUrlScheme(iosClientId: string): string {
   return `com.googleusercontent.apps.${clientIdPrefix}`;
 }
 
+/**
+ * The Google TV app signs in with Google's device flow ("TVs and Limited Input devices" client).
+ * Its secret is not confidential for installed apps (Google documents this), but it is still kept
+ * out of git: set it in `.env.local` locally and as an EAS environment variable for cloud builds.
+ */
+function buildGoogleTvOAuthConfig() {
+  return {
+    clientId: process.env.GOOGLE_TV_OAUTH_CLIENT_ID ?? '',
+    clientSecret: process.env.GOOGLE_TV_OAUTH_CLIENT_SECRET ?? '',
+  };
+}
+
 function buildExtraConfig(): ExpoConfig['extra'] {
   return {
     googleOAuth: GOOGLE_OAUTH_CLIENT_IDS,
+    ...(IS_TV_BUILD ? { googleTvOAuth: buildGoogleTvOAuthConfig() } : {}),
     eas: { projectId: EAS_PROJECT_ID },
   };
 }
@@ -40,7 +59,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: 'yt-organizer',
   scheme: 'ytorganizer',
   version: '1.0.0',
-  orientation: 'portrait',
+  // TVs have a single fixed orientation; locking portrait there would rotate the app sideways.
+  orientation: IS_TV_BUILD ? 'default' : 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
   backgroundColor: DARK_BACKGROUND_COLOR,
@@ -73,6 +93,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-notifications',
     // Lets the player screen rotate while the rest of the app stays portrait.
     ['expo-screen-orientation', { initialOrientation: 'PORTRAIT_UP' }],
+    // Generates the Android TV / Apple TV native projects when EXPO_TV=1, and has no effect otherwise.
+    ['@react-native-tvos/config-tv', { androidTVBanner: './assets/android-tv-banner.png' }],
     [
       '@react-native-google-signin/google-signin',
       { iosUrlScheme: buildGoogleIosUrlScheme(GOOGLE_OAUTH_CLIENT_IDS.iosClientId) },

@@ -98,6 +98,38 @@ install the APK (allow "install unknown apps" for your browser on MIUI), then ru
 EAS signs the APK with its own keystore, so its SHA-1 must be registered as an Android OAuth
 client too. See it with `npx eas-cli@latest credentials -p android` (Keystore section).
 
+## Run on Google TV
+
+The project uses [react-native-tvos](https://github.com/react-native-tvos/react-native-tvos) in
+place of `react-native`: it builds the phone app unchanged and, with `EXPO_TV=1`, the Google TV
+app (`@react-native-tvos/config-tv` adds the TV launcher entry and banner at prebuild).
+
+- **TV screens** are files named `*.tv.tsx` next to their phone versions (e.g.
+  `SignInScreen.tv.tsx`). Metro only picks them when started with `EXPO_TV=1`, so phone bundles
+  never include them. Route files in `src/app` just re-export a screen; keep `.tv` files out of
+  `src/app`, where Expo Router would treat them as extra routes.
+- **Sign-in** uses Google's device flow (a code entered at google.com/device), with the
+  "Channel Desk TV" client (type "TVs and Limited Input devices"). Put its values in `.env.local`
+  (git-ignored), and as EAS environment variables for cloud builds:
+
+  ```sh
+  GOOGLE_TV_OAUTH_CLIENT_ID=...apps.googleusercontent.com
+  GOOGLE_TV_OAUTH_CLIENT_SECRET=...
+  ```
+
+  The device flow only allows the main `youtube` scope, so the TV app has no analytics access.
+- **Build locally** (needs JDK 17 and the Android SDK, e.g. `brew install openjdk@17` and
+  `brew install --cask android-commandlinetools`), with the TV connected over wireless debugging
+  (`adb mdns services`, then `adb pair` / `adb connect`):
+
+  ```sh
+  npm run android:tv   # clean TV prebuild, build and install on the connected TV
+  npm run start:tv     # Metro for the TV on port 8082, next to the phone's on 8081
+  ```
+
+  `android/` holds whichever variant was prebuilt last; `npm run android` prebuilds the phone
+  variant again. EAS profiles `development_tv` and `preview_tv` build the TV app in the cloud.
+
 ## Google Cloud configuration
 
 | Item | Value |
@@ -108,6 +140,7 @@ client too. See it with `npx eas-cli@latest credentials -p android` (Keystore se
 | iOS client | `iosClientId` in `app.config.ts`, plus its reversed URL scheme |
 | Web client | `webClientId` in `app.config.ts` (ID token audience) |
 | Android clients | matched by package + SHA-1, no value needed in the app |
+| TV client | "TVs and Limited Input devices", from `.env.local` (see Run on Google TV) |
 
 Android sign-in only works when the APK's signing certificate SHA-1 is registered on an
 Android client. A local `npm run android` build is signed with Expo's default debug key

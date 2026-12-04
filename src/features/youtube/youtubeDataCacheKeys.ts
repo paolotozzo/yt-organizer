@@ -6,7 +6,7 @@
  * Only YouTube data lives in this cache. The user's own folders are stored separately and
  * are never cleared by a version bump.
  */
-export const YOUTUBE_CACHE_SCHEMA_VERSION = 1;
+export const YOUTUBE_CACHE_SCHEMA_VERSION = 2;
 
 const CACHE_KEY_PREFIX = 'youtubeCache';
 

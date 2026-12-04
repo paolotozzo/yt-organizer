@@ -13,7 +13,7 @@ import { useCurrentTime } from '@/utils/useCurrentTime';
 import { TvVideoCard } from './TvVideoCard';
 
 /** Fits the content area of a 960 dp wide TV. */
-const VIDEO_GRID_COLUMNS = 4;
+export const TV_VIDEO_GRID_COLUMNS = 4;
 
 type TvPagedVideoGridProps<Video extends ChannelVideo> = {
   pagedVideos: PagedVideos<Video>;
@@ -22,6 +22,11 @@ type TvPagedVideoGridProps<Video extends ChannelVideo> = {
   emptyMessage: string;
   /** Scrolls with the grid, above the videos. */
   header?: ReactElement;
+  /**
+   * Moves the focus to the first video once it shows. Off for a grid opened from tabs above
+   * it, so the focus stays on the tabs.
+   */
+  focusesFirstVideo?: boolean;
 };
 
 /**
@@ -33,6 +38,7 @@ export function TvPagedVideoGrid<Video extends ChannelVideo>({
   getVideoChannel,
   emptyMessage,
   header,
+  focusesFirstVideo = true,
 }: TvPagedVideoGridProps<Video>) {
   const { state, isLoadingMore, loadMore } = pagedVideos;
   const now = useCurrentTime();
@@ -57,12 +63,17 @@ export function TvPagedVideoGrid<Video extends ChannelVideo>({
 
   return (
     <FlatList
-      key={VIDEO_GRID_COLUMNS}
+      key={TV_VIDEO_GRID_COLUMNS}
       data={queue}
       keyExtractor={(video) => video.videoId}
-      numColumns={VIDEO_GRID_COLUMNS}
+      numColumns={TV_VIDEO_GRID_COLUMNS}
       renderItem={({ item, index }) => (
-        <TvVideoCard video={item} now={now} onPress={openVideo} hasTVPreferredFocus={index === 0} />
+        <TvVideoCard
+          video={item}
+          now={now}
+          onPress={openVideo}
+          hasTVPreferredFocus={focusesFirstVideo && index === 0}
+        />
       )}
       ListHeaderComponent={header}
       ListEmptyComponent={<Text style={styles.emptyMessage}>{emptyMessage}</Text>}

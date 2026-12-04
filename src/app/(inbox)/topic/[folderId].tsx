@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { LabeledSwitch } from '@/components/LabeledSwitch';
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -11,9 +12,10 @@ import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { isVideoWatched } from '@/features/player/watchProgress';
 import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
+import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
+import { SHORTS_CHECK_MESSAGE, useShortsFilter } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { ChannelFilterPills } from '@/features/topics/components/ChannelFilterPills';
-import { HideWatchedToggle } from '@/features/topics/components/HideWatchedToggle';
 import { getTopicChannels } from '@/features/topics/topicChannels';
 import {
   filterTopicFeed,
@@ -30,8 +32,8 @@ const HIDE_WATCHED_STORAGE_KEY = 'topicFeed:hideWatched';
 
 /**
  * A topic's feed: the newest uploads of all its channels, newest first, from their free RSS
- * feeds. Pills narrow it to one channel, and watched videos can be hidden. Videos play in the
- * app with the visible feed as "Up next".
+ * feeds. Pills narrow it to one channel, and watched videos and Shorts can be hidden. Videos
+ * play in the app with the visible feed as "Up next".
  */
 export default function TopicFeedScreen() {
   const { folderId } = useLocalSearchParams<{ folderId: string }>();
@@ -70,16 +72,27 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
     () => mergeChannelVideos(channelIds, feeds.videosByChannelId),
     [channelIds, feeds.videosByChannelId],
   );
+  const { withoutShorts, isHidingShorts, isCheckingLengths } = useShortsFilter(
+    session?.user.id ?? '',
+    allVideos,
+  );
   const visibleVideos = useMemo(
     () =>
-      filterTopicFeed(
-        allVideos,
-        { channelId: channelFilter, hideWatched: hideWatched.value },
-        (videoId) => isVideoWatched(getProgress(videoId)),
+      withoutShorts(
+        filterTopicFeed(
+          allVideos,
+          { channelId: channelFilter, hideWatched: hideWatched.value },
+          (videoId) => isVideoWatched(getProgress(videoId)),
+        ),
       ),
-    [allVideos, channelFilter, getProgress, hideWatched.value],
+    [allVideos, channelFilter, getProgress, hideWatched.value, withoutShorts],
   );
-  const pagedVideos = useTopicFeedAsPagedVideos(feeds, visibleVideos, channelIds.length);
+  const pagedVideos = useTopicFeedAsPagedVideos(
+    feeds,
+    visibleVideos,
+    channelIds.length,
+    isCheckingLengths,
+  );
   const getVideoChannel = useVideoChannelLookup(channels);
 
   return (
@@ -98,13 +111,21 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
       <PagedVideoList
         pagedVideos={pagedVideos}
         getVideoChannel={getVideoChannel}
-        emptyMessage={describeEmptyFeed(channels.length, hideWatched.value)}
+        emptyMessage={describeEmptyFeed(channels.length, hideWatched.value, isHidingShorts)}
         header={
           <View style={styles.toolbar}>
             <Text style={styles.toolbarText} numberOfLines={1}>
-              {describeFeedStatus(visibleVideos.length, feeds)}
+              {describeFeedStatus(visibleVideos.length, feeds, isCheckingLengths)}
             </Text>
-            <HideWatchedToggle isOn={hideWatched.value} onToggle={hideWatched.setValue} />
+            <View style={styles.toggles}>
+              <HideShortsToggle />
+              <LabeledSwitch
+                label="Hide watched"
+                accessibilityLabel="Hide watched videos"
+                isOn={hideWatched.value}
+                onToggle={hideWatched.setValue}
+              />
+            </View>
           </View>
         }
       />
@@ -115,18 +136,23 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
 
 /**
  * Presents the merged feed the way PagedVideoList expects: a single page that never loads
- * more, with pull to refresh reading every feed again.
+ * more, with pull to refresh reading every feed again. While Hide Shorts holds back videos
+ * whose length is still being looked up, an empty feed shows as loading, not as empty.
  */
 function useTopicFeedAsPagedVideos(
   feeds: ChannelFeedVideos,
   visibleVideos: TopicVideo[],
   channelCount: number,
+  isCheckingLengths: boolean,
 ): PagedVideos<TopicVideo> {
   const { hasReadCache, checkProgress, unavailableChannelCount, isRefreshing, refresh } = feeds;
   const hasNoVideosYet = feeds.videosByChannelId.size === 0;
 
   return useMemo<PagedVideos<TopicVideo>>(() => {
-    const isWaitingForFirstVideos = !hasReadCache || (hasNoVideosYet && checkProgress !== null);
+    const isWaitingForFirstVideos =
+      !hasReadCache ||
+      (hasNoVideosYet && checkProgress !== null) ||
+      (visibleVideos.length === 0 && isCheckingLengths);
     const haveAllFeedsFailed = channelCount > 0 && unavailableChannelCount === channelCount;
 
     return {
@@ -149,6 +175,7 @@ function useTopicFeedAsPagedVideos(
     checkProgress,
     hasNoVideosYet,
     hasReadCache,
+    isCheckingLengths,
     isRefreshing,
     refresh,
     unavailableChannelCount,
@@ -182,9 +209,17 @@ function describeChannelCount(channelCount: number): string {
   return channelCount === 1 ? '1 channel' : `${channelCount} channels`;
 }
 
-function describeFeedStatus(videoCount: number, feeds: ChannelFeedVideos): string {
+function describeFeedStatus(
+  videoCount: number,
+  feeds: ChannelFeedVideos,
+  isCheckingLengths: boolean,
+): string {
   if (feeds.checkProgress) {
     return `Checking ${feeds.checkProgress.checkedCount} of ${feeds.checkProgress.totalCount} channels…`;
+  }
+
+  if (isCheckingLengths) {
+    return SHORTS_CHECK_MESSAGE;
   }
 
   const videos = videoCount === 1 ? '1 video' : `${videoCount} videos`;
@@ -193,13 +228,25 @@ function describeFeedStatus(videoCount: number, feeds: ChannelFeedVideos): strin
     : videos;
 }
 
-function describeEmptyFeed(channelCount: number, isHidingWatched: boolean): string {
+function describeEmptyFeed(
+  channelCount: number,
+  isHidingWatched: boolean,
+  isHidingShorts: boolean,
+): string {
   if (channelCount === 0) {
     return 'No channels in this topic yet. On Home, long press channels and tap Topics… to add them.';
   }
 
-  return isHidingWatched
-    ? 'You have watched everything here. Turn off Hide watched to see it again.'
+  if (isHidingWatched && isHidingShorts) {
+    return 'Nothing left to show. Turn off Hide watched or Hide Shorts to see more.';
+  }
+
+  if (isHidingWatched) {
+    return 'You have watched everything here. Turn off Hide watched to see it again.';
+  }
+
+  return isHidingShorts
+    ? 'Only Shorts here. Turn off Hide Shorts to see them.'
     : 'No uploads found for these channels.';
 }
 
@@ -211,16 +258,18 @@ const styles = StyleSheet.create({
   pills: {
     paddingBottom: spacing.small,
   },
+  // The status sits above the two switches, which together are too wide to share its line.
   toolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.medium,
+    gap: spacing.extraSmall,
     paddingHorizontal: spacing.medium,
     paddingVertical: spacing.small,
   },
+  toggles: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.large,
+  },
   toolbarText: {
-    flexShrink: 1,
     color: colors.textSecondary,
     fontSize: 13,
   },

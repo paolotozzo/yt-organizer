@@ -4,6 +4,11 @@ import { parseYoutubeCount } from '@/features/youtube/youtubeCount';
 
 import type { ChannelVideosPage, PlaylistVideo, PlaylistVideosPage } from './channelVideo';
 import { parseIsoDuration } from './videoFormatting';
+import {
+  EMBED_SIZE_MAX_WIDTH,
+  parseIsVerticalOrSquare,
+  type YoutubePlayerPart,
+} from './videoShape';
 
 /** Videos per page. Each page costs 2 quota units: one for the playlist, one for details. */
 const VIDEOS_PER_PAGE = 20;
@@ -36,6 +41,7 @@ type VideoResource = {
   contentDetails?: { duration?: string };
   statistics?: { viewCount?: string; likeCount?: string; commentCount?: string };
   status?: { embeddable?: boolean };
+  player?: YoutubePlayerPart;
 };
 
 type VideoListResponse = { items?: VideoResource[] };
@@ -57,8 +63,8 @@ export async function fetchChannelVideosPage(
 
 /**
  * One page of a playlist, in its order: the ids come from the playlist, then videos.list adds
- * duration, counts, description, live status, uploader and whether the video can be embedded,
- * for the whole page at once.
+ * duration, counts, description, live status, uploader, shape and whether the video can be
+ * embedded, for the whole page at once.
  */
 export async function fetchPlaylistVideosPage(
   accessToken: string,
@@ -107,10 +113,12 @@ async function fetchVideoDetails(
   }
 
   const response = await fetchYoutubeResource<VideoListResponse>(accessToken, 'videos', {
-    // videos.list costs 1 unit whatever parts are asked for, so `status` comes for free.
-    part: 'snippet,contentDetails,statistics,status',
+    // videos.list costs 1 unit whatever parts are asked for, so `status` and `player` (whose
+    // embed size tells a vertical Short apart) come for free.
+    part: 'snippet,contentDetails,statistics,status,player',
     id: videoIds.join(','),
     maxResults: String(videoIds.length),
+    maxWidth: String(EMBED_SIZE_MAX_WIDTH),
   });
   const videosById = new Map(
     (response.items ?? [])
@@ -148,6 +156,7 @@ function toPlaylistVideo(resource: VideoResource): PlaylistVideo | null {
     commentCount: parseYoutubeCount(resource.statistics?.commentCount),
     // Missing only if YouTube leaves the part out; assume embeddable and let the player say.
     isEmbeddable: resource.status?.embeddable ?? true,
+    isVerticalOrSquare: parseIsVerticalOrSquare(resource.player),
   };
 }
 

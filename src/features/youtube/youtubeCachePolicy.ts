@@ -38,6 +38,9 @@ export const youtubeCacheEntryNames = {
   channelPlaylists: (channelId: string) => `channelPlaylists:${channelId}`,
   playlistVideos: (playlistId: string) => `playlistVideos:${playlistId}`,
   channelFeedVideos: (channelId: string) => `channelFeedVideos:${channelId}`,
-  /** Lengths of recent uploads; they never change, so the entry has no maximum age. */
-  videoDurations: 'videoDurations',
+  /**
+   * Lengths and shapes (vertical or not) of videos in the feeds; they never change, so the
+   * entry has no maximum age.
+   */
+  videoLengths: 'videoLengths',
 } as const;

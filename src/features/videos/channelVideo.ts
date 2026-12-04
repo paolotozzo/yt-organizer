@@ -21,6 +21,8 @@ export type ChannelVideo = {
   commentCount?: number | null;
   /** False when the uploader doesn't allow playing the video outside YouTube. */
   isEmbeddable?: boolean;
+  /** Whether the picture is vertical or square, as Shorts are; null when YouTube didn't say. */
+  isVerticalOrSquare?: boolean | null;
 };
 
 /** A video of a playlist, which may come from any channel, with its uploader. */
@@ -104,7 +106,8 @@ export function isChannelVideo(value: unknown): value is ChannelVideo {
     isOptional(candidate.description, isString) &&
     isOptional(candidate.likeCount, isNullableNumber) &&
     isOptional(candidate.commentCount, isNullableNumber) &&
-    isOptional(candidate.isEmbeddable, isBoolean)
+    isOptional(candidate.isEmbeddable, isBoolean) &&
+    isOptional(candidate.isVerticalOrSquare, isNullableBoolean)
   );
 }
 
@@ -122,4 +125,8 @@ function isNullableNumber(value: unknown): boolean {
 
 function isBoolean(value: unknown): boolean {
   return typeof value === 'boolean';
+}
+
+function isNullableBoolean(value: unknown): boolean {
+  return value === null || typeof value === 'boolean';
 }

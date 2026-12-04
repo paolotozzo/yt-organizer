@@ -10,6 +10,8 @@ import { StatusView } from '@/components/StatusView';
 import { getFolderNamesOfChannel } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
+import { SHORTS_CHECK_MESSAGE } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import type { TopicVideo } from '@/features/topics/topicFeed';
 import { DailyPlanCard } from '@/features/today/components/DailyPlanCard';
@@ -83,9 +85,12 @@ function TodayBriefingView() {
         }
       >
         <View style={styles.header}>
-          <Text style={styles.title} accessibilityRole="header">
-            Today
-          </Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.title} accessibilityRole="header">
+              Today
+            </Text>
+            {briefing.channelCount > 0 ? <HideShortsToggle /> : null}
+          </View>
           <Text style={styles.subtitle}>{describeBriefingStatus(briefing)}</Text>
         </View>
 
@@ -132,7 +137,11 @@ function TodayBriefingView() {
               <ListStatus status="loading" />
             )}
 
-            <LatestByTopicSection topicFeeds={briefing.topicFeeds} onPlay={playFromList} />
+            <LatestByTopicSection
+              topicFeeds={briefing.topicFeeds}
+              isCheckingForShorts={briefing.isCheckingForShorts}
+              onPlay={playFromList}
+            />
           </>
         )}
       </ScrollView>
@@ -173,9 +182,12 @@ function PlanList({
 
 function LatestByTopicSection({
   topicFeeds,
+  isCheckingForShorts,
   onPlay,
 }: {
   topicFeeds: readonly TopicFeed[];
+  /** New videos are held back until Hide Shorts can tell them apart, so none may show yet. */
+  isCheckingForShorts: boolean;
   onPlay: (videoId: string, videos: readonly TopicVideo[]) => void;
 }) {
   const { subscribedChannels } = useChannelInbox();
@@ -196,7 +208,11 @@ function LatestByTopicSection({
         </Text>
       </View>
       {topicsWithVideos.length === 0 ? (
-        <ListStatus status="empty" message={NO_TOPIC_VIDEOS_MESSAGE} />
+        isCheckingForShorts ? (
+          <ListStatus status="loading" />
+        ) : (
+          <ListStatus status="empty" message={NO_TOPIC_VIDEOS_MESSAGE} />
+        )
       ) : (
         topicsWithVideos.map(({ folder, videos }) => (
           <TopicLatestVideos
@@ -248,10 +264,14 @@ function toQueuedVideo(video: TopicVideo, channel: SubscribedChannel | undefined
   };
 }
 
-function describeBriefingStatus({ feeds }: TodayBriefing): string {
+function describeBriefingStatus({ feeds, isCheckingForShorts }: TodayBriefing): string {
   if (feeds.checkProgress) {
     const { checkedCount, totalCount } = feeds.checkProgress;
     return `Checking new uploads… ${checkedCount} of ${totalCount} channels`;
+  }
+
+  if (isCheckingForShorts) {
+    return SHORTS_CHECK_MESSAGE;
   }
 
   return 'Made from this week’s uploads in your topics';
@@ -270,6 +290,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.medium,
     paddingTop: spacing.small,
     paddingBottom: spacing.medium,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.medium,
   },
   title: {
     color: colors.textPrimary,

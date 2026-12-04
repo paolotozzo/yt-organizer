@@ -1,0 +1,71 @@
+import { useCallback, useState } from 'react';
+
+import type { Tab } from '@/components/TabBar';
+import { keepOnlyLongerVideos, keepOnlyShorts } from '@/features/shorts/channelUploadsSplit';
+import type { ChannelVideo } from '@/features/videos/channelVideo';
+import { useFilteredPagedVideos, type PagedVideos } from '@/features/videos/usePagedVideos';
+
+export type ChannelTabKey = 'videos' | 'shorts' | 'playlists';
+export type ChannelUploadsTabKey = Exclude<ChannelTabKey, 'playlists'>;
+
+/** A channel page's tabs, in YouTube's order, on the phone and the TV. */
+export const CHANNEL_TABS: readonly Tab<ChannelTabKey>[] = [
+  { key: 'videos', label: 'Videos' },
+  { key: 'shorts', label: 'Shorts' },
+  { key: 'playlists', label: 'Playlists' },
+];
+
+const UPLOADS_TABS: Record<
+  ChannelUploadsTabKey,
+  { filterVideos: (videos: readonly ChannelVideo[]) => ChannelVideo[]; emptyMessage: string }
+> = {
+  videos: {
+    filterVideos: keepOnlyLongerVideos,
+    emptyMessage: 'No videos besides Shorts among the recent uploads.',
+  },
+  shorts: {
+    filterVideos: keepOnlyShorts,
+    emptyMessage: 'No Shorts among the recent uploads.',
+  },
+};
+
+/**
+ * Both tabs split the same uploads, so a tab whose kind of video is rare loads a few more
+ * pages on its own (2 quota units each) rather than showing a nearly empty list.
+ */
+const UPLOADS_FILL_OPTIONS = { minimumVisibleCount: 8, maxAutoLoadedPages: 5 } as const;
+
+/** The uploads one tab shows: the channel's longer videos, or only its Shorts. */
+export function useChannelUploadsTab(
+  uploads: PagedVideos<ChannelVideo>,
+  tabKey: ChannelUploadsTabKey,
+  isActive: boolean,
+): { videos: PagedVideos<ChannelVideo>; emptyMessage: string } {
+  const { filterVideos, emptyMessage } = UPLOADS_TABS[tabKey];
+  const videos = useFilteredPagedVideos(uploads, filterVideos, {
+    ...UPLOADS_FILL_OPTIONS,
+    isActive,
+  });
+
+  return { videos, emptyMessage };
+}
+
+const INITIAL_OPENED_TABS: ReadonlySet<ChannelTabKey> = new Set(['videos']);
+
+/**
+ * The selected tab, and every tab opened so far: a tab stays mounted once opened, so
+ * switching back keeps its data and scroll, while a tab never opened costs no request.
+ */
+export function useChannelTabSelection() {
+  const [selectedTab, setSelectedTab] = useState<ChannelTabKey>('videos');
+  const [openedTabs, setOpenedTabs] = useState<ReadonlySet<ChannelTabKey>>(INITIAL_OPENED_TABS);
+
+  const selectTab = useCallback((tab: ChannelTabKey) => {
+    setSelectedTab(tab);
+    setOpenedTabs((currentTabs) =>
+      currentTabs.has(tab) ? currentTabs : new Set([...currentTabs, tab]),
+    );
+  }, []);
+
+  return { selectedTab, openedTabs, selectTab };
+}

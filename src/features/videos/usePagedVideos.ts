@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { YoutubeApiError } from '@/features/youtube/youtubeApiClient';
 import {
@@ -105,4 +105,123 @@ function appendNewVideos<Video extends ChannelVideo>(
 ): Video[] {
   const listedVideoIds = new Set(currentVideos.map((video) => video.videoId));
   return [...currentVideos, ...nextVideos.filter((video) => !listedVideoIds.has(video.videoId))];
+}
+
+export type FilteredPagedVideosOptions = {
+  /**
+   * When fewer loaded videos than this pass the filter, more pages are loaded on their own,
+   * so a filter that keeps few videos doesn't leave the list nearly empty.
+   */
+  minimumVisibleCount?: number;
+  /** At most this many pages are loaded on their own (2 quota units each) per first page. */
+  maxAutoLoadedPages?: number;
+  /** Only a list on screen loads pages on its own. */
+  isActive?: boolean;
+};
+
+const DEFAULT_MINIMUM_VISIBLE_COUNT = 0;
+const DEFAULT_MAX_AUTO_LOADED_PAGES = 0;
+
+/**
+ * The same paged list showing only some of its loaded videos, such as only Shorts. Loading
+ * more still fetches the next page of the full list. While pages are loaded to fill a list the
+ * filter left empty, it shows as loading rather than empty. `filterVideos` must be stable.
+ */
+export function useFilteredPagedVideos<Video extends ChannelVideo>(
+  pagedVideos: PagedVideos<Video>,
+  filterVideos: (videos: readonly Video[]) => Video[],
+  {
+    minimumVisibleCount = DEFAULT_MINIMUM_VISIBLE_COUNT,
+    maxAutoLoadedPages = DEFAULT_MAX_AUTO_LOADED_PAGES,
+    isActive = true,
+  }: FilteredPagedVideosOptions = {},
+): PagedVideos<Video> {
+  const { state, isRefreshing, isLoadingMore, loadMoreErrorMessage, refresh, loadMore } =
+    pagedVideos;
+
+  // Filtering depends on the loaded videos only, so it isn't redone on unrelated renders.
+  const filteredVideos = useMemo(
+    () => (state.status === 'loaded' ? filterVideos(state.value.videos) : null),
+    [filterVideos, state],
+  );
+  const shouldLoadMoreToFill = useAutoLoadToFill({
+    firstVideoId: state.status === 'loaded' ? (state.value.videos[0]?.videoId ?? null) : null,
+    canLoadMore:
+      state.status === 'loaded' && state.value.nextPageToken !== null && !loadMoreErrorMessage,
+    isMissingVideos: filteredVideos !== null && filteredVideos.length < minimumVisibleCount,
+    isLoadingMore,
+    isActive,
+    maxAutoLoadedPages,
+    loadMore,
+  });
+
+  const filteredState = useMemo<CachedResourceState<VideosPage<Video>>>(() => {
+    if (state.status !== 'loaded' || filteredVideos === null) {
+      return state;
+    }
+
+    return filteredVideos.length === 0 && shouldLoadMoreToFill
+      ? { status: 'loading' }
+      : { ...state, value: { ...state.value, videos: filteredVideos } };
+  }, [filteredVideos, shouldLoadMoreToFill, state]);
+
+  return {
+    state: filteredState,
+    isRefreshing,
+    isLoadingMore,
+    loadMoreErrorMessage,
+    refresh,
+    loadMore,
+  };
+}
+
+type AutoLoadToFillOptions = {
+  /** Identifies the first page; when it changes (a refresh), the page budget starts over. */
+  firstVideoId: string | null;
+  canLoadMore: boolean;
+  isMissingVideos: boolean;
+  isLoadingMore: boolean;
+  isActive: boolean;
+  maxAutoLoadedPages: number;
+  loadMore: () => Promise<void>;
+};
+
+/** Loads the next page while a filtered list is short of videos, within a page budget. */
+function useAutoLoadToFill({
+  firstVideoId,
+  canLoadMore,
+  isMissingVideos,
+  isLoadingMore,
+  isActive,
+  maxAutoLoadedPages,
+  loadMore,
+}: AutoLoadToFillOptions): boolean {
+  const [autoLoadedPages, setAutoLoadedPages] = useState({ firstVideoId, count: 0 });
+  const pagesLoadedForThisFirstPage =
+    autoLoadedPages.firstVideoId === firstVideoId ? autoLoadedPages.count : 0;
+  const shouldLoadMoreToFill =
+    isActive && canLoadMore && isMissingVideos && pagesLoadedForThisFirstPage < maxAutoLoadedPages;
+
+  useEffect(() => {
+    if (shouldLoadMoreToFill && !isLoadingMore) {
+      loadMore().finally(() =>
+        setAutoLoadedPages((current) => ({
+          firstVideoId,
+          count: (current.firstVideoId === firstVideoId ? current.count : 0) + 1,
+        })),
+      );
+    }
+  }, [firstVideoId, isLoadingMore, loadMore, shouldLoadMoreToFill]);
+
+  return shouldLoadMoreToFill || (isMissingVideos && isLoadingMore);
+}
+
+const NO_LOADED_VIDEOS: readonly never[] = [];
+
+/** The videos loaded so far, or none while the list is loading or failed. */
+export function getLoadedVideos<Video extends ChannelVideo>(
+  pagedVideos: PagedVideos<Video>,
+): readonly Video[] {
+  const { state } = pagedVideos;
+  return state.status === 'loaded' ? state.value.videos : NO_LOADED_VIDEOS;
 }

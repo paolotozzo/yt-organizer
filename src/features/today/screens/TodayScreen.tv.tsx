@@ -6,6 +6,8 @@ import { TvButton } from '@/components/tv/TvButton';
 import { TvChip } from '@/components/tv/TvChip';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
+import { SHORTS_CHECK_MESSAGE } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import type { TopicVideo } from '@/features/topics/topicFeed';
 import type { DailyPlan } from '@/features/today/dailyPlan';
@@ -103,6 +105,7 @@ function TodayBriefingView() {
               />
             ))}
             <View style={styles.controlsGap} />
+            <TvHideShortsChip />
             {firstUnwatchedItem ? (
               <TvButton label="Play all" iconName="play" onPress={playAll} />
             ) : null}
@@ -167,10 +170,14 @@ function describePlanTime(plan: DailyPlan): string {
     : planned;
 }
 
-function describeBriefingStatus({ feeds }: TodayBriefing): string {
+function describeBriefingStatus({ feeds, isCheckingForShorts }: TodayBriefing): string {
   if (feeds.checkProgress) {
     const { checkedCount, totalCount } = feeds.checkProgress;
     return `Checking new uploads… ${checkedCount} of ${totalCount} channels`;
+  }
+
+  if (isCheckingForShorts) {
+    return SHORTS_CHECK_MESSAGE;
   }
 
   return 'Made from this week’s uploads in your topics';

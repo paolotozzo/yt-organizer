@@ -5,6 +5,7 @@ import { ChannelInboxProvider } from '@/features/inbox/ChannelInboxProvider';
 import { WatchProgressProvider } from '@/features/player/WatchProgressProvider';
 import { WatchQueueProvider } from '@/features/player/WatchQueueProvider';
 import { SavedVideoListsProvider } from '@/features/savedLists/SavedVideoListsProvider';
+import { HideShortsProvider } from '@/features/shorts/HideShortsProvider';
 import { colors } from '@/theme/colors';
 
 /** The tabs are the base of the stack, so Back from any screen ends up there. */
@@ -14,7 +15,7 @@ export const unstable_settings = {
 
 /**
  * Screens of the signed-in app. They share the subscriptions, folders, saved lists, watch
- * progress and the queue of the playing video.
+ * progress, the queue of the playing video and the Hide Shorts choice.
  */
 export default function InboxLayout() {
   const { session } = useAuth();
@@ -29,12 +30,14 @@ export default function InboxLayout() {
       <SavedVideoListsProvider key={session.user.id} userId={session.user.id}>
         <WatchProgressProvider key={session.user.id} userId={session.user.id}>
           <WatchQueueProvider key={session.user.id}>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: colors.background },
-              }}
-            />
+            <HideShortsProvider>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.background },
+                }}
+              />
+            </HideShortsProvider>
           </WatchQueueProvider>
         </WatchProgressProvider>
       </SavedVideoListsProvider>

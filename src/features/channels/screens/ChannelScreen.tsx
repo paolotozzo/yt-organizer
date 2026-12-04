@@ -6,9 +6,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconButton } from '@/components/IconButton';
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
-import { TabBar, type Tab } from '@/components/TabBar';
+import { TabBar } from '@/components/TabBar';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { ChannelProfile } from '@/features/channels/channelProfile';
+import {
+  CHANNEL_TABS,
+  useChannelTabSelection,
+  useChannelUploadsTab,
+  type ChannelUploadsTabKey,
+} from '@/features/channels/channelTabs';
 import { ChannelProfileHeader } from '@/features/channels/components/ChannelProfileHeader';
 import { useChannelProfile } from '@/features/channels/useChannelProfile';
 import { getFolderNamesOfChannel } from '@/features/folders/folderLibrary';
@@ -16,22 +22,15 @@ import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { TopicsSheet } from '@/features/inbox/components/TopicsSheet';
 import { ChannelPlaylistList } from '@/features/playlists/components/ChannelPlaylistList';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
+import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { PagedVideoList } from '@/features/videos/components/PagedVideoList';
 import { useChannelVideos } from '@/features/videos/useChannelVideos';
+import type { PagedVideos } from '@/features/videos/usePagedVideos';
 import { colors } from '@/theme/colors';
 
-type ChannelTabKey = 'videos' | 'playlists';
-
-const CHANNEL_TABS: readonly Tab<ChannelTabKey>[] = [
-  { key: 'videos', label: 'Videos' },
-  { key: 'playlists', label: 'Playlists' },
-];
-
-const INITIAL_OPENED_TABS: ReadonlySet<ChannelTabKey> = new Set(['videos']);
-
 /**
- * A channel's page: its banner, details and description, then its uploads (newest first)
- * or its playlists. The folder button picks the channel's topics.
+ * A channel's page: its banner, details and description, then its longer videos, its Shorts
+ * (both newest first) or its playlists. The folder button picks the channel's topics.
  */
 export function ChannelScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
@@ -47,17 +46,12 @@ export function ChannelScreen() {
       ? profile.state.value
       : toProfileFromSubscription(channelId, channel);
 
-  const [selectedTab, setSelectedTab] = useState<ChannelTabKey>('videos');
-  const [openedTabs, setOpenedTabs] = useState<ReadonlySet<ChannelTabKey>>(INITIAL_OPENED_TABS);
+  const { selectedTab, openedTabs, selectTab } = useChannelTabSelection();
+  // The Videos and Shorts tabs split the same uploads, so loading more serves both.
+  const uploads = useChannelVideos(session?.user.id ?? '', channelId, getAccessToken);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [isTopicsSheetVisible, setIsTopicsSheetVisible] = useState(false);
 
-  const selectTab = useCallback((tab: ChannelTabKey) => {
-    setSelectedTab(tab);
-    setOpenedTabs((currentTabs) =>
-      currentTabs.has(tab) ? currentTabs : new Set([...currentTabs, tab]),
-    );
-  }, []);
   const toggleDescription = useCallback(
     () => setIsDescriptionExpanded((wasExpanded) => !wasExpanded),
     [],
@@ -89,14 +83,19 @@ export function ChannelScreen() {
       </ScreenTopBar>
 
       {/* A tab stays mounted once opened, so switching back keeps its data and scroll. */}
-      <TabPage isSelected={selectedTab === 'videos'}>
-        <ChannelVideoList
-          channelId={channelId}
-          title={displayedProfile.title}
-          thumbnailUrl={channel?.thumbnailUrl ?? displayedProfile.avatarUrl}
-          header={header}
-        />
-      </TabPage>
+      {UPLOADS_TAB_KEYS.filter((tabKey) => openedTabs.has(tabKey)).map((tabKey) => (
+        <TabPage key={tabKey} isSelected={selectedTab === tabKey}>
+          <ChannelUploadsList
+            uploads={uploads}
+            tabKey={tabKey}
+            isActive={selectedTab === tabKey}
+            channelId={channelId}
+            title={displayedProfile.title}
+            thumbnailUrl={channel?.thumbnailUrl ?? displayedProfile.avatarUrl}
+            header={header}
+          />
+        </TabPage>
+      ))}
       {openedTabs.has('playlists') ? (
         <TabPage isSelected={selectedTab === 'playlists'}>
           <ChannelPlaylistList channelId={channelId} header={header} />
@@ -118,17 +117,29 @@ function TabPage({ isSelected, children }: { isSelected: boolean; children: Reac
   return <View style={[styles.tabPage, !isSelected && styles.hiddenTabPage]}>{children}</View>;
 }
 
-type ChannelVideoListProps = {
+const UPLOADS_TAB_KEYS: readonly ChannelUploadsTabKey[] = ['videos', 'shorts'];
+
+type ChannelUploadsListProps = {
+  uploads: PagedVideos<ChannelVideo>;
+  tabKey: ChannelUploadsTabKey;
+  isActive: boolean;
   channelId: string;
   title: string;
   thumbnailUrl: string | null;
   header: ReactElement;
 };
 
-/** The Videos tab: every upload, newest first. */
-function ChannelVideoList({ channelId, title, thumbnailUrl, header }: ChannelVideoListProps) {
-  const { session, getAccessToken } = useAuth();
-  const videos = useChannelVideos(session?.user.id ?? '', channelId, getAccessToken);
+/** The Videos or Shorts tab: that part of the channel's uploads, newest first. */
+function ChannelUploadsList({
+  uploads,
+  tabKey,
+  isActive,
+  channelId,
+  title,
+  thumbnailUrl,
+  header,
+}: ChannelUploadsListProps) {
+  const { videos, emptyMessage } = useChannelUploadsTab(uploads, tabKey, isActive);
   const videoChannel = useMemo(
     () => ({ channelId, title, thumbnailUrl }),
     [channelId, thumbnailUrl, title],
@@ -139,7 +150,7 @@ function ChannelVideoList({ channelId, title, thumbnailUrl, header }: ChannelVid
     <PagedVideoList
       pagedVideos={videos}
       getVideoChannel={getVideoChannel}
-      emptyMessage="This channel has no public videos yet."
+      emptyMessage={emptyMessage}
       header={header}
     />
   );

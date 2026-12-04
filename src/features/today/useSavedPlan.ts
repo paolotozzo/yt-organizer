@@ -1,10 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
-/** A plan as stored: which videos, picked for which budget. */
+/** A plan as stored: which videos, picked for which budget, with or without Shorts. */
 export type SavedPlan = {
   videoIds: string[];
   budgetMinutes: number;
+  /** Optional because plans saved before Hide Shorts existed don't have it; they had Shorts. */
+  excludesShorts?: boolean;
 };
 
 type SavedPlanState = {
@@ -68,6 +70,7 @@ function parseSavedPlan(storedValue: string): SavedPlan | null {
     const candidate = value as Record<string, unknown>;
     const isValid =
       typeof candidate.budgetMinutes === 'number' &&
+      (candidate.excludesShorts === undefined || typeof candidate.excludesShorts === 'boolean') &&
       Array.isArray(candidate.videoIds) &&
       candidate.videoIds.every((videoId) => typeof videoId === 'string');
 

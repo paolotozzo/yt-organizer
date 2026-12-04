@@ -3,7 +3,9 @@ import { useCallback, useMemo, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { StatusView } from '@/components/StatusView';
+import { TvButton } from '@/components/tv/TvButton';
 import { TvChip } from '@/components/tv/TvChip';
+import { TvTextField } from '@/components/tv/TvTextField';
 import { findFolder, type FolderLibrary } from '@/features/folders/folderLibrary';
 import { getUnassignedChannels } from '@/features/folders/folderViews';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
@@ -13,7 +15,10 @@ import {
   isSameChannelFilter,
   type ChannelFilter,
 } from '@/features/inbox/channelFilter';
+import { filterChannelsByName } from '@/features/inbox/channelNameSearch';
 import { TvChannelCard } from '@/features/inbox/components/tv/TvChannelCard';
+import { TvNewTopicDialog } from '@/features/inbox/components/tv/TvNewTopicDialog';
+import { TvSortPicker } from '@/features/inbox/components/tv/TvSortPicker';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
@@ -21,9 +26,9 @@ import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 const CHANNEL_GRID_COLUMNS = 5;
 
 /**
- * The Google TV Home: the same organized inbox as the phone, with topic chips on top ("All",
- * each topic, "Unassigned") and the chosen topic's channels as a grid. Selecting a channel opens
- * its videos. Organizing (creating topics, moving channels) stays on the phone.
+ * The Google TV Home: the same organized inbox as the phone, with a channel search, the sort
+ * order and a New topic button on top, then topic chips ("All", each topic, "Unassigned") and the
+ * chosen topic's channels as a grid. Selecting a channel opens its videos.
  */
 export function InboxScreen() {
   const inbox = useChannelInbox();
@@ -48,6 +53,8 @@ export function InboxScreen() {
 function ChannelGrid() {
   const { library, subscribedChannels } = useChannelInbox();
   const [requestedFilter, setRequestedFilter] = useState<ChannelFilter>(ALL_CHANNELS_FILTER);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isNewTopicDialogVisible, setIsNewTopicDialogVisible] = useState(false);
 
   const hasUnassignedChannels = useMemo(
     () => getUnassignedChannels(library, subscribedChannels).length > 0,
@@ -60,8 +67,8 @@ function ChannelGrid() {
       subscribedChannels,
       channelFilter,
     );
-    return [...pinnedChannels, ...otherChannels];
-  }, [channelFilter, library, subscribedChannels]);
+    return filterChannelsByName([...pinnedChannels, ...otherChannels], searchQuery);
+  }, [channelFilter, library, searchQuery, subscribedChannels]);
 
   const openChannel = useCallback(
     (channelId: string) => router.push({ pathname: '/channels/[channelId]', params: { channelId } }),
@@ -87,6 +94,23 @@ function ChannelGrid() {
           Home
         </Text>
         <Text style={styles.subtitle}>{describeChannelCount(visibleChannels.length)}</Text>
+      </View>
+
+      <View style={styles.toolbar}>
+        <TvTextField
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Search channels"
+          accessibilityLabel="Search channels"
+          iconName="magnify"
+          style={styles.searchField}
+        />
+        <TvSortPicker />
+        <TvButton
+          label="New topic"
+          iconName="folder-plus-outline"
+          onPress={() => setIsNewTopicDialogVisible(true)}
+        />
       </View>
 
       <ScrollView
@@ -117,7 +141,17 @@ function ChannelGrid() {
         windowSize={3}
         columnWrapperStyle={styles.gridRow}
         contentContainerStyle={styles.gridContent}
-        ListEmptyComponent={<Text style={styles.emptyMessage}>No channels here.</Text>}
+        ListEmptyComponent={
+          <Text style={styles.emptyMessage}>
+            {searchQuery.trim() ? 'No channel matches your search.' : 'No channels here.'}
+          </Text>
+        }
+      />
+
+      <TvNewTopicDialog
+        isVisible={isNewTopicDialogVisible}
+        onClose={() => setIsNewTopicDialogVisible(false)}
+        onCreated={(folderId) => setRequestedFilter({ kind: 'folder', folderId })}
       />
     </View>
   );
@@ -162,6 +196,17 @@ const styles = StyleSheet.create({
   subtitle: {
     color: colors.textSecondary,
     fontSize: tvFontSizes.body,
+  },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tvSpacing.medium,
+    marginTop: tvSpacing.medium,
+    paddingHorizontal: tvSpacing.large,
+  },
+  searchField: {
+    flex: 1,
+    backgroundColor: colors.surface,
   },
   chipRow: {
     flexGrow: 0,

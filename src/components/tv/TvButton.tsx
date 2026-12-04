@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
 import { colors } from '@/theme/colors';
@@ -11,11 +11,20 @@ type TvButtonProps = {
   iconName?: IconName;
   /** Takes focus when the screen opens. Give it to one item per screen. */
   hasTVPreferredFocus?: boolean;
+  /** Shows a spinner in place of the icon, so the button keeps its size and nothing shifts. */
+  isBusy?: boolean;
   style?: ViewStyle;
 };
 
 /** A button for the remote: dim until focused, then filled with the accent color. */
-export function TvButton({ label, onPress, iconName, hasTVPreferredFocus, style }: TvButtonProps) {
+export function TvButton({
+  label,
+  onPress,
+  iconName,
+  hasTVPreferredFocus,
+  isBusy = false,
+  style,
+}: TvButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,8 +38,12 @@ export function TvButton({ label, onPress, iconName, hasTVPreferredFocus, style 
 
         return (
           <>
-            {iconName ? (
-              <MaterialCommunityIcons name={iconName} size={20} color={contentColor} />
+            {iconName && isBusy ? (
+              <View style={styles.icon}>
+                <ActivityIndicator size="small" color={contentColor} />
+              </View>
+            ) : iconName ? (
+              <MaterialCommunityIcons name={iconName} size={ICON_SIZE} color={contentColor} />
             ) : null}
             <Text style={[styles.label, { color: contentColor }]}>{label}</Text>
           </>
@@ -40,7 +53,15 @@ export function TvButton({ label, onPress, iconName, hasTVPreferredFocus, style 
   );
 }
 
+const ICON_SIZE = 20;
+
 const styles = StyleSheet.create({
+  icon: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   button: {
     flexDirection: 'row',
     alignItems: 'center',

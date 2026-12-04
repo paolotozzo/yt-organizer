@@ -1,6 +1,6 @@
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TvButton } from '@/components/tv/TvButton';
@@ -13,6 +13,7 @@ import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { useTvPlayerControls } from '@/features/player/useTvPlayerControls';
 import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
+import { parseVideoChapters } from '@/features/player/videoChapters';
 import { getResumePositionSeconds } from '@/features/player/watchProgress';
 import { isEmbedRefusedError } from '@/features/player/youtubeEmbedPage';
 import { buildVideoUrl } from '@/features/videos/channelVideo';
@@ -28,7 +29,8 @@ type PlaybackError = { videoId: string; errorCode: number };
 
 /**
  * The Google TV player: YouTube's embedded player filling the screen, driven by the remote.
- * Any button brings up a control strip below the video (see useTvPlayerControls); select or
+ * Any button brings up a control strip below the video (see useTvPlayerControls), with the
+ * video's chapters when its description lists them; select or
  * play/pause toggles playback, and Back returns to the list. The rest of the row it was opened
  * from plays next on its own, after a short countdown. Videos that can't be embedded open in the
  * YouTube app instead.
@@ -91,6 +93,10 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
   const canPlayHere = video.isEmbeddable !== false && currentError === null;
 
   const controls = useTvPlayerControls(playerRef, video.videoId, canPlayHere && !isCountingDown);
+  const chapters = useMemo(
+    () => parseVideoChapters(video.description ?? '', video.durationSeconds),
+    [video.description, video.durationSeconds],
+  );
 
   const cyclePlaybackRate = () => {
     const currentRate = controls.status?.playbackRate ?? 1;
@@ -162,6 +168,8 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
           onNext={nextVideo ? () => switchToVideo(nextVideo.videoId) : null}
           onCyclePlaybackRate={cyclePlaybackRate}
           onOpenInYoutube={openInYoutube}
+          chapters={chapters}
+          onChapterSelect={(chapter) => controls.seekTo(chapter.startSeconds)}
         />
       ) : null}
 

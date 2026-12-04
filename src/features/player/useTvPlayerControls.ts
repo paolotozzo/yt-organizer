@@ -30,6 +30,8 @@ export type TvPlayerControls = {
   setIsProgressBarFocused: (isFocused: boolean) => void;
   showControls: () => void;
   togglePlayback: () => void;
+  /** Jumps straight to a position, e.g. a chapter's start, showing it until the player catches up. */
+  seekTo: (seconds: number) => void;
 };
 
 /**
@@ -186,6 +188,15 @@ export function useTvPlayerControls(
     showControls();
   }, [clearScrubTimers, playerRef, showControls]);
 
+  const seekTo = useCallback(
+    (seconds: number) => {
+      scrubRef.current = { targetSeconds: seconds };
+      setScrubTargetSeconds(seconds);
+      commitScrub();
+    },
+    [commitScrub],
+  );
+
   /** A short press: one step, and the jump once the presses stop. */
   const pressSeek = useCallback(
     (direction: 1 | -1) => {
@@ -285,6 +296,7 @@ export function useTvPlayerControls(
     setIsProgressBarFocused,
     showControls,
     togglePlayback,
+    seekTo,
   };
 }
 

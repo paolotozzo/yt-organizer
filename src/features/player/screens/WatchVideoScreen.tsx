@@ -1,7 +1,7 @@
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ScrollView,
   Share,
@@ -20,16 +20,19 @@ import { ScreenTopBar } from '@/components/ScreenTopBar';
 import {
   EmbeddedYoutubePlayer,
   type EmbeddedYoutubePlayerHandle,
+  type PlayerStatus,
 } from '@/features/player/components/EmbeddedYoutubePlayer';
 import { PlaybackUnavailableNotice } from '@/features/player/components/PlaybackUnavailableNotice';
 import { UpNextCountdownBanner } from '@/features/player/components/UpNextCountdownBanner';
 import { UpNextList } from '@/features/player/components/UpNextList';
+import { VideoChapterList } from '@/features/player/components/VideoChapterList';
 import { VideoDescription } from '@/features/player/components/VideoDescription';
 import { VideoSummary } from '@/features/player/components/VideoSummary';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { useRotationWhileFocused } from '@/features/player/useRotationWhileFocused';
 import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
+import { findCurrentChapterIndex, parseVideoChapters } from '@/features/player/videoChapters';
 import { getResumePositionSeconds } from '@/features/player/watchProgress';
 import { isEmbedRefusedError } from '@/features/player/youtubeEmbedPage';
 import { buildVideoUrl } from '@/features/videos/channelVideo';
@@ -42,6 +45,9 @@ const MAX_UP_NEXT_VIDEOS = 10;
 
 /** A playback failure belongs to the video it happened on, so the next video gets a fresh try. */
 type PlaybackError = { videoId: string; errorCode: number };
+
+/** The last position the player reported, or was sent to, for the video it belongs to. */
+type PlaybackPosition = { videoId: string; seconds: number };
 
 /**
  * Plays a video in YouTube's embedded player, with its details, share and save, and the
@@ -71,6 +77,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
   const { getProgress, recordPosition, markWatched, rememberVideo } = useWatchProgress();
   const [playbackError, setPlaybackError] = useState<PlaybackError | null>(null);
   const [isSaveSheetVisible, setIsSaveSheetVisible] = useState(false);
+  const [playbackPosition, setPlaybackPosition] = useState<PlaybackPosition | null>(null);
   const windowSize = useWindowDimensions();
   const isLandscape = windowSize.width > windowSize.height;
   useRotationWhileFocused();
@@ -109,6 +116,34 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
     [video.videoId],
   );
 
+  const startSeconds = getResumePositionSeconds(getProgress(video.videoId));
+  const chapters = useMemo(
+    () => parseVideoChapters(video.description ?? '', video.durationSeconds),
+    [video.description, video.durationSeconds],
+  );
+  // Reported every few seconds while playing and whenever playback starts or pauses, which is
+  // close enough to follow chapters that last at least ten seconds.
+  const positionSeconds =
+    playbackPosition?.videoId === video.videoId ? playbackPosition.seconds : startSeconds;
+  const currentChapterIndex = findCurrentChapterIndex(chapters, positionSeconds);
+
+  const handleProgress = useCallback(
+    (progressVideoId: string, progressSeconds: number, durationSeconds: number) => {
+      recordPosition(progressVideoId, progressSeconds, durationSeconds);
+      setPlaybackPosition({ videoId: progressVideoId, seconds: progressSeconds });
+    },
+    [recordPosition],
+  );
+  const handleStatus = useCallback(
+    (status: PlayerStatus) =>
+      setPlaybackPosition({ videoId: status.videoId, seconds: status.positionSeconds }),
+    [],
+  );
+  const seekTo = (seconds: number) => {
+    playerRef.current?.seekTo(seconds);
+    setPlaybackPosition({ videoId: video.videoId, seconds });
+  };
+
   return (
     // Every part keeps its place in the tree when rotating, so the player isn't reloaded.
     <SafeAreaView
@@ -146,10 +181,11 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
         <EmbeddedYoutubePlayer
           ref={playerRef}
           videoId={video.videoId}
-          startSeconds={getResumePositionSeconds(getProgress(video.videoId))}
-          onProgress={recordPosition}
+          startSeconds={startSeconds}
+          onProgress={handleProgress}
           onEnded={handleVideoEnded}
           onError={handlePlayerError}
+          onStatus={handleStatus}
           isFillingScreen={isLandscape}
         />
       ) : (
@@ -175,6 +211,11 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
       {isLandscape ? null : (
         <ScrollView contentContainerStyle={styles.details}>
           <VideoSummary video={video} now={now} />
+          <VideoChapterList
+            chapters={chapters}
+            currentChapterIndex={currentChapterIndex}
+            onChapterPress={(chapter) => seekTo(chapter.startSeconds)}
+          />
           <View style={styles.actions}>
             <PillButton
               iconName="share-variant-outline"
@@ -196,7 +237,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
           {video.description ? (
             <VideoDescription
               description={video.description}
-              onTimestampPress={(seconds) => playerRef.current?.seekTo(seconds)}
+              onTimestampPress={seekTo}
             />
           ) : null}
           <UpNextList

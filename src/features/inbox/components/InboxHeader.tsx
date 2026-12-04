@@ -79,7 +79,7 @@ export function InboxHeader({ summary }: InboxHeaderProps) {
           />
         </View>
         <Text style={styles.menuHint}>
-          Clearing reloads your subscriptions from YouTube. Folders, lists and the sort order are
+          Clearing reloads your subscriptions from YouTube. Topics, lists and the sort order are
           kept.
         </Text>
       </BottomSheet>

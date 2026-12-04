@@ -271,7 +271,7 @@ function OrganizedInbox() {
       <NameSheet
         {...FOLDER_NAME_FIELD}
         isVisible={isNewFolderSheetVisible}
-        title="New folder"
+        title="New topic"
         submitLabel="Create"
         onSubmit={createFolder}
         onClose={() => setIsNewFolderSheetVisible(false)}

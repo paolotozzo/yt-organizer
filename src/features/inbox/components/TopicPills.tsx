@@ -60,7 +60,7 @@ export function TopicPills({
               isSelected={isSameChannelFilter(selectedFilter, folderFilter)}
               onPress={() => onSelect(folderFilter)}
               onLongPress={() => onFolderLongPress(folder.id)}
-              accessibilityHint="Long press for folder options"
+              accessibilityHint="Long press for topic options"
             />
           );
         })}
@@ -84,7 +84,7 @@ export function TopicPills({
         <View style={styles.newFolderButtonContainer}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Create a folder"
+            accessibilityLabel="Create a topic"
             onPress={onCreateFolder}
             style={({ pressed }) => [styles.newFolderButton, pressed && styles.pressedButton]}
           >

@@ -12,7 +12,7 @@ export type NameFormProps = {
   submitLabel: string;
   /** Example names, e.g. "e.g. Tech, Geopolitics, Health". */
   placeholder: string;
-  /** What is being named, read out by screen readers, e.g. "Folder name". */
+  /** What is being named, read out by screen readers, e.g. "Topic name". */
   accessibilityLabel: string;
   maxLength: number;
   /** Returns the validation so the form can explain why a name was refused. */

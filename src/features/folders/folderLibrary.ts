@@ -31,7 +31,7 @@ export const MAX_FOLDER_NAME_LENGTH = 40;
 /** How the folder name field looks wherever a folder is named. */
 export const FOLDER_NAME_FIELD = {
   placeholder: 'e.g. Tech, Geopolitics, Health',
-  accessibilityLabel: 'Folder name',
+  accessibilityLabel: 'Topic name',
   maxLength: MAX_FOLDER_NAME_LENGTH,
 } as const;
 
@@ -80,7 +80,7 @@ export function validateFolderName(
   const folderName = proposedName.trim();
 
   if (folderName.length === 0) {
-    return { isValid: false, problem: 'Give the folder a name.' };
+    return { isValid: false, problem: 'Give the topic a name.' };
   }
 
   if (folderName.length > MAX_FOLDER_NAME_LENGTH) {
@@ -97,7 +97,7 @@ export function validateFolderName(
   );
 
   if (isNameTaken) {
-    return { isValid: false, problem: `A folder named "${folderName}" already exists.` };
+    return { isValid: false, problem: `A topic named "${folderName}" already exists.` };
   }
 
   return { isValid: true, folderName };

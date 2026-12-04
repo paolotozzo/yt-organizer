@@ -68,7 +68,7 @@ export function FolderActionsSheet({ folder, onClose, onDeleted }: FolderActions
             />
             <SheetOption
               iconName="trash-can-outline"
-              label="Delete folder"
+              label="Delete topic"
               tone="danger"
               onPress={() => confirmDelete(folder)}
             />
@@ -78,7 +78,7 @@ export function FolderActionsSheet({ folder, onClose, onDeleted }: FolderActions
       <NameSheet
         {...FOLDER_NAME_FIELD}
         isVisible={folderToRename !== null}
-        title="Rename folder"
+        title="Rename topic"
         submitLabel="Save"
         initialName={folderToRename?.name ?? ''}
         onSubmit={(proposedName) => renameFolder(folderToRename?.id ?? '', proposedName)}

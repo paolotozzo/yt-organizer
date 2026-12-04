@@ -13,15 +13,17 @@ const PREWARM_PAGE_HTML =
 
 /**
  * On a Chromecast, the first video took about 1.5 seconds longer to open because Android had to
- * start the WebView engine and its renderer process. This keeps an invisible, pixel-sized WebView
- * alive from shortly after launch, so the engine is already running (and YouTube's player script
- * cached) when the player opens.
+ * load the WebView engine. This loads an invisible, pixel-sized WebView shortly after launch, so
+ * the engine is loaded (and YouTube's player script cached) when the player opens. It is removed
+ * once its page has loaded: a WebView can take the remote's focus, and pressing up from the menu
+ * moved the focus into this hidden one, where the remote then did nothing.
  *
  * Skipped in development builds: their JavaScript tooling already takes most of a Chromecast's
  * memory, and the extra renderer process got the app killed at launch.
  */
 export function TvWebViewPrewarmer() {
   const [isStarted, setIsStarted] = useState(false);
+  const [isWarm, setIsWarm] = useState(false);
 
   useEffect(() => {
     if (__DEV__) {
@@ -32,7 +34,7 @@ export function TvWebViewPrewarmer() {
     return () => clearTimeout(timer);
   }, []);
 
-  if (!isStarted) {
+  if (!isStarted || isWarm) {
     return null;
   }
 
@@ -42,6 +44,7 @@ export function TvWebViewPrewarmer() {
       // The wrapper View, not just the WebView inside it, must stay out of the layout.
       containerStyle={styles.hidden}
       style={styles.hidden}
+      onLoadEnd={() => setIsWarm(true)}
       focusable={false}
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"

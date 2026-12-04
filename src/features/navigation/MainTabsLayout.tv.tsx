@@ -2,7 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Tabs, useIsFocused } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useRef, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TVFocusGuideView, View } from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
 import { TvWebViewPrewarmer } from '@/features/player/components/tv/TvWebViewPrewarmer';
@@ -92,7 +92,8 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
   }
 
   return (
-    <View style={styles.menu} accessibilityRole="tablist">
+    // Up from Home and down from the last item keep the focus in the menu.
+    <TVFocusGuideView trapFocusUp trapFocusDown style={styles.menu} accessibilityRole="tablist">
       <Text style={styles.appName}>Channel Desk</Text>
       {state.routes.map((route, routeIndex) => {
         const item = TV_MENU_ITEMS.find((menuItem) => menuItem.routeName === route.name);
@@ -142,7 +143,7 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
           </Pressable>
         );
       })}
-    </View>
+    </TVFocusGuideView>
   );
 }
 

@@ -8,24 +8,30 @@ import {
   EmbeddedYoutubePlayer,
   type EmbeddedYoutubePlayerHandle,
 } from '@/features/player/components/EmbeddedYoutubePlayer';
+import { TvPlayerControlStrip } from '@/features/player/components/tv/TvPlayerControlStrip';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
-import { useTvRemotePlayback } from '@/features/player/useTvRemotePlayback';
+import { useTvPlayerControls } from '@/features/player/useTvPlayerControls';
 import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
 import { getResumePositionSeconds } from '@/features/player/watchProgress';
 import { isEmbedRefusedError } from '@/features/player/youtubeEmbedPage';
 import { buildVideoUrl } from '@/features/videos/channelVideo';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { useCurrentTime } from '@/utils/useCurrentTime';
+
+/** The speeds the speed button steps through, back to normal after the fastest. */
+const PLAYBACK_RATES: readonly number[] = [1, 1.25, 1.5, 2, 0.75];
 
 /** A playback failure belongs to the video it happened on, so the next video gets a fresh try. */
 type PlaybackError = { videoId: string; errorCode: number };
 
 /**
  * The Google TV player: YouTube's embedded player filling the screen, driven by the remote.
- * Any button brings up YouTube's own controls; left and right jump 10 seconds, select or
- * play/pause toggles playback, and Back returns to the list. The rest of the row it was opened from plays next on its own, after a short countdown.
- * Videos that can't be embedded open in the YouTube app instead.
+ * Any button brings up a control strip below the video (see useTvPlayerControls); select or
+ * play/pause toggles playback, and Back returns to the list. The rest of the row it was opened
+ * from plays next on its own, after a short countdown. Videos that can't be embedded open in the
+ * YouTube app instead.
  */
 export function WatchVideoScreen() {
   const { videoId } = useLocalSearchParams<{ videoId: string }>();
@@ -46,7 +52,9 @@ export function WatchVideoScreen() {
 
 function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: number }) {
   const video = queue[queueIndex];
+  const previousVideo = queue[queueIndex - 1] ?? null;
   const nextVideo = queue[queueIndex + 1] ?? null;
+  const now = useCurrentTime();
   const playerRef = useRef<EmbeddedYoutubePlayerHandle>(null);
   const { getProgress, recordPosition, markWatched, rememberVideo } = useWatchProgress();
   const [playbackError, setPlaybackError] = useState<PlaybackError | null>(null);
@@ -82,7 +90,15 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
   const currentError = playbackError?.videoId === video.videoId ? playbackError : null;
   const canPlayHere = video.isEmbeddable !== false && currentError === null;
 
-  const remote = useTvRemotePlayback(playerRef, canPlayHere && !isCountingDown);
+  const controls = useTvPlayerControls(playerRef, video.videoId, canPlayHere && !isCountingDown);
+
+  const cyclePlaybackRate = () => {
+    const currentRate = controls.status?.playbackRate ?? 1;
+    const nextRate =
+      PLAYBACK_RATES[(PLAYBACK_RATES.indexOf(currentRate) + 1) % PLAYBACK_RATES.length];
+    playerRef.current?.setPlaybackRate(nextRate);
+    controls.showControls();
+  };
 
   // Continues where the person is; positions are reported every few seconds and on pause.
   const openInYoutube = () =>
@@ -115,23 +131,39 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
           onProgress={recordPosition}
           onEnded={handleVideoEnded}
           onError={handlePlayerError}
-          onStatus={remote.handleStatus}
+          onStatus={controls.handleStatus}
           isFillingScreen
+          showsYoutubeControls={false}
         />
       </View>
       {/*
-        Holds the focus during playback. The WebView takes none, and without a focused view here
-        Android would move the focus to the menu under this screen. It is a single transparent
-        pixel, so nothing is drawn over YouTube's player.
+        Holds the focus while the control strip is hidden. The WebView takes none, and without a
+        focused view here Android would move the focus to the menu under this screen. It is a
+        single transparent pixel, so nothing is drawn over YouTube's player.
       */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Play or pause"
-        focusable={!isCountingDown}
+        focusable={!controls.areControlsVisible && !isCountingDown}
         hasTVPreferredFocus
-        onPress={remote.togglePlayback}
+        onPress={controls.togglePlayback}
         style={styles.focusHolder}
       />
+
+      {controls.areControlsVisible ? (
+        <TvPlayerControlStrip
+          video={video}
+          now={now}
+          status={controls.status}
+          scrubTargetSeconds={controls.scrubTargetSeconds}
+          onProgressBarFocusChange={controls.setIsProgressBarFocused}
+          onTogglePlayback={controls.togglePlayback}
+          onPrevious={previousVideo ? () => switchToVideo(previousVideo.videoId) : null}
+          onNext={nextVideo ? () => switchToVideo(nextVideo.videoId) : null}
+          onCyclePlaybackRate={cyclePlaybackRate}
+          onOpenInYoutube={openInYoutube}
+        />
+      ) : null}
 
       {isCountingDown ? (
         <View style={styles.upNext}>

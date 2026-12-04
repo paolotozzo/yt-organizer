@@ -10,11 +10,10 @@ import {
   type ComponentRef,
   type Ref,
 } from 'react';
-import { AppState, findNodeHandle, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 
-import { tapView } from '@/features/player/tvPlayerTap';
 import {
   buildEmbedPageHtml,
   parseEmbedPageMessage,
@@ -27,11 +26,9 @@ export type EmbeddedYoutubePlayerHandle = {
   /** Moves forward (positive) or back (negative) from the current position, e.g. from a TV remote. */
   seekBy: (seconds: number) => void;
   togglePlayback: () => void;
-  /**
-   * TV: taps the player where it shows nothing, which brings up YouTube's own controls (title,
-   * progress bar, times); they appear only on a tap, and a remote can't tap.
-   */
-  revealYoutubeControls: () => void;
+  setPlaybackRate: (rate: number) => void;
+  /** Asks the page for its playback status, which arrives through onStatus. */
+  requestStatus: () => void;
 };
 
 export type PlayerStatus = {
@@ -39,6 +36,7 @@ export type PlayerStatus = {
   positionSeconds: number;
   durationSeconds: number;
   isPlaying: boolean;
+  playbackRate: number;
 };
 
 type EmbeddedYoutubePlayerProps = {
@@ -48,20 +46,17 @@ type EmbeddedYoutubePlayerProps = {
   onProgress: (videoId: string, positionSeconds: number, durationSeconds: number) => void;
   onEnded: (videoId: string) => void;
   onError: (errorCode: number) => void;
-  /** Called with the playback status whenever playback starts, pauses or buffers. */
+  /** Called with the playback status when asked for and whenever playback starts or pauses. */
   onStatus?: (status: PlayerStatus) => void;
   /** Takes all the space it is given instead of a 16:9 frame, e.g. in landscape. */
   isFillingScreen?: boolean;
+  /** False hides YouTube's own controls, when the app shows its own (the TV control strip). */
+  showsYoutubeControls?: boolean;
   ref?: Ref<EmbeddedYoutubePlayerHandle>;
 };
 
 const VIDEO_ASPECT_RATIO = 16 / 9;
 
-/**
- * Where a tap reveals YouTube's controls without pressing one: left of the play button and
- * below the title, which is empty in both regular videos and Shorts.
- */
-const EMPTY_PLAYER_SPOT = { xFraction: 0.25, yFraction: 0.4 };
 
 /**
  * YouTube asks apps that embed its player in a WebView to identify themselves through the
@@ -88,16 +83,14 @@ export function EmbeddedYoutubePlayer({
   onError,
   onStatus,
   isFillingScreen = false,
+  showsYoutubeControls = true,
   ref,
 }: EmbeddedYoutubePlayerProps) {
   const webViewRef = useRef<ComponentRef<typeof WebView>>(null);
-  // The WebView's ref is an imperative handle with no native view; taps go to this host frame,
-  // which passes them on to the WebView inside it.
-  const frameRef = useRef<ComponentRef<typeof View>>(null);
   const loadedVideoIdRef = useRef(videoId);
   // Built once: later videos load through the player API, without reloading the page.
   const [pageHtml] = useState(() =>
-    buildEmbedPageHtml({ videoId, startSeconds, origin: APP_ORIGIN }),
+    buildEmbedPageHtml({ videoId, startSeconds, origin: APP_ORIGIN, showsYoutubeControls }),
   );
 
   const runInPage = useCallback((script: string) => {
@@ -112,14 +105,8 @@ export function EmbeddedYoutubePlayer({
       seekTo: (seconds) => runInPage(`window.channelDesk.seekTo(${Number(seconds)})`),
       seekBy: (seconds) => runInPage(`window.channelDesk.seekBy(${Number(seconds)})`),
       togglePlayback: () => runInPage('window.channelDesk.togglePlayback()'),
-      revealYoutubeControls: () => {
-        const frameTag = findNodeHandle(frameRef.current);
-        if (frameTag) {
-          tapView(frameTag, EMPTY_PLAYER_SPOT.xFraction, EMPTY_PLAYER_SPOT.yFraction).catch(
-            (error: unknown) => console.warn('Could not reveal the player controls', error),
-          );
-        }
-      },
+      setPlaybackRate: (rate) => runInPage(`window.channelDesk.setPlaybackRate(${Number(rate)})`),
+      requestStatus: () => runInPage('window.channelDesk.reportStatus()'),
     }),
     [runInPage],
   );
@@ -148,11 +135,7 @@ export function EmbeddedYoutubePlayer({
   }
 
   return (
-    <View
-      ref={frameRef}
-      collapsable={false}
-      style={isFillingScreen ? styles.fillingFrame : styles.frame}
-    >
+    <View style={isFillingScreen ? styles.fillingFrame : styles.frame}>
       <WebView
         ref={webViewRef}
         source={{ html: pageHtml, baseUrl: APP_ORIGIN }}

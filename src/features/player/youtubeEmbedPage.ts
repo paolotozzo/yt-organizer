@@ -12,13 +12,14 @@ export type EmbedPageMessage =
   | { type: 'ready' }
   | { type: 'progress'; videoId: string; positionSeconds: number; durationSeconds: number }
   | { type: 'ended'; videoId: string }
-  /** Sent whenever playback starts, pauses or buffers. */
+  /** Sent on request and whenever playback starts, pauses or buffers; drives the TV controls. */
   | {
       type: 'status';
       videoId: string;
       positionSeconds: number;
       durationSeconds: number;
       isPlaying: boolean;
+      playbackRate: number;
     }
   | { type: 'error'; errorCode: number };
 
@@ -40,14 +41,22 @@ type EmbedPageOptions = {
   startSeconds: number;
   /** Where the page claims to be served from, which YouTube uses to identify the app. */
   origin: string;
+  /** False hides YouTube's own controls, for the TV app, which has its own below the video. */
+  showsYoutubeControls?: boolean;
 };
 
-export function buildEmbedPageHtml({ videoId, startSeconds, origin }: EmbedPageOptions): string {
+export function buildEmbedPageHtml({
+  videoId,
+  startSeconds,
+  origin,
+  showsYoutubeControls = true,
+}: EmbedPageOptions): string {
   const playerOptions = {
     videoId,
     playerVars: {
       autoplay: 1,
       playsinline: 1,
+      controls: showsYoutubeControls ? 1 : 0,
       start: Math.floor(startSeconds),
       // Suggestions at the end come from the same channel only.
       rel: 0,
@@ -103,6 +112,7 @@ export function buildEmbedPageHtml({ videoId, startSeconds, origin }: EmbedPageO
       positionSeconds: player.getCurrentTime(),
       durationSeconds: player.getDuration(),
       isPlaying: player.getPlayerState() === YT.PlayerState.PLAYING,
+      playbackRate: player.getPlaybackRate ? player.getPlaybackRate() : 1,
     });
   }
 
@@ -164,7 +174,14 @@ export function buildEmbedPageHtml({ videoId, startSeconds, origin }: EmbedPageO
         player.loadVideoById({ videoId: videoId, startSeconds: startSeconds });
       }
     },
+    setPlaybackRate: function (rate) {
+      if (player && player.setPlaybackRate) {
+        player.setPlaybackRate(rate);
+        setTimeout(reportStatus, 200);
+      }
+    },
     reportProgress: reportProgress,
+    reportStatus: reportStatus,
   };
 
   function onYouTubeIframeAPIReady() {

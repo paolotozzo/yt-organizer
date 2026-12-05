@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { reportUncaughtErrors } from '@/features/diagnostics/errorReporting';
+import { OfflineBanner } from '@/features/network/OfflineBanner';
 import { SaveFailureAlert } from '@/features/userData/SaveFailureAlert';
 import { runStartupCacheCleanup } from '@/features/youtube/startupCacheCleanup';
 import { colors, navigationTheme } from '@/theme/colors';
@@ -50,19 +51,22 @@ function AuthenticatedNavigator() {
   const isSignedIn = status === 'signedIn';
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.background },
-      }}
-    >
-      <Stack.Protected guard={isSignedIn}>
-        <Stack.Screen name="(inbox)" />
-      </Stack.Protected>
-      <Stack.Protected guard={!isSignedIn}>
-        <Stack.Screen name="sign-in" />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
+        <Stack.Protected guard={isSignedIn}>
+          <Stack.Screen name="(inbox)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!isSignedIn}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
+      </Stack>
+      {isSignedIn ? <OfflineBanner /> : null}
+    </>
   );
 }
 

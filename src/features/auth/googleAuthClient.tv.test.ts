@@ -26,6 +26,8 @@ jest.mock('@/config/googleTvOAuthConfig', () => ({
 }));
 
 const REFRESH_TOKEN_KEY = 'googleTvRefreshToken';
+const USER_PROFILE_KEY = 'googleTvUserProfile';
+const SAVED_PROFILE = { id: '1234', name: 'Ada', email: 'ada@example.com', photoUrl: null };
 const fetchMock = jest.fn<typeof fetch>();
 
 function jsonResponse(status: number, body: object): Response {
@@ -49,11 +51,29 @@ describe('restorePreviousGoogleSession', () => {
     expect(mockSecureStore.has(REFRESH_TOKEN_KEY)).toBe(false);
   });
 
-  it('only signs out, keeping the tokens, when Google is unreachable', async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
+  it('stays signed in with the saved profile, keeping the tokens, when Google is unreachable', async () => {
+    mockSecureStore.set(USER_PROFILE_KEY, JSON.stringify(SAVED_PROFILE));
+    fetchMock.mockRejectedValue(new TypeError('Network request failed'));
+
+    await expect(restorePreviousGoogleSession()).resolves.toMatchObject({
+      status: 'signedIn',
+      session: { user: { id: SAVED_PROFILE.id, email: SAVED_PROFILE.email } },
+    });
+    expect(mockSecureStore.get(REFRESH_TOKEN_KEY)).toBe('refresh-token');
+  });
+
+  it('only signs out, keeping the tokens, when Google is unreachable and no profile was saved', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Network request failed'));
 
     await expect(restorePreviousGoogleSession()).resolves.toEqual({ status: 'signedOut' });
     expect(mockSecureStore.get(REFRESH_TOKEN_KEY)).toBe('refresh-token');
+  });
+
+  it('signs out without asking Google when there is no session to restore', async () => {
+    mockSecureStore.clear();
+
+    await expect(restorePreviousGoogleSession()).resolves.toEqual({ status: 'signedOut' });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

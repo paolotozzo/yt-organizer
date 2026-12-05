@@ -78,9 +78,25 @@ export async function restorePreviousGoogleSession(): Promise<RestoredSessionRes
       return { status: 'accessRevoked' };
     }
 
+    return restoreCachedSession(error);
+  }
+}
+
+/**
+ * Silent sign-in also fails without a network (airplane mode, a tunnel, flaky Wi-Fi). Google
+ * didn't say the grant is gone, so the person stays signed in with the profile cached on the
+ * device and sees cached data; tokens are renewed once the network is back.
+ */
+function restoreCachedSession(error: unknown): RestoredSessionResult {
+  const cachedUser = GoogleSignin.getCurrentUser();
+
+  if (!cachedUser) {
     console.warn('Could not restore the previous Google session', error);
     return { status: 'signedOut' };
   }
+
+  console.warn('Restored the Google session from the device while Google was unreachable', error);
+  return { status: 'signedIn', session: buildAuthSession(cachedUser) };
 }
 
 export async function signOutOfGoogle(): Promise<void> {
@@ -111,6 +127,19 @@ export async function disconnectGoogleAccount(): Promise<void> {
 export async function confirmGoogleAccessRevoked(rejectedAccessToken: string): Promise<boolean> {
   try {
     await GoogleSignin.clearCachedAccessToken(rejectedAccessToken);
+  } catch (error) {
+    console.warn('Could not clear the rejected access token', error);
+  }
+
+  return checkGoogleAccessRevoked();
+}
+
+/**
+ * Renews the session with Google, e.g. when the network comes back after a launch offline.
+ * True only when Google answered that the grant was revoked; an unreachable Google is false.
+ */
+export async function checkGoogleAccessRevoked(): Promise<boolean> {
+  try {
     await GoogleSignin.signInSilently();
     return false;
   } catch (error) {

@@ -43,6 +43,8 @@ export class GoogleAuthError extends Error {
 
 const REFRESH_TOKEN_STORAGE_KEY = 'googleTvRefreshToken';
 const GRANTED_SCOPES_STORAGE_KEY = 'googleTvGrantedScopes';
+/** The signed-in profile, so a launch without network can still open the account. */
+const USER_PROFILE_STORAGE_KEY = 'googleTvUserProfile';
 
 /** Access tokens are renewed this long before they expire, so a request never races the expiry. */
 const ACCESS_TOKEN_RENEWAL_MARGIN_MILLISECONDS = 60_000;
@@ -69,6 +71,7 @@ export async function signInWithGoogle(options?: SignInOptions): Promise<GoogleS
     await saveTokens(tokens.refreshToken, tokens.grantedScopes);
     cachedTokens = tokens;
     const profile = await fetchGoogleUserProfile(tokens.accessToken);
+    await saveUserProfile(profile);
 
     return { status: 'signedIn', session: buildAuthSession(profile, tokens.grantedScopes) };
   } catch (error) {
@@ -92,6 +95,7 @@ export async function restorePreviousGoogleSession(): Promise<RestoredSessionRes
     const tokens = await refreshGoogleAccessToken(getDeviceClient(), refreshToken);
     cachedTokens = tokens;
     const profile = await fetchGoogleUserProfile(tokens.accessToken);
+    await saveUserProfile(profile);
     const grantedScopes = await readGrantedScopes();
 
     return { status: 'signedIn', session: buildAuthSession(profile, grantedScopes) };
@@ -101,9 +105,25 @@ export async function restorePreviousGoogleSession(): Promise<RestoredSessionRes
       return { status: 'accessRevoked' };
     }
 
+    return restoreCachedSession(error);
+  }
+}
+
+/**
+ * Renewing the token also fails without a network. Google didn't say the grant is gone, so the
+ * person stays signed in with the saved profile and sees cached data; the token is renewed on
+ * the next request once the network is back.
+ */
+async function restoreCachedSession(error: unknown): Promise<RestoredSessionResult> {
+  const savedProfile = await readUserProfile();
+
+  if (!savedProfile) {
     console.warn('Could not restore the previous Google session', error);
     return { status: 'signedOut' };
   }
+
+  console.warn('Restored the Google session from the device while Google was unreachable', error);
+  return { status: 'signedIn', session: buildAuthSession(savedProfile, await readGrantedScopes()) };
 }
 
 export async function signOutOfGoogle(): Promise<void> {
@@ -132,7 +152,15 @@ export async function disconnectGoogleAccount(): Promise<void> {
  * Called after YouTube rejected an access token. Renews the token to learn whether Google
  * revoked the grant or the token had only lapsed; true means revoked.
  */
-export async function confirmGoogleAccessRevoked(_rejectedAccessToken: string): Promise<boolean> {
+export function confirmGoogleAccessRevoked(_rejectedAccessToken: string): Promise<boolean> {
+  return checkGoogleAccessRevoked();
+}
+
+/**
+ * Renews the session with Google, e.g. when the network comes back after a launch offline.
+ * True only when Google answered that the grant was revoked; an unreachable Google is false.
+ */
+export async function checkGoogleAccessRevoked(): Promise<boolean> {
   cachedTokens = null;
 
   try {
@@ -203,10 +231,26 @@ async function readGrantedScopes(): Promise<string[]> {
   return grantedScopes ? grantedScopes.split(' ') : [];
 }
 
+async function saveUserProfile(profile: GoogleUserProfile): Promise<void> {
+  await SecureStore.setItemAsync(USER_PROFILE_STORAGE_KEY, JSON.stringify(profile));
+}
+
+async function readUserProfile(): Promise<GoogleUserProfile | null> {
+  const serializedProfile = await SecureStore.getItemAsync(USER_PROFILE_STORAGE_KEY);
+
+  try {
+    const profile = serializedProfile ? (JSON.parse(serializedProfile) as GoogleUserProfile) : null;
+    return profile?.id && profile.email ? profile : null;
+  } catch {
+    return null;
+  }
+}
+
 async function clearTokens(): Promise<void> {
   cachedTokens = null;
   await SecureStore.deleteItemAsync(REFRESH_TOKEN_STORAGE_KEY);
   await SecureStore.deleteItemAsync(GRANTED_SCOPES_STORAGE_KEY);
+  await SecureStore.deleteItemAsync(USER_PROFILE_STORAGE_KEY);
 }
 
 function buildAuthSession(profile: GoogleUserProfile, grantedScopes: string[]): AuthSession {

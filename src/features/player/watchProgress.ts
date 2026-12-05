@@ -76,6 +76,7 @@ function toWatchedVideoDetails(video: QueuedVideo): WatchedVideoDetails {
     viewCount: video.viewCount,
     liveStatus: video.liveStatus,
     ...(video.isEmbeddable === undefined ? {} : { isEmbeddable: video.isEmbeddable }),
+    ...(video.isMadeForKids === undefined ? {} : { isMadeForKids: video.isMadeForKids }),
     channelId: video.channelId,
     channelTitle: video.channelTitle,
     channelThumbnailUrl: video.channelThumbnailUrl,

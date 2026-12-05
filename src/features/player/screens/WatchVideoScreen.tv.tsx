@@ -11,6 +11,7 @@ import {
 import { TvPlayerControlStrip } from '@/features/player/components/tv/TvPlayerControlStrip';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { useMadeForKidsStatus } from '@/features/player/useMadeForKidsStatus';
 import { useTvPlayerControls } from '@/features/player/useTvPlayerControls';
 import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
 import { parseVideoChapters } from '@/features/player/videoChapters';
@@ -54,6 +55,7 @@ export function WatchVideoScreen() {
 
 function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: number }) {
   const video = queue[queueIndex];
+  const isMadeForKids = useMadeForKidsStatus(queue, queueIndex);
   const previousVideo = queue[queueIndex - 1] ?? null;
   const nextVideo = queue[queueIndex + 1] ?? null;
   const now = useCurrentTime();
@@ -140,6 +142,7 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
           onStatus={controls.handleStatus}
           isFillingScreen
           showsYoutubeControls={false}
+          isMadeForKids={isMadeForKids}
         />
       </View>
       {/*

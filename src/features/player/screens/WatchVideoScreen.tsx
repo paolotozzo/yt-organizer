@@ -30,6 +30,7 @@ import { VideoDescription } from '@/features/player/components/VideoDescription'
 import { VideoSummary } from '@/features/player/components/VideoSummary';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { useMadeForKidsStatus } from '@/features/player/useMadeForKidsStatus';
 import { useRotationWhileFocused } from '@/features/player/useRotationWhileFocused';
 import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
 import { findCurrentChapterIndex, parseVideoChapters } from '@/features/player/videoChapters';
@@ -71,6 +72,7 @@ export function WatchVideoScreen() {
 
 function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: number }) {
   const video = queue[queueIndex];
+  const isMadeForKids = useMadeForKidsStatus(queue, queueIndex);
   const upNextVideos = queue.slice(queueIndex + 1, queueIndex + 1 + MAX_UP_NEXT_VIDEOS);
   const nextVideo = upNextVideos[0] ?? null;
   const now = useCurrentTime();
@@ -201,6 +203,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
             onError={handlePlayerError}
             onStatus={handleStatus}
             isFillingScreen={isLandscape}
+            isMadeForKids={isMadeForKids}
           />
         ) : (
           <PlaybackUnavailableNotice

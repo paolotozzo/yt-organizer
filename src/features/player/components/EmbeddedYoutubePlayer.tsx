@@ -52,6 +52,12 @@ type EmbeddedYoutubePlayerProps = {
   isFillingScreen?: boolean;
   /** False hides YouTube's own controls, when the app shows its own (the TV control strip). */
   showsYoutubeControls?: boolean;
+  /**
+   * Made for Kids videos play from YouTube's privacy-enhanced host, without tracking. Moving
+   * between a kids video and another one reloads the player on the other host. Null while the
+   * status is being looked up: the frame stays empty, since the host can't be chosen yet.
+   */
+  isMadeForKids: boolean | null;
   ref?: Ref<EmbeddedYoutubePlayerHandle>;
 };
 
@@ -72,10 +78,30 @@ const APP_ORIGIN = buildAppOrigin();
 
 /**
  * YouTube's own embedded player, unmodified, in a 16:9 frame. Switching `videoId` loads the
- * next video in the same player. Playback pauses whenever the screen or the app goes out of
- * sight, since YouTube doesn't allow playing in the background.
+ * next video in the same player, unless the player has to move to the other host. Playback
+ * pauses whenever the screen or the app goes out of sight, since YouTube doesn't allow
+ * playing in the background.
  */
-export function EmbeddedYoutubePlayer({
+export function EmbeddedYoutubePlayer({ isMadeForKids, ...props }: EmbeddedYoutubePlayerProps) {
+  if (isMadeForKids === null) {
+    return <View style={props.isFillingScreen ? styles.fillingFrame : styles.frame} />;
+  }
+
+  // The host is fixed when the page is built, so a new host needs a new page.
+  return (
+    <YoutubePlayerPage
+      key={isMadeForKids ? 'privacy-enhanced' : 'standard'}
+      isMadeForKids={isMadeForKids}
+      {...props}
+    />
+  );
+}
+
+type YoutubePlayerPageProps = Omit<EmbeddedYoutubePlayerProps, 'isMadeForKids'> & {
+  isMadeForKids: boolean;
+};
+
+function YoutubePlayerPage({
   videoId,
   startSeconds,
   onProgress,
@@ -84,13 +110,20 @@ export function EmbeddedYoutubePlayer({
   onStatus,
   isFillingScreen = false,
   showsYoutubeControls = true,
+  isMadeForKids,
   ref,
-}: EmbeddedYoutubePlayerProps) {
+}: YoutubePlayerPageProps) {
   const webViewRef = useRef<ComponentRef<typeof WebView>>(null);
   const loadedVideoIdRef = useRef(videoId);
   // Built once: later videos load through the player API, without reloading the page.
   const [pageHtml] = useState(() =>
-    buildEmbedPageHtml({ videoId, startSeconds, origin: APP_ORIGIN, showsYoutubeControls }),
+    buildEmbedPageHtml({
+      videoId,
+      startSeconds,
+      origin: APP_ORIGIN,
+      showsYoutubeControls,
+      isPrivacyEnhanced: isMadeForKids,
+    }),
   );
 
   const runInPage = useCallback((script: string) => {

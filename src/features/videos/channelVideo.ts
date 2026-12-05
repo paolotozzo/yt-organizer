@@ -23,6 +23,8 @@ export type ChannelVideo = {
   isEmbeddable?: boolean;
   /** Whether the picture is vertical or square, as Shorts are; null when YouTube didn't say. */
   isVerticalOrSquare?: boolean | null;
+  /** True when the uploader marked the video Made for Kids; the player embeds it without tracking. */
+  isMadeForKids?: boolean;
 };
 
 /** A video of a playlist, which may come from any channel, with its uploader. */
@@ -107,7 +109,8 @@ export function isChannelVideo(value: unknown): value is ChannelVideo {
     isOptional(candidate.likeCount, isNullableNumber) &&
     isOptional(candidate.commentCount, isNullableNumber) &&
     isOptional(candidate.isEmbeddable, isBoolean) &&
-    isOptional(candidate.isVerticalOrSquare, isNullableBoolean)
+    isOptional(candidate.isVerticalOrSquare, isNullableBoolean) &&
+    isOptional(candidate.isMadeForKids, isBoolean)
   );
 }
 

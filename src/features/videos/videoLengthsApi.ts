@@ -10,7 +10,10 @@ import {
 /** videos.list accepts up to 50 ids per call, and each call costs 1 quota unit. */
 export const VIDEO_IDS_PER_REQUEST = 50;
 
-/** What the free RSS feeds leave out about a video, and what tells a Short apart. */
+/**
+ * What the free RSS feeds leave out about a video: its length and shape, which tell a Short
+ * apart, and its Made for Kids status, which decides how the player may embed it.
+ */
 export type VideoLengthAndShape = {
   /**
    * Null when the video has no fixed length (a live stream or premiere) or YouTube no longer
@@ -19,11 +22,14 @@ export type VideoLengthAndShape = {
   durationSeconds: number | null;
   /** Null when YouTube didn't return the embed size. */
   isVerticalOrSquare: boolean | null;
+  /** Null when YouTube didn't return the video's status. */
+  isMadeForKids: boolean | null;
 };
 
 const UNKNOWN_LENGTH_AND_SHAPE: VideoLengthAndShape = {
   durationSeconds: null,
   isVerticalOrSquare: null,
+  isMadeForKids: null,
 };
 
 type VideoLengthListResponse = {
@@ -31,12 +37,13 @@ type VideoLengthListResponse = {
     id?: string;
     contentDetails?: { duration?: string };
     player?: YoutubePlayerPart;
+    status?: { madeForKids?: boolean };
   }[];
 };
 
 /**
- * Each video's length and whether it is vertical, asked from YouTube 50 videos (1 quota unit)
- * at a time. Every requested video gets an entry, so one YouTube doesn't return isn't asked
+ * Each video's length, whether it is vertical and whether it is Made for Kids, asked from
+ * YouTube 50 videos (1 quota unit, whatever parts are asked for) at a time. Every requested video gets an entry, so one YouTube doesn't return isn't asked
  * for again.
  */
 export async function fetchVideoLengthsAndShapes(
@@ -47,7 +54,7 @@ export async function fetchVideoLengthsAndShapes(
 
   for (const batch of splitIntoBatches(videoIds, VIDEO_IDS_PER_REQUEST)) {
     const response = await fetchYoutubeResource<VideoLengthListResponse>(accessToken, 'videos', {
-      part: 'contentDetails,player',
+      part: 'contentDetails,player,status',
       id: batch.join(','),
       maxResults: String(batch.length),
       maxWidth: String(EMBED_SIZE_MAX_WIDTH),
@@ -58,6 +65,7 @@ export async function fetchVideoLengthsAndShapes(
         {
           durationSeconds: parseIsoDuration(item.contentDetails?.duration ?? ''),
           isVerticalOrSquare: parseIsVerticalOrSquare(item.player),
+          isMadeForKids: item.status?.madeForKids ?? null,
         },
       ]),
     );

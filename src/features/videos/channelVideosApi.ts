@@ -40,7 +40,7 @@ type VideoResource = {
   };
   contentDetails?: { duration?: string };
   statistics?: { viewCount?: string; likeCount?: string; commentCount?: string };
-  status?: { embeddable?: boolean };
+  status?: { embeddable?: boolean; madeForKids?: boolean };
   player?: YoutubePlayerPart;
 };
 
@@ -63,8 +63,8 @@ export async function fetchChannelVideosPage(
 
 /**
  * One page of a playlist, in its order: the ids come from the playlist, then videos.list adds
- * duration, counts, description, live status, uploader, shape and whether the video can be
- * embedded, for the whole page at once.
+ * duration, counts, description, live status, uploader, shape, whether the video can be
+ * embedded and whether it is Made for Kids, for the whole page at once.
  */
 export async function fetchPlaylistVideosPage(
   accessToken: string,
@@ -156,6 +156,10 @@ function toPlaylistVideo(resource: VideoResource): PlaylistVideo | null {
     commentCount: parseYoutubeCount(resource.statistics?.commentCount),
     // Missing only if YouTube leaves the part out; assume embeddable and let the player say.
     isEmbeddable: resource.status?.embeddable ?? true,
+    // Left out when YouTube leaves the part out, so the player looks it up before playing.
+    ...(resource.status?.madeForKids === undefined
+      ? {}
+      : { isMadeForKids: resource.status.madeForKids }),
     isVerticalOrSquare: parseIsVerticalOrSquare(resource.player),
   };
 }

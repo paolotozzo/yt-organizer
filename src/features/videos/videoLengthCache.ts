@@ -1,16 +1,19 @@
 import type { VideoLengthAndShape } from './videoLengthsApi';
 
 /**
- * A video's length and shape as stored: a pair rather than an object, which keeps a record of
- * thousands of videos small enough to read quickly on a TV.
+ * A video's length, shape and Made for Kids status as stored: a tuple rather than an object,
+ * which keeps a record of thousands of videos small enough to read quickly on a TV. Records
+ * stored before the Made for Kids status was added fail the check below and are fetched again.
  */
 export type StoredVideoLength = [
   durationSeconds: number | null,
   isVerticalOrSquare: boolean | null,
+  isMadeForKids: boolean | null,
 ];
 
 /**
- * Video lengths and shapes already fetched from YouTube, kept on the device. They never change,
+ * Video lengths, shapes and Made for Kids statuses already fetched from YouTube, kept on the
+ * device. They practically never change,
  * so each video is only asked for once while it stays in the record.
  */
 export type VideoLengthRecord = Record<string, StoredVideoLength>;
@@ -22,14 +25,19 @@ export type VideoLengthRecord = Record<string, StoredVideoLength>;
 export const MAX_STORED_VIDEO_LENGTHS = 5000;
 
 export function toStoredVideoLength(lengthAndShape: VideoLengthAndShape): StoredVideoLength {
-  return [lengthAndShape.durationSeconds, lengthAndShape.isVerticalOrSquare];
+  return [
+    lengthAndShape.durationSeconds,
+    lengthAndShape.isVerticalOrSquare,
+    lengthAndShape.isMadeForKids,
+  ];
 }
 
 export function fromStoredVideoLength([
   durationSeconds,
   isVerticalOrSquare,
+  isMadeForKids,
 ]: StoredVideoLength): VideoLengthAndShape {
-  return { durationSeconds, isVerticalOrSquare };
+  return { durationSeconds, isVerticalOrSquare, isMadeForKids };
 }
 
 /** The videos whose length has not been fetched yet. */
@@ -86,8 +94,9 @@ export function isVideoLengthRecord(value: unknown): value is VideoLengthRecord 
 function isStoredVideoLength(value: unknown): value is StoredVideoLength {
   return (
     Array.isArray(value) &&
-    value.length === 2 &&
+    value.length === 3 &&
     (value[0] === null || typeof value[0] === 'number') &&
-    (value[1] === null || typeof value[1] === 'boolean')
+    (value[1] === null || typeof value[1] === 'boolean') &&
+    (value[2] === null || typeof value[2] === 'boolean')
   );
 }

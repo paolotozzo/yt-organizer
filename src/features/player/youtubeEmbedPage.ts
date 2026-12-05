@@ -33,6 +33,12 @@ export function isEmbedRefusedError(errorCode: number): boolean {
   return EMBED_REFUSED_ERROR_CODES.includes(errorCode);
 }
 
+/**
+ * YouTube's privacy-enhanced embed host, which keeps no viewing history or tracking cookies.
+ * The developer policies (III.E.4.j) require turning tracking off for Made for Kids videos.
+ */
+const PRIVACY_ENHANCED_PLAYER_HOST = 'https://www.youtube-nocookie.com';
+
 /** How often the page reports the position while playing. */
 const PROGRESS_REPORT_INTERVAL_MILLISECONDS = 5_000;
 
@@ -43,6 +49,8 @@ type EmbedPageOptions = {
   origin: string;
   /** False hides YouTube's own controls, for the TV app, which has its own below the video. */
   showsYoutubeControls?: boolean;
+  /** True embeds from the privacy-enhanced host, without tracking, as Made for Kids videos need. */
+  isPrivacyEnhanced: boolean;
 };
 
 export function buildEmbedPageHtml({
@@ -50,8 +58,10 @@ export function buildEmbedPageHtml({
   startSeconds,
   origin,
   showsYoutubeControls = true,
+  isPrivacyEnhanced,
 }: EmbedPageOptions): string {
   const playerOptions = {
+    ...(isPrivacyEnhanced ? { host: PRIVACY_ENHANCED_PLAYER_HOST } : {}),
     videoId,
     playerVars: {
       autoplay: 1,

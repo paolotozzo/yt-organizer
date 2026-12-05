@@ -78,9 +78,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     predictiveBackGestureEnabled: false,
   },
+  web: {
+    ...config.web,
+    favicon: './assets/favicon.png',
+  },
   plugins: [
     'expo-router',
     'expo-system-ui',
+    [
+      'expo-splash-screen',
+      {
+        backgroundColor: DARK_BACKGROUND_COLOR,
+        image: './assets/splash-icon.png',
+        imageWidth: 160,
+      },
+    ],
     // Native modules installed ahead of the features that will use them, so new features
     // only need Metro reloads instead of new development builds.
     'expo-video',

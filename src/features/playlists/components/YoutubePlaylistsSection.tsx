@@ -9,7 +9,10 @@ import { SaveTargetOption, formatVideoCount } from '@/features/videos/components
 import { saveSheetStyles } from '@/features/videos/components/saveSheetStyles';
 import { colors } from '@/theme/colors';
 
-/** The user's YouTube playlists in the save sheet. Each save costs 50 quota units. */
+/**
+ * The user's YouTube playlists in the save sheet. Each save checks membership first (1 quota
+ * unit) and only then adds the video (50 units).
+ */
 export function YoutubePlaylistsSection({ videoId }: { videoId: string }) {
   const { session, getAccessToken } = useAuth();
   const playlists = useUserPlaylists(session?.user.id ?? '', getAccessToken);
@@ -26,16 +29,14 @@ export function YoutubePlaylistsSection({ videoId }: { videoId: string }) {
       ),
     [updateLoadedValue],
   );
-  const { saveStatusByPlaylistId, errorMessage, saveToPlaylist } = useSaveToPlaylists(
-    videoId,
-    getAccessToken,
-    countSavedVideo,
-  );
+  const { saveStatusByPlaylistId, errorMessage, noticeMessage, saveToPlaylist } =
+    useSaveToPlaylists(videoId, getAccessToken, countSavedVideo);
 
   return (
     <View style={saveSheetStyles.section}>
       <Text style={saveSheetStyles.sectionTitle}>YouTube playlists</Text>
       {errorMessage ? <Text style={saveSheetStyles.error}>{errorMessage}</Text> : null}
+      {noticeMessage ? <Text style={saveSheetStyles.note}>{noticeMessage}</Text> : null}
       {playlists.state.status === 'loading' ? (
         <ActivityIndicator color={colors.accent} style={saveSheetStyles.loading} />
       ) : playlists.state.status === 'failed' ? (
@@ -51,7 +52,7 @@ export function YoutubePlaylistsSection({ videoId }: { videoId: string }) {
             title={playlist.title}
             details={describePlaylist(playlist)}
             status={saveStatusByPlaylistId.get(playlist.playlistId) ?? 'notSaved'}
-            onPress={() => saveToPlaylist(playlist.playlistId)}
+            onPress={() => saveToPlaylist(playlist)}
           />
         ))
       )}

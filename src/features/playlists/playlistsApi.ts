@@ -76,6 +76,29 @@ async function fetchAllPlaylistResources(
   return resources;
 }
 
+type PlaylistItemListResponse = {
+  items?: { id?: string }[];
+};
+
+/**
+ * Whether the playlist already holds the video, however it got there (this app, another
+ * session, or YouTube itself). Costs one quota unit, against 50 for adding it again.
+ */
+export async function isVideoInPlaylist(
+  accessToken: string,
+  playlistId: string,
+  videoId: string,
+): Promise<boolean> {
+  const page = await fetchYoutubeResource<PlaylistItemListResponse>(accessToken, 'playlistItems', {
+    part: 'id',
+    playlistId,
+    videoId,
+    maxResults: '1',
+  });
+
+  return (page.items?.length ?? 0) > 0;
+}
+
 /** Appends the video to the end of the playlist. Costs 50 quota units. */
 export async function addVideoToPlaylist(
   accessToken: string,

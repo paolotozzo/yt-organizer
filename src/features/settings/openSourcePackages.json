@@ -1050,12 +1050,6 @@
     "url": "https://github.com/kitten/2g"
   },
   {
-    "name": "abort-controller",
-    "version": "3.0.0",
-    "license": "MIT",
-    "url": "https://github.com/mysticatea/abort-controller"
-  },
-  {
     "name": "accepts",
     "version": "1.3.8",
     "license": "MIT",
@@ -1200,12 +1194,6 @@
     "url": "https://github.com/expo/expo"
   },
   {
-    "name": "badgin",
-    "version": "1.2.3",
-    "license": "MIT",
-    "url": "https://github.com/jaulz/badgin"
-  },
-  {
     "name": "balanced-match",
     "version": "4.0.4",
     "license": "MIT",
@@ -1228,12 +1216,6 @@
     "version": "1.6.52",
     "license": "Unlicense",
     "url": "https://github.com/peterolson/BigInteger.js"
-  },
-  {
-    "name": "boolbase",
-    "version": "1.0.0",
-    "license": "ISC",
-    "url": "https://github.com/fb55/boolbase"
   },
   {
     "name": "bplist-creator",
@@ -1428,24 +1410,6 @@
     "url": "https://github.com/moxystudio/node-cross-spawn"
   },
   {
-    "name": "css-select",
-    "version": "5.2.2",
-    "license": "BSD-2-Clause",
-    "url": "https://github.com/fb55/css-select"
-  },
-  {
-    "name": "css-tree",
-    "version": "1.1.3",
-    "license": "MIT",
-    "url": "https://github.com/csstree/csstree"
-  },
-  {
-    "name": "css-what",
-    "version": "6.2.2",
-    "license": "BSD-2-Clause",
-    "url": "https://github.com/fb55/css-what"
-  },
-  {
     "name": "csstype",
     "version": "3.2.4",
     "license": "MIT",
@@ -1506,30 +1470,6 @@
     "url": "https://github.com/kitten/dnssd-advertise"
   },
   {
-    "name": "dom-serializer",
-    "version": "2.0.0",
-    "license": "MIT",
-    "url": "https://github.com/cheeriojs/dom-serializer"
-  },
-  {
-    "name": "domelementtype",
-    "version": "2.3.0",
-    "license": "BSD-2-Clause",
-    "url": "https://github.com/fb55/domelementtype"
-  },
-  {
-    "name": "domhandler",
-    "version": "5.0.3",
-    "license": "BSD-2-Clause",
-    "url": "https://github.com/fb55/domhandler"
-  },
-  {
-    "name": "domutils",
-    "version": "3.2.2",
-    "license": "BSD-2-Clause",
-    "url": "https://github.com/fb55/domutils"
-  },
-  {
     "name": "ee-first",
     "version": "1.1.1",
     "license": "MIT",
@@ -1558,12 +1498,6 @@
     "version": "2.0.3",
     "license": "MIT",
     "url": "https://github.com/pillarjs/encodeurl"
-  },
-  {
-    "name": "entities",
-    "version": "4.5.0",
-    "license": "BSD-2-Clause",
-    "url": "https://github.com/fb55/entities"
   },
   {
     "name": "error-stack-parser",
@@ -1608,50 +1542,14 @@
     "url": "https://github.com/jshttp/etag"
   },
   {
-    "name": "event-target-shim",
-    "version": "5.0.1",
-    "license": "MIT",
-    "url": "https://github.com/mysticatea/event-target-shim"
-  },
-  {
     "name": "expo",
     "version": "58.0.26",
     "license": "MIT",
     "url": "https://github.com/expo/expo"
   },
   {
-    "name": "expo-application",
-    "version": "58.1.2",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
     "name": "expo-asset",
     "version": "58.0.21",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
-    "name": "expo-background-task",
-    "version": "58.0.13",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
-    "name": "expo-blur",
-    "version": "58.0.6",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
-    "name": "expo-build-properties",
-    "version": "58.0.12",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
-    "name": "expo-clipboard",
-    "version": "58.0.4",
     "license": "MIT",
     "url": "https://github.com/expo/expo"
   },
@@ -1740,12 +1638,6 @@
     "url": "https://github.com/expo/expo"
   },
   {
-    "name": "expo-localization",
-    "version": "58.0.5",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
     "name": "expo-manifests",
     "version": "58.0.1",
     "license": "MIT",
@@ -1788,12 +1680,6 @@
     "url": "https://github.com/expo/expo"
   },
   {
-    "name": "expo-notifications",
-    "version": "58.1.9",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
     "name": "expo-router",
     "version": "58.0.32",
     "license": "MIT",
@@ -1814,12 +1700,6 @@
   {
     "name": "expo-server",
     "version": "58.1.0",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
-    "name": "expo-sharing",
-    "version": "58.0.23",
     "license": "MIT",
     "url": "https://github.com/expo/expo"
   },
@@ -1848,20 +1728,8 @@
     "url": "https://github.com/expo/expo"
   },
   {
-    "name": "expo-task-manager",
-    "version": "58.0.14",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
     "name": "expo-updates-interface",
     "version": "58.0.1",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
-    "name": "expo-video",
-    "version": "58.0.14",
     "license": "MIT",
     "url": "https://github.com/expo/expo"
   },
@@ -2280,12 +2148,6 @@
     "url": "https://github.com/daaku/nodejs-makeerror"
   },
   {
-    "name": "mdn-data",
-    "version": "2.0.14",
-    "license": "CC0-1.0",
-    "url": "https://github.com/mdn/data"
-  },
-  {
     "name": "memoize-one",
     "version": "5.2.1",
     "license": "MIT",
@@ -2506,12 +2368,6 @@
     "version": "11.0.3",
     "license": "ISC",
     "url": "https://github.com/npm/npm-package-arg"
-  },
-  {
-    "name": "nth-check",
-    "version": "2.1.1",
-    "license": "BSD-2-Clause",
-    "url": "https://github.com/fb55/nth-check"
   },
   {
     "name": "nullthrows",
@@ -2748,12 +2604,6 @@
     "url": "https://github.com/software-mansion/react-native-screens"
   },
   {
-    "name": "react-native-svg",
-    "version": "15.16.0",
-    "license": "MIT",
-    "url": "https://github.com/software-mansion/react-native-svg"
-  },
-  {
     "name": "react-native-webview",
     "version": "14.0.1",
     "license": "MIT",
@@ -2836,12 +2686,6 @@
     "version": "2.0.0",
     "license": "MIT",
     "url": "https://github.com/sindresorhus/restore-cursor"
-  },
-  {
-    "name": "rtl-detect",
-    "version": "1.1.2",
-    "license": "BSD-3-Clause",
-    "url": "https://github.com/shadiabuhilal/rtl-detect"
   },
   {
     "name": "safe-buffer",
@@ -3160,12 +3004,6 @@
     "version": "2.2.0",
     "license": "MIT",
     "url": "https://github.com/mathiasbynens/unicode-property-aliases-ecmascript"
-  },
-  {
-    "name": "unimodules-app-loader",
-    "version": "58.0.2",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
   },
   {
     "name": "unpipe",

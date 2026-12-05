@@ -80,6 +80,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Keeps topics, saved lists and cached YouTube data out of Google Drive backups, so no copy
     // outlives the 30-day limit or a Delete my data request (see vidbento.com/data-retention).
     allowBackup: false,
+    // Permissions from Expo's manifest template and transitive libraries that no feature uses.
+    // Play asks every requested permission to be declared and justified, so the app asks for none
+    // of these. (Secure storage never uses requireAuthentication, so it needs no biometrics.)
+    blockedPermissions: [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
+    ],
   },
   web: {
     ...config.web,
@@ -96,28 +106,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         imageWidth: 160,
       },
     ],
-    // Native modules installed ahead of the features that will use them, so new features
-    // only need Metro reloads instead of new development builds.
-    'expo-video',
-    'expo-sharing',
     'expo-web-browser',
     'expo-sqlite',
     'expo-secure-store',
-    'expo-background-task',
-    'expo-localization',
-    'expo-notifications',
     // Lets the player screen rotate while the rest of the app stays portrait.
     ['expo-screen-orientation', { initialOrientation: 'PORTRAIT_UP' }],
-    [
-      'expo-build-properties',
-      {
-        android: {
-          // R8 strips the no-argument constructors Room instantiates by reflection, which crashed
-          // release builds at launch in WorkManager (used by expo-background-task).
-          extraProguardRules: '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
-        },
-      },
-    ],
     // The YouTube cache outgrew AsyncStorage's 6 MB default on Android with hundreds of channels.
     ['./plugins/withAsyncStorageDatabaseSize', { sizeInMegabytes: 50 }],
     // Generates the Android TV / Apple TV native projects when EXPO_TV=1, and has no effect otherwise.

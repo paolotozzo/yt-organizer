@@ -21,6 +21,8 @@ import {
 } from '@/features/youtube/youtubeDataCache';
 import { generateLocalId } from '@/utils/generateLocalId';
 
+import { useUnusedChannelFeedCleanup } from './useUnusedChannelFeedCleanup';
+
 /** Creating or renaming returns the validation, so dialogs can show why a name was refused. */
 type FolderNameResult = FolderNameValidation & { folderId?: string };
 
@@ -93,6 +95,8 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
   useEffect(() => {
     deleteOutdatedCacheEntries();
   }, []);
+
+  useUnusedChannelFeedCleanup(userId, library, isLibraryLoaded);
 
   useEffect(() => {
     if (isLibraryLoaded && subscriptions.state.status === 'loaded') {

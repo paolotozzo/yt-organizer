@@ -6,6 +6,7 @@ import {
   type CachedResourceState,
 } from '@/features/youtube/useCachedYoutubeResource';
 
+import { shortenPageDescriptionsForCache } from './cachedVideoDescription';
 import type { ChannelVideo, VideosPage } from './channelVideo';
 
 type PagedVideosOptions<Video extends ChannelVideo> = {
@@ -56,6 +57,7 @@ export function usePagedVideos<Video extends ChannelVideo>({
     fetchFreshValue: fetchFirstPage,
     fallbackErrorMessage: 'Could not load the videos. Pull down to try again.',
     isCachedValueStillCurrent,
+    prepareForCache: shortenPageDescriptionsForCache,
   });
 
   const nextPageToken = state.status === 'loaded' ? state.value.nextPageToken : null;

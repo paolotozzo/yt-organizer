@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { fetchAllSubscribedChannels } from '@/features/subscriptions/youtubeSubscriptionsApi';
+import { reportSaveFailure } from '@/features/userData/saveFailureNotice';
 import { YoutubeApiError } from '@/features/youtube/youtubeApiClient';
 import { youtubeCacheEntryNames, youtubeCacheMaxAge } from '@/features/youtube/youtubeCachePolicy';
 import {
@@ -81,7 +82,7 @@ export function useChannelSorting(
       setSortOrderState(nextSortOrder);
       setErrorMessage(null);
       saveSortOrder(userId, nextSortOrder).catch((error: unknown) =>
-        console.warn('Could not save the sort order', error),
+        reportSaveFailure('sort order', error),
       );
     },
     [userId],

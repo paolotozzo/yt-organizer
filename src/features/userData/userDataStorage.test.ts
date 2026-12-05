@@ -11,6 +11,8 @@ import { saveSortOrder } from '@/features/sorting/sortingStorage';
 import { writeCachedEntry } from '@/features/youtube/youtubeDataCache';
 import { buildCacheKey } from '@/features/youtube/youtubeDataCacheKeys';
 
+import { InMemoryKeyValueStore } from './testing/inMemoryKeyValueStore';
+import { writeUserDocument } from './userDataDocuments';
 import { buildUserDataKey, SIGNED_IN_USER_ID_KEY } from './userDataKeys';
 import {
   deleteUserData,
@@ -21,6 +23,11 @@ import {
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+jest.mock('expo-sqlite/kv-store', () => ({
+  SQLiteStorage: jest.requireActual<typeof import('./testing/inMemoryKeyValueStore')>(
+    './testing/inMemoryKeyValueStore',
+  ).InMemoryKeyValueStore,
+}));
 
 const mockClearDiskCache = jest.fn(async () => true);
 const mockClearMemoryCache = jest.fn(async () => true);
@@ -36,6 +43,8 @@ const USER_ID = '1234567890';
 const OTHER_USER_ID = '9876543210';
 const DEVICE_PREFERENCE_KEY = 'videos:hideShorts';
 const SUBSCRIPTIONS_CACHE_KEY = buildCacheKey(USER_ID, 'subscriptions');
+/** The user data database, as the stores open it. */
+const userDataDatabase = new InMemoryKeyValueStore('userData.db');
 
 /** Saves something in every per-account store, through each store's own save function. */
 async function fillEveryStore(userId: string): Promise<void> {
@@ -43,13 +52,19 @@ async function fillEveryStore(userId: string): Promise<void> {
   await deviceSavedVideoLibraryStore.save(userId, createEmptySavedVideoLibrary());
   await saveWatchProgressLibrary(userId, createEmptyWatchProgressLibrary());
   await saveSortOrder(userId, 'relevance');
-  // Today's plan is saved by a hook, so it is written with the key it uses.
-  await AsyncStorage.setItem(buildUserDataKey('todayPlan', userId), '{"videoIds":[]}');
+  // Today's plan is saved by a hook, so it is written the way the hook writes it.
+  await writeUserDocument('todayPlan', userId, '{"videoIds":[]}');
   await writeCachedEntry(userId, 'subscriptions', []);
+}
+
+/** A store an older version left in AsyncStorage, not yet moved to the user data database. */
+async function leaveUnmigratedStore(userId: string): Promise<void> {
+  await AsyncStorage.setItem(buildUserDataKey('watchProgress', userId), '{"schemaVersion":1}');
 }
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  InMemoryKeyValueStore.clearAll();
   mockClearDiskCache.mockClear();
   mockClearMemoryCache.mockClear();
   await rememberSignedInUser(USER_ID);
@@ -59,17 +74,24 @@ describe('deleteUserData', () => {
   it("erases every store of the account and keeps other accounts' data and preferences", async () => {
     await fillEveryStore(USER_ID);
     await fillEveryStore(OTHER_USER_ID);
+    await leaveUnmigratedStore(USER_ID);
+    await leaveUnmigratedStore(OTHER_USER_ID);
     await AsyncStorage.setItem(DEVICE_PREFERENCE_KEY, 'true');
-    const otherAccountKeys = (await AsyncStorage.getAllKeys()).filter((key) =>
+    const otherAccountCacheKeys = (await AsyncStorage.getAllKeys()).filter((key) =>
       key.includes(OTHER_USER_ID),
     );
-    expect(otherAccountKeys).toHaveLength(6);
+    const otherAccountDocumentKeys = (await userDataDatabase.getAllKeys()).filter((key) =>
+      key.includes(OTHER_USER_ID),
+    );
+    expect(otherAccountCacheKeys).toHaveLength(2);
+    expect(otherAccountDocumentKeys).toHaveLength(5);
 
     await deleteUserData(USER_ID, 'requestedByUser');
 
     expect([...(await AsyncStorage.getAllKeys())].sort()).toEqual(
-      [...otherAccountKeys, DEVICE_PREFERENCE_KEY, SIGNED_IN_USER_ID_KEY].sort(),
+      [...otherAccountCacheKeys, DEVICE_PREFERENCE_KEY, SIGNED_IN_USER_ID_KEY].sort(),
     );
+    expect(await userDataDatabase.getAllKeys()).toEqual(otherAccountDocumentKeys);
   });
 
   it('clears the cached thumbnails', async () => {

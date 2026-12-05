@@ -96,6 +96,16 @@ export async function loadThroughCache<Value>({
   return freshValue;
 }
 
+/** Every key in the device storage the cache lives in, cached YouTube data or not. */
+export async function listCachedEntryKeys(): Promise<readonly string[]> {
+  return AsyncStorage.getAllKeys();
+}
+
+/** Deletes the given cache keys, as found with the key helpers in youtubeDataCacheKeys. */
+export async function deleteCachedEntries(keys: string[]): Promise<void> {
+  await AsyncStorage.multiRemove(keys);
+}
+
 /** Deletes cache entries left by older schema versions. Run once at startup. */
 export async function deleteOutdatedCacheEntries(): Promise<void> {
   try {

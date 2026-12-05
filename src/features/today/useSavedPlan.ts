@@ -1,7 +1,7 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
-import { buildUserDataKey } from '@/features/userData/userDataKeys';
+import { reportSaveFailure } from '@/features/userData/saveFailureNotice';
+import { readUserDocument, writeUserDocument } from '@/features/userData/userDataDocuments';
 
 /** A plan as stored: which videos, picked for which budget, with or without Shorts. */
 export type SavedPlan = {
@@ -18,10 +18,6 @@ type SavedPlanState = {
   savePlan: (plan: SavedPlan) => void;
 };
 
-function buildStorageKey(userId: string): string {
-  return buildUserDataKey('todayPlan', userId);
-}
-
 /** The current plan, kept on this device so it stays the same until the user asks for another. */
 export function useSavedPlan(userId: string): SavedPlanState {
   const [savedPlan, setSavedPlan] = useState<SavedPlan | null>(null);
@@ -30,7 +26,7 @@ export function useSavedPlan(userId: string): SavedPlanState {
   useEffect(() => {
     let isMounted = true;
 
-    AsyncStorage.getItem(buildStorageKey(userId))
+    readUserDocument('todayPlan', userId)
       .then((storedValue) => {
         if (isMounted && storedValue !== null) {
           setSavedPlan(parseSavedPlan(storedValue));
@@ -51,8 +47,8 @@ export function useSavedPlan(userId: string): SavedPlanState {
   const savePlan = useCallback(
     (plan: SavedPlan) => {
       setSavedPlan(plan);
-      AsyncStorage.setItem(buildStorageKey(userId), JSON.stringify(plan)).catch((error) =>
-        console.warn("Could not save today's plan on the device", error),
+      writeUserDocument('todayPlan', userId, JSON.stringify(plan)).catch((error: unknown) =>
+        reportSaveFailure("today's plan", error),
       );
     },
     [userId],

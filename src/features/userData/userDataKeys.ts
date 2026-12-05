@@ -2,8 +2,10 @@ import { findUserCacheKeys } from '@/features/youtube/youtubeDataCacheKeys';
 
 /**
  * Every store the app keeps on the device for one Google account, outside the YouTube data
- * cache. A new per-account store must be added here and build its key with
- * `buildUserDataKey`, so Disconnect and Delete my data erase it too.
+ * cache. They live in the user data database (see userDataDocuments.ts); older versions kept
+ * them in AsyncStorage under the same keys. A new per-account store must be added here and be
+ * read and written with `readUserDocument` and `writeUserDocument`, so Disconnect and Delete my
+ * data erase it too.
  */
 export const USER_DATA_STORES = {
   folderLibrary: 'folderLibrary',
@@ -31,9 +33,16 @@ export function buildUserDataKey(store: UserDataStore, userId: string): string {
   return `${USER_DATA_STORES[store]}:${userId}`;
 }
 
+/** The keys of every store of one account in the user data database. */
+export function listUserDocumentKeys(userId: string): string[] {
+  return (Object.keys(USER_DATA_STORES) as UserDataStore[]).map((store) =>
+    buildUserDataKey(store, userId),
+  );
+}
+
 /**
- * The storage keys holding data of one account: its own stores, its cached YouTube data and
- * the unkeyed leftovers of older versions.
+ * The AsyncStorage keys holding data of one account: its cached YouTube data, the unkeyed
+ * leftovers of older versions and any of its stores not yet moved to the user data database.
  */
 export function findUserDataKeys(storedKeys: readonly string[], userId: string): string[] {
   const ownStoreKeys = new Set([

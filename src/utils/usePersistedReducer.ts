@@ -1,5 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type Dispatch, type Reducer } from 'react';
 
+import { reportSaveFailure } from '@/features/userData/saveFailureNotice';
+
 type PersistedReducerOptions<State, Action> = {
   /** Identifies the stored state, e.g. the user id; a new key loads that state instead. */
   storageKey: string;
@@ -9,7 +11,7 @@ type PersistedReducerOptions<State, Action> = {
   createRestoredAction: (storedState: State) => Action;
   loadState: (storageKey: string) => Promise<State>;
   saveState: (storageKey: string, state: State) => Promise<void>;
-  /** Used in warnings, e.g. "folder library". */
+  /** What the state is to the person, used in warnings and alerts, e.g. "topics". */
   description: string;
 };
 
@@ -23,6 +25,10 @@ type PersistedReducer<State, Action> = {
  * A reducer whose state is loaded from storage on mount and saved back after every change.
  * Callers must wait for `isLoaded` before dispatching changes, otherwise the stored state
  * would overwrite them when it arrives.
+ *
+ * When the stored state can't be read, the empty state is shown but never saved, so a read
+ * that fails once doesn't let the next change overwrite the person's real data. Failed saves
+ * are reported to the person through `reportSaveFailure`.
  */
 export function usePersistedReducer<State, Action>({
   storageKey,
@@ -36,20 +42,24 @@ export function usePersistedReducer<State, Action>({
   const [state, dispatch] = useReducer(reducer, undefined, createInitialState);
   const [isLoaded, setIsLoaded] = useState(false);
   const restoredStateRef = useRef<State | null>(null);
+  const hasLoadFailedRef = useRef(false);
 
   useEffect(() => {
     let isMounted = true;
 
     async function restoreState() {
       let storedState = createInitialState();
+      let hasLoadFailed = false;
 
       try {
         storedState = await loadState(storageKey);
       } catch (error) {
+        hasLoadFailed = true;
         console.warn(`Could not read the ${description} from the device`, error);
       }
 
       if (isMounted) {
+        hasLoadFailedRef.current = hasLoadFailed;
         restoredStateRef.current = storedState;
         dispatch(createRestoredAction(storedState));
         setIsLoaded(true);
@@ -71,8 +81,13 @@ export function usePersistedReducer<State, Action>({
       return;
     }
 
+    if (hasLoadFailedRef.current) {
+      reportSaveFailure(description, new Error('The stored state could not be read.'));
+      return;
+    }
+
     saveState(storageKey, state).catch((error: unknown) => {
-      console.warn(`Could not save the ${description} to the device`, error);
+      reportSaveFailure(description, error);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, state, storageKey]);

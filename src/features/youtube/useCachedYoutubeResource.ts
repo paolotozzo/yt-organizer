@@ -24,6 +24,11 @@ type CachedResourceOptions<Value> = {
    * API is not called. Must be stable (wrapped in useCallback) and resolve false on failure.
    */
   isCachedValueStillCurrent?: (cachedValue: Value) => Promise<boolean>;
+  /**
+   * Makes a fetched value smaller before it is cached, e.g. by shortening descriptions; the
+   * screen still gets the full value. Must be stable and keep the value valid.
+   */
+  prepareForCache?: (freshValue: Value) => Value;
 };
 
 type CachedResource<Value> = {
@@ -48,6 +53,7 @@ export function useCachedYoutubeResource<Value>({
   fetchFreshValue,
   fallbackErrorMessage,
   isCachedValueStillCurrent,
+  prepareForCache = keepValueAsIs,
 }: CachedResourceOptions<Value>): CachedResource<Value> {
   const [state, setState] = useState<CachedResourceState<Value>>({ status: 'loading' });
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -56,7 +62,7 @@ export function useCachedYoutubeResource<Value>({
   const fetchAndCache = useCallback(async () => {
     try {
       const freshValue = await fetchFreshValue();
-      await writeCachedEntry(userId, entryName, freshValue);
+      await writeCachedEntry(userId, entryName, prepareForCache(freshValue));
 
       if (isMountedRef.current) {
         setState({ status: 'loaded', value: freshValue });
@@ -72,7 +78,7 @@ export function useCachedYoutubeResource<Value>({
 
       console.warn(`Could not load YouTube data "${entryName}"`, error);
     }
-  }, [entryName, fallbackErrorMessage, fetchFreshValue, userId]);
+  }, [entryName, fallbackErrorMessage, fetchFreshValue, prepareForCache, userId]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -133,6 +139,10 @@ export function useCachedYoutubeResource<Value>({
   }, []);
 
   return { state, isRefreshing, refresh, updateLoadedValue };
+}
+
+function keepValueAsIs<Value>(value: Value): Value {
+  return value;
 }
 
 function describeError(error: unknown, fallbackErrorMessage: string): string {

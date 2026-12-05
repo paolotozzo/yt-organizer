@@ -1,6 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
-import { buildUserDataKey } from '@/features/userData/userDataKeys';
+import { readUserDocument, writeUserDocument } from '@/features/userData/userDataDocuments';
 import { isChannelVideo } from '@/features/videos/channelVideo';
 
 import {
@@ -17,12 +15,8 @@ const WATCH_PROGRESS_SCHEMA_VERSION = 1;
  * One record per Google account, outside the YouTube data cache, so "Clear cached data"
  * never forgets what the user watched.
  */
-function buildStorageKey(userId: string): string {
-  return buildUserDataKey('watchProgress', userId);
-}
-
 export async function loadWatchProgressLibrary(userId: string): Promise<WatchProgressLibrary> {
-  return parseStoredWatchProgress(await AsyncStorage.getItem(buildStorageKey(userId)));
+  return parseStoredWatchProgress(await readUserDocument('watchProgress', userId));
 }
 
 export async function saveWatchProgressLibrary(
@@ -30,7 +24,7 @@ export async function saveWatchProgressLibrary(
   library: WatchProgressLibrary,
 ): Promise<void> {
   const storedValue = { schemaVersion: WATCH_PROGRESS_SCHEMA_VERSION, library };
-  await AsyncStorage.setItem(buildStorageKey(userId), JSON.stringify(storedValue));
+  await writeUserDocument('watchProgress', userId, JSON.stringify(storedValue));
 }
 
 /** Reads the stored record defensively: malformed entries are dropped instead of crashing. */

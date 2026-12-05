@@ -1,6 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
-import { buildUserDataKey } from '@/features/userData/userDataKeys';
+import { readUserDocument, writeUserDocument } from '@/features/userData/userDataDocuments';
 
 import {
   parseStoredSavedVideoLibrary,
@@ -21,15 +19,11 @@ export type SavedVideoLibraryStore = {
  * One library per Google account, outside the YouTube data cache, so "Clear cached data"
  * never deletes the user's lists.
  */
-function buildStorageKey(userId: string): string {
-  return buildUserDataKey('savedVideoLibrary', userId);
-}
-
 export const deviceSavedVideoLibraryStore: SavedVideoLibraryStore = {
   async load(userId) {
-    return parseStoredSavedVideoLibrary(await AsyncStorage.getItem(buildStorageKey(userId)));
+    return parseStoredSavedVideoLibrary(await readUserDocument('savedVideoLibrary', userId));
   },
   async save(userId, library) {
-    await AsyncStorage.setItem(buildStorageKey(userId), serializeSavedVideoLibrary(library));
+    await writeUserDocument('savedVideoLibrary', userId, serializeSavedVideoLibrary(library));
   },
 };

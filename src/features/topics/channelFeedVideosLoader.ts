@@ -1,8 +1,18 @@
+import { shortenDescriptionsForCache } from '@/features/videos/cachedVideoDescription';
 import { isChannelVideo, type ChannelVideo } from '@/features/videos/channelVideo';
 import { fetchVideosFromFeed } from '@/features/youtube/channelUploadsFeed';
 import { youtubeCacheEntryNames } from '@/features/youtube/youtubeCachePolicy';
-import { readCachedEntry, writeCachedEntry } from '@/features/youtube/youtubeDataCache';
-import { isCacheEntryFresh, type CachedEntry } from '@/features/youtube/youtubeDataCacheKeys';
+import {
+  deleteCachedEntries,
+  listCachedEntryKeys,
+  readCachedEntry,
+  writeCachedEntry,
+} from '@/features/youtube/youtubeDataCache';
+import {
+  buildCacheKey,
+  isCacheEntryFresh,
+  type CachedEntry,
+} from '@/features/youtube/youtubeDataCacheKeys';
 import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
 
 /** Parallel feed requests; the same limit the inbox uses when it checks latest uploads. */
@@ -53,7 +63,8 @@ export type ChannelFeedsFetchResult = {
 };
 
 /**
- * Reads the free uploads feed of every given channel, a few at a time, and caches each one.
+ * Reads the free uploads feed of every given channel, a few at a time, and caches each one
+ * with shortened descriptions; the returned videos keep their full descriptions.
  * A channel whose feed fails is skipped; the Data API is never asked, so this costs no quota.
  */
 export async function fetchChannelFeeds(
@@ -71,7 +82,11 @@ export async function fetchChannelFeeds(
       try {
         const videos = await fetchVideosFromFeed(channelId);
         videosByChannelId.set(channelId, videos);
-        await writeCachedEntry(userId, youtubeCacheEntryNames.channelFeedVideos(channelId), videos);
+        await writeCachedEntry(
+          userId,
+          youtubeCacheEntryNames.channelFeedVideos(channelId),
+          shortenDescriptionsForCache(videos),
+        );
       } catch (error) {
         failedChannelIds.push(channelId);
         console.warn(`Could not read the uploads feed of channel ${channelId}`, error);
@@ -81,6 +96,42 @@ export async function fetchChannelFeeds(
   );
 
   return { videosByChannelId, failedChannelIds };
+}
+
+/**
+ * Cache keys of channel feeds the topic feeds no longer read, because the channel left every
+ * topic. Keys of other users and other cached data are never included.
+ */
+export function findUnusedChannelFeedKeys(
+  storedKeys: readonly string[],
+  userId: string,
+  channelIdsInTopics: ReadonlySet<string>,
+): string[] {
+  const feedKeyPrefix = buildCacheKey(userId, youtubeCacheEntryNames.channelFeedVideos(''));
+
+  return storedKeys.filter(
+    (key) =>
+      key.startsWith(feedKeyPrefix) && !channelIdsInTopics.has(key.slice(feedKeyPrefix.length)),
+  );
+}
+
+/**
+ * Deletes the cached feeds of channels that are in no topic any more, so the cache doesn't
+ * keep growing as topics change. Reading a feed again later is free.
+ */
+export async function deleteUnusedChannelFeeds(
+  userId: string,
+  channelIdsInTopics: ReadonlySet<string>,
+): Promise<void> {
+  const unusedKeys = findUnusedChannelFeedKeys(
+    await listCachedEntryKeys(),
+    userId,
+    channelIdsInTopics,
+  );
+
+  if (unusedKeys.length > 0) {
+    await deleteCachedEntries(unusedKeys);
+  }
 }
 
 function isChannelVideoList(value: unknown): value is ChannelVideo[] {

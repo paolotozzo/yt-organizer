@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
+import { reportSaveFailure } from '@/features/userData/saveFailureNotice';
+
 type PersistedNumber = {
   value: number;
   /** False until the stored value has been read; `value` is the default until then. */
@@ -39,8 +41,8 @@ export function usePersistedNumber(storageKey: string, defaultValue: number): Pe
   const setValue = useCallback(
     (nextValue: number) => {
       setStateValue(nextValue);
-      AsyncStorage.setItem(storageKey, String(nextValue)).catch((error) =>
-        console.warn(`Could not save "${storageKey}" on the device`, error),
+      AsyncStorage.setItem(storageKey, String(nextValue)).catch((error: unknown) =>
+        reportSaveFailure('settings', error),
       );
     },
     [storageKey],

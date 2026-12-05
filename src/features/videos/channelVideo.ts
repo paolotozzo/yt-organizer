@@ -15,6 +15,11 @@ export type ChannelVideo = {
    * optional because videos cached or saved before they were added don't have them.
    */
   description?: string;
+  /**
+   * True when `description` was shortened to keep the on-device cache small; the player
+   * fetches the full text, which holds the chapters.
+   */
+  isDescriptionTruncated?: boolean;
   /** Null when the channel hides its like count. */
   likeCount?: number | null;
   /** Null when comments are turned off. */
@@ -106,6 +111,7 @@ export function isChannelVideo(value: unknown): value is ChannelVideo {
       candidate.liveStatus === 'live' ||
       candidate.liveStatus === 'upcoming') &&
     isOptional(candidate.description, isString) &&
+    isOptional(candidate.isDescriptionTruncated, isBoolean) &&
     isOptional(candidate.likeCount, isNullableNumber) &&
     isOptional(candidate.commentCount, isNullableNumber) &&
     isOptional(candidate.isEmbeddable, isBoolean) &&

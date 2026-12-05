@@ -28,7 +28,7 @@ export function usePersistedFolderLibrary(userId: string): UsePersistedFolderLib
     createRestoredAction: restoreFolderLibrary,
     loadState: loadFolderLibrary,
     saveState: saveFolderLibrary,
-    description: 'folder library',
+    description: 'topics',
   });
 
   return { library: state, isLibraryLoaded: isLoaded, dispatch };

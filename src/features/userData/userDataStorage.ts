@@ -3,7 +3,8 @@ import { Image } from 'expo-image';
 
 import { allowCacheWrites, blockCacheWrites } from '@/features/youtube/youtubeDataCache';
 
-import { findUserDataKeys, SIGNED_IN_USER_ID_KEY } from './userDataKeys';
+import { removeUserDocuments } from './userDataDocuments';
+import { findUserDataKeys, listUserDocumentKeys, SIGNED_IN_USER_ID_KEY } from './userDataKeys';
 
 /**
  * Why the data goes. `accessEnded`: the person disconnected or Google revoked access, so the
@@ -32,6 +33,7 @@ export async function deleteUserData(
   try {
     const userDataKeys = findUserDataKeys(await AsyncStorage.getAllKeys(), userId);
     await AsyncStorage.multiRemove(userDataKeys);
+    await removeUserDocuments(listUserDocumentKeys(userId));
     await clearCachedThumbnails();
 
     if (reason === 'accessEnded') {

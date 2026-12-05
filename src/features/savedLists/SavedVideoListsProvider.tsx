@@ -62,7 +62,7 @@ export function SavedVideoListsProvider({
     createRestoredAction: restoreSavedVideoLibrary,
     loadState: store.load,
     saveState: store.save,
-    description: 'saved video lists',
+    description: 'saved lists',
   });
 
   const createList = useCallback(
@@ -131,6 +131,7 @@ export function SavedVideoListsProvider({
 function withoutDescription(video: ChannelVideo): ChannelVideo {
   const listedVideo = { ...video };
   delete listedVideo.description;
+  delete listedVideo.isDescriptionTruncated;
   return listedVideo;
 }
 

@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { SaveFailureAlert } from '@/features/userData/SaveFailureAlert';
 import { colors, navigationTheme } from '@/theme/colors';
 
 export default function RootLayout() {
@@ -13,6 +14,7 @@ export default function RootLayout() {
       <ThemeProvider value={navigationTheme}>
         <AuthProvider>
           <StatusBar style="light" />
+          <SaveFailureAlert />
           <AuthenticatedNavigator />
         </AuthProvider>
       </ThemeProvider>

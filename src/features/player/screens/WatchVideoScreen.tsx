@@ -31,6 +31,7 @@ import { VideoSummary } from '@/features/player/components/VideoSummary';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { useMadeForKidsStatus } from '@/features/player/useMadeForKidsStatus';
+import { useFullVideoDescription } from '@/features/player/useFullVideoDescription';
 import { useRotationWhileFocused } from '@/features/player/useRotationWhileFocused';
 import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
 import { findCurrentChapterIndex, parseVideoChapters } from '@/features/player/videoChapters';
@@ -122,9 +123,10 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
   );
 
   const startSeconds = getResumePositionSeconds(getProgress(video.videoId));
+  const description = useFullVideoDescription(video);
   const chapters = useMemo(
-    () => parseVideoChapters(video.description ?? '', video.durationSeconds),
-    [video.description, video.durationSeconds],
+    () => parseVideoChapters(description ?? '', video.durationSeconds),
+    [description, video.durationSeconds],
   );
   // Reported every few seconds while playing and whenever playback starts or pauses, which is
   // close enough to follow chapters that last at least ten seconds.
@@ -254,9 +256,9 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
               onPress={openInYoutube}
             />
           </View>
-          {video.description ? (
+          {description ? (
             <VideoDescription
-              description={video.description}
+              description={description}
               onTimestampPress={seekTo}
             />
           ) : null}

@@ -103,6 +103,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         },
       },
     ],
+    // The YouTube cache outgrew AsyncStorage's 6 MB default on Android with hundreds of channels.
+    ['./plugins/withAsyncStorageDatabaseSize', { sizeInMegabytes: 50 }],
     // Generates the Android TV / Apple TV native projects when EXPO_TV=1, and has no effect otherwise.
     ['@react-native-tvos/config-tv', { androidTVBanner: './assets/android-tv-banner.png' }],
     [

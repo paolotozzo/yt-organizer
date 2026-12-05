@@ -11,6 +11,7 @@ import {
 import { TvPlayerControlStrip } from '@/features/player/components/tv/TvPlayerControlStrip';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { useFullVideoDescription } from '@/features/player/useFullVideoDescription';
 import { useMadeForKidsStatus } from '@/features/player/useMadeForKidsStatus';
 import { useTvPlayerControls } from '@/features/player/useTvPlayerControls';
 import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
@@ -95,9 +96,10 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
   const canPlayHere = video.isEmbeddable !== false && currentError === null;
 
   const controls = useTvPlayerControls(playerRef, video.videoId, canPlayHere && !isCountingDown);
+  const description = useFullVideoDescription(video);
   const chapters = useMemo(
-    () => parseVideoChapters(video.description ?? '', video.durationSeconds),
-    [video.description, video.durationSeconds],
+    () => parseVideoChapters(description ?? '', video.durationSeconds),
+    [description, video.durationSeconds],
   );
 
   const cyclePlaybackRate = () => {

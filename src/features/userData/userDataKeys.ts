@@ -13,6 +13,7 @@ export const USER_DATA_STORES = {
   watchProgress: 'watchProgress',
   channelSortOrder: 'channelSortOrder',
   todayPlan: 'today:plan',
+  topicChannelsCheckedAt: 'topicChannelsCheckedAt',
 } as const;
 
 export type UserDataStore = keyof typeof USER_DATA_STORES;

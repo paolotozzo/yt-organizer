@@ -7,6 +7,7 @@ import {
   type FolderMembershipChange,
   type FolderNameValidation,
 } from '@/features/folders/folderLibrary';
+import { recordTopicChannelsChecked } from '@/features/folders/topicChannelRetention';
 import { usePersistedFolderLibrary } from '@/features/folders/usePersistedFolderLibrary';
 import type { ChannelSortOrder } from '@/features/sorting/channelSorting';
 import { useChannelSorting, type SortProgress } from '@/features/sorting/useChannelSorting';
@@ -15,11 +16,9 @@ import {
   useSubscribedChannels,
   type SubscribedChannelsState,
 } from '@/features/subscriptions/useSubscribedChannels';
-import {
-  clearCachedYoutubeData,
-  deleteExpiredCacheEntries,
-  deleteOutdatedCacheEntries,
-} from '@/features/youtube/youtubeDataCache';
+import { isSubscribedChannelList } from '@/features/subscriptions/subscribedChannel';
+import { youtubeCacheEntryNames } from '@/features/youtube/youtubeCachePolicy';
+import { clearCachedYoutubeData, readCachedEntry } from '@/features/youtube/youtubeDataCache';
 import { generateLocalId } from '@/utils/generateLocalId';
 
 import { useUnusedChannelFeedCleanup } from './useUnusedChannelFeedCleanup';
@@ -93,10 +92,6 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
     await refreshChannelList();
   }, [refreshChannelList, refreshSortData, userId]);
 
-  useEffect(() => {
-    deleteOutdatedCacheEntries().then(() => deleteExpiredCacheEntries());
-  }, []);
-
   useUnusedChannelFeedCleanup(userId, library, isLibraryLoaded);
 
   useEffect(() => {
@@ -105,8 +100,9 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
         subscriptions.state.channels.map((channel) => channel.channelId),
       );
       dispatch({ type: 'subscriptionsRefreshed', subscribedChannelIds });
+      recordTopicChannelsCheckedAgainstCachedList(userId);
     }
-  }, [dispatch, isLibraryLoaded, subscriptions.state]);
+  }, [dispatch, isLibraryLoaded, subscriptions.state, userId]);
 
   const createFolder = useCallback(
     (proposedName: string): FolderNameResult => {
@@ -190,6 +186,22 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
   return (
     <ChannelInboxContext.Provider value={contextValue}>{children}</ChannelInboxContext.Provider>
   );
+}
+
+/**
+ * The loaded list was cached when it arrived from YouTube (the cache is written before the list
+ * is shown), so the cached entry's date says how recent the check of the topic channels is.
+ */
+async function recordTopicChannelsCheckedAgainstCachedList(userId: string): Promise<void> {
+  const cachedList = await readCachedEntry(
+    userId,
+    youtubeCacheEntryNames.subscriptions,
+    isSubscribedChannelList,
+  );
+
+  if (cachedList) {
+    await recordTopicChannelsChecked(userId, cachedList.storedAt);
+  }
 }
 
 export function useChannelInbox(): ChannelInboxContextValue {

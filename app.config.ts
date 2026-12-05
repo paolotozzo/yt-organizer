@@ -77,6 +77,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Keeps topics, saved lists and cached YouTube data out of Google Drive backups, so no copy
+    // outlives the 30-day limit or a Delete my data request (see vidbento.com/data-retention).
+    allowBackup: false,
   },
   web: {
     ...config.web,

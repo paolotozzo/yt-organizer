@@ -9,6 +9,7 @@ import {
   type PropsWithChildren,
 } from 'react';
 
+import { forgetUncheckedTopicChannels } from '@/features/folders/topicChannelRetention';
 import {
   deleteUserData,
   readRememberedSignedInUser,
@@ -105,6 +106,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
 
     async function applyRestoredSession(result: RestoredSessionResult) {
+      // Before any topic screen can mount, so none saves the channels back.
+      await forgetUncheckedTopicChannels({
+        signedInUserId: result.status === 'signedIn' ? result.session.user.id : null,
+      });
+
+      if (!isMounted) {
+        return;
+      }
+
       if (result.status === 'signedIn') {
         startSession(result.session);
       } else if (result.status === 'accessRevoked') {

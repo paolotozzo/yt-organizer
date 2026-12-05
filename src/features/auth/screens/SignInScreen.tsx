@@ -4,7 +4,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { YOUTUBE_SCOPES } from '@/features/auth/youtubeScopes';
+import {
+  PRIVACY_POLICY_URL,
+  TERMS_OF_USE_URL,
+  YOUTUBE_TERMS_OF_SERVICE_URL,
+} from '@/features/settings/settingsLinks';
 import { colors, spacing } from '@/theme/colors';
+import { openWebPage } from '@/utils/openWebPage';
 
 export function SignInScreen() {
   const { status, errorMessage, signIn } = useAuth();
@@ -31,8 +37,33 @@ export function SignInScreen() {
           onPress={signIn}
           isLoading={status === 'signingIn'}
         />
+
+        <LegalAgreementNote />
       </View>
     </SafeAreaView>
+  );
+}
+
+/**
+ * YouTube's API policies (III.A.1 and III.A.2) require users to agree to the privacy policy and
+ * to YouTube's Terms of Service before they use the app, so the links sit next to the button.
+ */
+function LegalAgreementNote() {
+  return (
+    <Text style={styles.legalNote}>
+      By continuing, you agree to the VidBento{' '}
+      <LegalLink label="Terms of use" url={TERMS_OF_USE_URL} /> and{' '}
+      <LegalLink label="Privacy policy" url={PRIVACY_POLICY_URL} />, and to the{' '}
+      <LegalLink label="YouTube Terms of Service" url={YOUTUBE_TERMS_OF_SERVICE_URL} />.
+    </Text>
+  );
+}
+
+function LegalLink({ label, url }: { label: string; url: string }) {
+  return (
+    <Text style={styles.legalLink} accessibilityRole="link" onPress={() => openWebPage(url)}>
+      {label}
+    </Text>
   );
 }
 
@@ -71,5 +102,15 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: 14,
     textAlign: 'center',
+  },
+  legalNote: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  legalLink: {
+    color: colors.textPrimary,
+    textDecorationLine: 'underline',
   },
 });

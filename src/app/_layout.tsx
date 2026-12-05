@@ -1,14 +1,21 @@
 import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { SaveFailureAlert } from '@/features/userData/SaveFailureAlert';
+import { runStartupCacheCleanup } from '@/features/youtube/startupCacheCleanup';
 import { colors, navigationTheme } from '@/theme/colors';
 
 export default function RootLayout() {
+  // Cached YouTube data past 30 days is deleted at every start, whether anyone is signed in.
+  useEffect(() => {
+    runStartupCacheCleanup();
+  }, []);
+
   return (
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={navigationTheme}>

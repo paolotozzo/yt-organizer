@@ -1,5 +1,13 @@
 import type { IconName } from '@/components/IconButton';
 
+export const PRIVACY_POLICY_URL = 'https://vidbento.com/privacy/';
+/** The address without its scheme, short enough to read on a TV. */
+export const PRIVACY_POLICY_DISPLAY_URL = 'vidbento.com/privacy';
+export const TERMS_OF_USE_URL = 'https://vidbento.com/terms/';
+export const TERMS_OF_USE_DISPLAY_URL = 'vidbento.com/terms';
+const DATA_RETENTION_URL = 'https://vidbento.com/data-retention/';
+const CONTACT_URL = 'https://vidbento.com/contact/';
+
 export const YOUTUBE_TERMS_OF_SERVICE_URL = 'https://www.youtube.com/t/terms';
 
 /** The YouTube terms address without its scheme, short enough to read on a TV. */
@@ -15,15 +23,36 @@ export type LegalLink = {
 
 /** The policies the app links to, in the order they are listed in Settings. */
 export const LEGAL_LINKS: readonly LegalLink[] = [
-  { label: 'Privacy policy', iconName: 'shield-account-outline', url: null, displayUrl: null },
-  { label: 'Terms of use', iconName: 'file-document-outline', url: null, displayUrl: null },
+  {
+    label: 'Privacy policy',
+    iconName: 'shield-account-outline',
+    url: PRIVACY_POLICY_URL,
+    displayUrl: PRIVACY_POLICY_DISPLAY_URL,
+  },
+  {
+    label: 'Terms of use',
+    iconName: 'file-document-outline',
+    url: TERMS_OF_USE_URL,
+    displayUrl: TERMS_OF_USE_DISPLAY_URL,
+  },
+  {
+    label: 'Data retention',
+    iconName: 'database-clock-outline',
+    url: DATA_RETENTION_URL,
+    displayUrl: 'vidbento.com/data-retention',
+  },
   {
     label: 'YouTube Terms of Service',
     iconName: 'scale-balance',
     url: YOUTUBE_TERMS_OF_SERVICE_URL,
     displayUrl: YOUTUBE_TERMS_OF_SERVICE_DISPLAY_URL,
   },
-  { label: 'Contact', iconName: 'email-outline', url: null, displayUrl: null },
+  {
+    label: 'Contact',
+    iconName: 'email-outline',
+    url: CONTACT_URL,
+    displayUrl: 'vidbento.com/contact',
+  },
 ];
 
 export const COMING_SOON_LABEL = 'Coming soon';

@@ -68,10 +68,13 @@ export function usePersistedReducer<State, Action>({
   /** Whether every action since the last save may wait for the deferred save. */
   const isNextSaveDeferrableRef = useRef(true);
   const latestStateRef = useRef(state);
-  latestStateRef.current = state;
   const pendingSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isDeferrableRef = useRef(deferredSave?.isDeferrable);
-  isDeferrableRef.current = deferredSave?.isDeferrable;
+
+  useEffect(() => {
+    latestStateRef.current = state;
+    isDeferrableRef.current = deferredSave?.isDeferrable;
+  });
 
   const dispatch = useCallback<Dispatch<Action>>((action) => {
     if (!isDeferrableRef.current?.(action)) {

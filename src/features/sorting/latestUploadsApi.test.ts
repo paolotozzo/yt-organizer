@@ -1,17 +1,17 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
-// The API client counts quota units in the device's user data store, which these tests never reach.
-jest.mock('@/features/youtube/quotaBudgetTracker', () => ({
-  trySpendQuotaUnits: () => true,
-  quotaUnitsUsedToday: () => null,
-}));
-
 import {
   checkLatestUploads,
   FeedFallbackBreaker,
   UploadFeedsUnavailableError,
   type LatestUploadSources,
 } from './latestUploadsApi';
+
+// The API client counts quota units in the device's user data store, which these tests never reach.
+jest.mock('@/features/youtube/quotaBudgetTracker', () => ({
+  trySpendQuotaUnits: () => true,
+  quotaUnitsUsedToday: () => null,
+}));
 
 const PUBLISHED_AT = Date.parse('2026-12-01T10:00:00Z');
 

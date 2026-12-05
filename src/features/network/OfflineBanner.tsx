@@ -17,7 +17,7 @@ export function OfflineBanner() {
   return (
     <View pointerEvents="none" style={[styles.container, { top: top + spacing.small }]}>
       <Text accessibilityRole="alert" style={styles.label}>
-        You're offline. Showing saved data.
+        {"You're offline. Showing saved data."}
       </Text>
     </View>
   );

@@ -13,7 +13,10 @@ export function useIsOffline(): boolean {
 /** Calls `onReconnect` each time the device goes from offline back to online. */
 export function useOnNetworkReconnect(onReconnect: () => void, isEnabled = true): void {
   const onReconnectRef = useRef(onReconnect);
-  onReconnectRef.current = onReconnect;
+
+  useEffect(() => {
+    onReconnectRef.current = onReconnect;
+  });
 
   useEffect(() => {
     if (!isEnabled) {

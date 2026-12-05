@@ -27,12 +27,7 @@ export class GoogleAuthError extends Error {
 
 let isGoogleSignInConfigured = false;
 
-/**
- * Must run before any other Google Sign-In call. Safe to call more than once.
- *
- * `offlineAccess` makes Google also return a server auth code, which a future backend can
- * exchange for a refresh token to work with the channel while the app is closed.
- */
+/** Must run before any other Google Sign-In call. Safe to call more than once. */
 export function configureGoogleSignIn(): void {
   if (isGoogleSignInConfigured) {
     return;
@@ -42,7 +37,6 @@ export function configureGoogleSignIn(): void {
     webClientId: googleOAuthConfig.webClientId,
     iosClientId: googleOAuthConfig.iosClientId,
     scopes: [...YOUTUBE_SCOPE_URLS],
-    offlineAccess: true,
   });
   isGoogleSignInConfigured = true;
 }

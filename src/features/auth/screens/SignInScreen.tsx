@@ -21,7 +21,7 @@ export function SignInScreen() {
       <View style={styles.footer}>
         <Text style={styles.permissionsNote}>
           You will be asked to grant {YOUTUBE_SCOPES.length} YouTube permissions so the app can
-          read, organize and analyze your channel.
+          show your subscriptions and save videos to your playlists.
         </Text>
 
         {errorMessage ? <Text style={styles.errorMessage}>{errorMessage}</Text> : null}

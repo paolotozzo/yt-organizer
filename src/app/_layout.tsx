@@ -6,9 +6,15 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { reportUncaughtErrors } from '@/features/diagnostics/errorReporting';
 import { SaveFailureAlert } from '@/features/userData/SaveFailureAlert';
 import { runStartupCacheCleanup } from '@/features/youtube/startupCacheCleanup';
 import { colors, navigationTheme } from '@/theme/colors';
+
+reportUncaughtErrors();
+
+/** Expo Router shows this in place of the app when a screen throws while rendering. */
+export { AppErrorScreen as ErrorBoundary } from '@/features/diagnostics/AppErrorScreen';
 
 export default function RootLayout() {
   // Cached YouTube data past 30 days is deleted at every start, whether anyone is signed in.

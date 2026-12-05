@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -11,7 +12,8 @@ import { colors, spacing } from '@/theme/colors';
 const AVATAR_SIZE = 36;
 
 /**
- * App title and the account avatar, whose menu offers clearing cached data and signing out.
+ * App title and the account avatar, whose menu opens Settings and offers clearing cached data and
+ * signing out.
  * Saved lists live in the Your list tab.
  */
 type InboxHeaderProps = {
@@ -29,6 +31,11 @@ export function InboxHeader({ summary }: InboxHeaderProps) {
   }
 
   const { user } = session;
+
+  function openSettingsAndCloseMenu() {
+    setIsAccountMenuVisible(false);
+    router.push('/settings');
+  }
 
   function clearCacheAndCloseMenu() {
     setIsAccountMenuVisible(false);
@@ -65,6 +72,11 @@ export function InboxHeader({ summary }: InboxHeaderProps) {
       >
         <Text style={styles.email}>{user.email}</Text>
         <View style={styles.menuOptions}>
+          <SheetOption
+            iconName="cog-outline"
+            label="Settings and about"
+            onPress={openSettingsAndCloseMenu}
+          />
           <SheetOption
             iconName="cached"
             label="Clear cached data"

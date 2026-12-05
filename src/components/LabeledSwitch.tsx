@@ -1,5 +1,6 @@
-import { Platform, Pressable, StyleSheet, Switch, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { AccentSwitch } from '@/components/AccentSwitch';
 import { colors, spacing } from '@/theme/colors';
 
 type LabeledSwitchProps = {
@@ -30,33 +31,10 @@ export function LabeledSwitch({
       style={styles.row}
     >
       <Text style={[styles.label, isOn && styles.activeLabel]}>{label}</Text>
-      <Switch
-        value={isOn}
-        onValueChange={onToggle}
-        trackColor={{ false: colors.surfaceBorder, true: TRACK_ON_COLOR }}
-        thumbColor={ANDROID_THUMB_COLORS?.[isOn ? 'on' : 'off']}
-        ios_backgroundColor={colors.surfaceBorder}
-        // The row is the accessible control, so the switch isn't announced twice.
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={styles.switch}
-      />
+      <AccentSwitch isOn={isOn} onToggle={onToggle} />
     </Pressable>
   );
 }
-
-/**
- * On Android, Material switches show the thumb in the accent over a lighter track; the iOS
- * switch fills its whole track with the color, so it gets the full accent there.
- */
-const TRACK_ON_COLOR = Platform.OS === 'android' ? colors.selectionBackground : colors.accent;
-
-/** Android's thumb takes the accent when on; iOS keeps its own white thumb. */
-const ANDROID_THUMB_COLORS =
-  Platform.OS === 'android' ? { on: colors.accent, off: colors.textSecondary } : null;
-
-/** The iOS switch is larger than Android's; scaled down it fits a toolbar row. */
-const IOS_SWITCH_SCALE = 0.8;
 
 const styles = StyleSheet.create({
   row: {
@@ -72,8 +50,4 @@ const styles = StyleSheet.create({
   activeLabel: {
     color: colors.textPrimary,
   },
-  switch: Platform.select({
-    ios: { transform: [{ scale: IOS_SWITCH_SCALE }] },
-    default: {},
-  }),
 });

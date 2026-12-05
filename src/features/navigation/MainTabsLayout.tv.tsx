@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Tabs, useIsFocused } from 'expo-router';
+import { router, Tabs, useIsFocused } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useRef, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, TVFocusGuideView, View } from 'react-native';
@@ -28,7 +28,7 @@ const MENU_FOCUS_MOVE_MILLISECONDS = 150;
 /**
  * The Google TV layout: the phone's four tabs as a menu down the left side, which the remote
  * reaches by pressing left from the content. Moving the focus up and down the menu opens each
- * section, as on Google TV.
+ * section, as on Google TV. Settings sits at the bottom of the menu and opens when pressed.
  */
 export function MainTabsLayout() {
   return (
@@ -143,7 +143,37 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
           </Pressable>
         );
       })}
+      <TvSettingsMenuItem onBlur={markFocusLeftMenuItem} />
     </TVFocusGuideView>
+  );
+}
+
+/**
+ * Opens Settings over the sections, like a channel, so Back returns to the open section. Unlike
+ * the sections it only opens when pressed: settings are visited, not browsed past. Leaving it
+ * counts as a move within the menu, so going up from it opens the section above, as between
+ * sections.
+ */
+function TvSettingsMenuItem({ onBlur }: { onBlur: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Settings"
+      onBlur={onBlur}
+      onPress={() => router.push('/settings')}
+      style={({ focused }) => [styles.item, styles.settingsItem, focused && styles.focusedItem]}
+    >
+      {({ focused }) => {
+        const contentColor = focused ? colors.onAccent : colors.textSecondary;
+
+        return (
+          <>
+            <MaterialCommunityIcons name="cog-outline" size={22} color={contentColor} />
+            <Text style={[styles.itemLabel, { color: contentColor }]}>Settings</Text>
+          </>
+        );
+      }}
+    </Pressable>
   );
 }
 
@@ -177,6 +207,11 @@ const styles = StyleSheet.create({
   },
   openItem: {
     backgroundColor: colors.selectionBackground,
+  },
+  /** Kept apart from the sections, at the bottom of the menu. */
+  settingsItem: {
+    marginTop: 'auto',
+    marginBottom: tvSpacing.screenVertical,
   },
   focusedItem: {
     backgroundColor: colors.accent,

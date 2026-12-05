@@ -10,7 +10,14 @@
  */
 export type EmbedPageMessage =
   | { type: 'ready' }
-  | { type: 'progress'; videoId: string; positionSeconds: number; durationSeconds: number }
+  | {
+      type: 'progress';
+      videoId: string;
+      positionSeconds: number;
+      durationSeconds: number;
+      /** False for the report sent when playback pauses or switches video. */
+      isPlaying: boolean;
+    }
   | { type: 'ended'; videoId: string }
   /** Sent on request and whenever playback starts, pauses or buffers; drives the TV controls. */
   | {
@@ -108,6 +115,7 @@ export function buildEmbedPageHtml({
       videoId: videoId,
       positionSeconds: player.getCurrentTime(),
       durationSeconds: player.getDuration(),
+      isPlaying: player.getPlayerState() === YT.PlayerState.PLAYING,
     });
   }
 

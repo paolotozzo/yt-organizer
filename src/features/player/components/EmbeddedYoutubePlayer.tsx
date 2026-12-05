@@ -43,7 +43,12 @@ type EmbeddedYoutubePlayerProps = {
   videoId: string;
   /** Where playback starts, for the first video and for each video switched to. */
   startSeconds: number;
-  onProgress: (videoId: string, positionSeconds: number, durationSeconds: number) => void;
+  onProgress: (
+    videoId: string,
+    positionSeconds: number,
+    durationSeconds: number,
+    isPlaying: boolean,
+  ) => void;
   onEnded: (videoId: string) => void;
   onError: (errorCode: number) => void;
   /** Called with the playback status when asked for and whenever playback starts or pauses. */
@@ -191,7 +196,12 @@ function dispatchPageMessage(
 ) {
   switch (message.type) {
     case 'progress':
-      handlers.onProgress(message.videoId, message.positionSeconds, message.durationSeconds);
+      handlers.onProgress(
+        message.videoId,
+        message.positionSeconds,
+        message.durationSeconds,
+        message.isPlaying,
+      );
       break;
     case 'ended':
       if (message.videoId) {

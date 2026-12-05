@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import { createContext, useCallback, useContext, useMemo, type PropsWithChildren } from 'react';
 
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -33,6 +34,7 @@ type WatchProgressAction =
       videoId: string;
       positionSeconds: number;
       durationSeconds: number;
+      isPlaying: boolean;
       now: number;
     }
   | { type: 'videoEnded'; videoId: string; now: number }
@@ -49,7 +51,18 @@ type WatchProgressAction =
 type WatchProgressContextValue = {
   isLoaded: boolean;
   getProgress: (videoId: string) => WatchProgress | undefined;
-  recordPosition: (videoId: string, positionSeconds: number, durationSeconds: number) => void;
+  /**
+   * Positions reported while playing are saved at most every 30 seconds; a position reported
+   * as playback pauses is saved at once.
+   */
+  recordPosition: (
+    videoId: string,
+    positionSeconds: number,
+    durationSeconds: number,
+    isPlaying?: boolean,
+  ) => void;
+  /** Saves positions held back during playback, e.g. when the player closes. Stable. */
+  saveProgressNow: () => void;
   markWatched: (videoId: string) => void;
   /** Keeps what the player shows about a video, for "Continue watching". Stable. */
   rememberVideo: (video: QueuedVideo) => void;
@@ -59,6 +72,16 @@ type WatchProgressContextValue = {
 };
 
 const WatchProgressContext = createContext<WatchProgressContextValue | null>(null);
+
+/**
+ * Progress arrives every 5 seconds during playback, and each save writes the whole library (up
+ * to 1,000 videos), which is slow on a low-memory TV. Positions while playing are saved this often.
+ */
+const PLAYING_POSITION_SAVE_INTERVAL_MS = 30_000;
+
+function isPositionWhilePlaying(action: WatchProgressAction): boolean {
+  return action.type === 'positionRecorded' && action.isPlaying;
+}
 
 function watchProgressReducer(
   library: WatchProgressLibrary,
@@ -103,6 +126,7 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
     state: library,
     isLoaded,
     dispatch,
+    flushPendingSave,
   } = usePersistedReducer({
     storageKey: userId,
     reducer: watchProgressReducer,
@@ -111,6 +135,10 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
     loadState: loadWatchProgressLibrary,
     saveState: saveWatchProgressLibrary,
     description: 'watch progress',
+    deferredSave: {
+      delayMs: PLAYING_POSITION_SAVE_INTERVAL_MS,
+      isDeferrable: isPositionWhilePlaying,
+    },
   });
   const { getAccessToken } = useAuth();
 
@@ -148,17 +176,19 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
       isLoaded,
       getProgress: (videoId) => library.progressByVideoId[videoId],
       // Changes made before the stored record arrives would be overwritten by it, so wait.
-      recordPosition: (videoId, positionSeconds, durationSeconds) => {
+      recordPosition: (videoId, positionSeconds, durationSeconds, isPlaying = false) => {
         if (isLoaded) {
           dispatch({
             type: 'positionRecorded',
             videoId,
             positionSeconds,
             durationSeconds,
+            isPlaying,
             now: Date.now(),
           });
         }
       },
+      saveProgressNow: flushPendingSave,
       markWatched: (videoId) => {
         if (isLoaded) {
           dispatch({ type: 'videoEnded', videoId, now: Date.now() });
@@ -172,7 +202,7 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
         }
       },
     }),
-    [dispatch, isLoaded, library, rememberVideo],
+    [dispatch, flushPendingSave, isLoaded, library, rememberVideo],
   );
 
   return (
@@ -188,6 +218,13 @@ export function useWatchProgress(): WatchProgressContextValue {
   }
 
   return contextValue;
+}
+
+/** Saves the positions held back during playback when the player screen loses focus or closes. */
+export function useSaveWatchProgressOnBlur(): void {
+  const { saveProgressNow } = useWatchProgress();
+
+  useFocusEffect(useCallback(() => saveProgressNow, [saveProgressNow]));
 }
 
 /** Started, unfinished videos played in the last 30 days, most recently played first. */

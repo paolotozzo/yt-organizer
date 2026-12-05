@@ -28,7 +28,10 @@ import { UpNextList } from '@/features/player/components/UpNextList';
 import { VideoChapterList } from '@/features/player/components/VideoChapterList';
 import { VideoDescription } from '@/features/player/components/VideoDescription';
 import { VideoSummary } from '@/features/player/components/VideoSummary';
-import { useWatchProgress } from '@/features/player/WatchProgressProvider';
+import {
+  useSaveWatchProgressOnBlur,
+  useWatchProgress,
+} from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { useMadeForKidsStatus } from '@/features/player/useMadeForKidsStatus';
 import { useFullVideoDescription } from '@/features/player/useFullVideoDescription';
@@ -79,6 +82,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
   const now = useCurrentTime();
   const playerRef = useRef<EmbeddedYoutubePlayerHandle>(null);
   const { getProgress, recordPosition, markWatched, rememberVideo } = useWatchProgress();
+  useSaveWatchProgressOnBlur();
   const [playbackError, setPlaybackError] = useState<PlaybackError | null>(null);
   const [isSaveSheetVisible, setIsSaveSheetVisible] = useState(false);
   const [playbackPosition, setPlaybackPosition] = useState<PlaybackPosition | null>(null);
@@ -135,8 +139,13 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
   const currentChapterIndex = findCurrentChapterIndex(chapters, positionSeconds);
 
   const handleProgress = useCallback(
-    (progressVideoId: string, progressSeconds: number, durationSeconds: number) => {
-      recordPosition(progressVideoId, progressSeconds, durationSeconds);
+    (
+      progressVideoId: string,
+      progressSeconds: number,
+      durationSeconds: number,
+      isPlaying: boolean,
+    ) => {
+      recordPosition(progressVideoId, progressSeconds, durationSeconds, isPlaying);
       setPlaybackPosition({ videoId: progressVideoId, seconds: progressSeconds });
     },
     [recordPosition],

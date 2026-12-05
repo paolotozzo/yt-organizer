@@ -9,7 +9,10 @@ import {
   type EmbeddedYoutubePlayerHandle,
 } from '@/features/player/components/EmbeddedYoutubePlayer';
 import { TvPlayerControlStrip } from '@/features/player/components/tv/TvPlayerControlStrip';
-import { useWatchProgress } from '@/features/player/WatchProgressProvider';
+import {
+  useSaveWatchProgressOnBlur,
+  useWatchProgress,
+} from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { useFullVideoDescription } from '@/features/player/useFullVideoDescription';
 import { useMadeForKidsStatus } from '@/features/player/useMadeForKidsStatus';
@@ -62,6 +65,7 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
   const now = useCurrentTime();
   const playerRef = useRef<EmbeddedYoutubePlayerHandle>(null);
   const { getProgress, recordPosition, markWatched, rememberVideo } = useWatchProgress();
+  useSaveWatchProgressOnBlur();
   const [playbackError, setPlaybackError] = useState<PlaybackError | null>(null);
 
   useEffect(() => {

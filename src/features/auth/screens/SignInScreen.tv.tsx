@@ -3,6 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { TvButton } from '@/components/tv/TvButton';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { DeviceCodePrompt } from '@/features/auth/authSession';
+import {
+  PRIVACY_POLICY_DISPLAY_URL,
+  TERMS_OF_USE_DISPLAY_URL,
+  YOUTUBE_TERMS_OF_SERVICE_DISPLAY_URL,
+} from '@/features/settings/settingsLinks';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 import { useCurrentTime } from '@/utils/useCurrentTime';
@@ -19,6 +24,7 @@ export function SignInScreen() {
       <View style={styles.intro}>
         <Text style={styles.title}>VidBento</Text>
         <Text style={styles.subtitle}>Your YouTube subscriptions, organized into topics.</Text>
+        <TvLegalAgreementNote />
       </View>
 
       <View style={styles.panel}>
@@ -40,6 +46,21 @@ export function SignInScreen() {
         )}
       </View>
     </View>
+  );
+}
+
+/**
+ * YouTube's API policies (III.A.1 and III.A.2) require users to agree to the privacy policy and
+ * to YouTube's Terms of Service before signing in. A TV has no browser to open them in, so the
+ * addresses are shown to read on another device.
+ */
+function TvLegalAgreementNote() {
+  return (
+    <Text style={styles.legalNote}>
+      {`By signing in, you agree to the VidBento Terms of use (${TERMS_OF_USE_DISPLAY_URL}) and ` +
+        `Privacy policy (${PRIVACY_POLICY_DISPLAY_URL}), and to the YouTube Terms of Service ` +
+        `(${YOUTUBE_TERMS_OF_SERVICE_DISPLAY_URL}).`}
+    </Text>
   );
 }
 
@@ -128,5 +149,11 @@ const styles = StyleSheet.create({
   errorMessage: {
     color: colors.danger,
     fontSize: tvFontSizes.body,
+  },
+  legalNote: {
+    marginTop: tvSpacing.medium,
+    color: colors.textSecondary,
+    fontSize: tvFontSizes.body,
+    lineHeight: 24,
   },
 });

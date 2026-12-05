@@ -21,6 +21,7 @@ describe('buildUserDataKey', () => {
       `watchProgress:${USER_ID}`,
       `channelSortOrder:${USER_ID}`,
       `today:plan:${USER_ID}`,
+      `topicChannelsCheckedAt:${USER_ID}`,
     ]);
   });
 });

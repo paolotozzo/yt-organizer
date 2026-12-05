@@ -60,6 +60,18 @@ export async function writeUserDocument(
   await stores.currentStore.setItem(buildUserDataKey(store, userId), serializedDocument);
 }
 
+/**
+ * Every key of the user data database plus the AsyncStorage keys, where older versions kept the
+ * same documents, e.g. to find which accounts have stored data.
+ */
+export async function listStoredDocumentKeys(): Promise<string[]> {
+  const [databaseKeys, legacyKeys] = await Promise.all([
+    getUserDataDatabase().getAllKeys(),
+    AsyncStorage.getAllKeys(),
+  ]);
+  return [...new Set([...databaseKeys, ...legacyKeys])];
+}
+
 /** Erases the given keys from the user data database. */
 export async function removeUserDocuments(
   keys: string[],

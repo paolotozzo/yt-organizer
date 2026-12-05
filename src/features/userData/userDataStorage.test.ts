@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { createEmptyFolderLibrary } from '@/features/folders/folderLibrary';
 import { saveFolderLibrary } from '@/features/folders/folderLibraryStorage';
+import { recordTopicChannelsChecked } from '@/features/folders/topicChannelRetention';
 import { createEmptyWatchProgressLibrary } from '@/features/player/watchProgress';
 import { saveWatchProgressLibrary } from '@/features/player/watchProgressStorage';
 import { deviceSavedVideoLibraryStore } from '@/features/savedLists/savedVideoLibraryStore';
@@ -54,6 +55,7 @@ async function fillEveryStore(userId: string): Promise<void> {
   await saveSortOrder(userId, 'relevance');
   // Today's plan is saved by a hook, so it is written the way the hook writes it.
   await writeUserDocument('todayPlan', userId, '{"videoIds":[]}');
+  await recordTopicChannelsChecked(userId, Date.now());
   await writeCachedEntry(userId, 'subscriptions', []);
 }
 
@@ -84,7 +86,7 @@ describe('deleteUserData', () => {
       key.includes(OTHER_USER_ID),
     );
     expect(otherAccountCacheKeys).toHaveLength(2);
-    expect(otherAccountDocumentKeys).toHaveLength(5);
+    expect(otherAccountDocumentKeys).toHaveLength(6);
 
     await deleteUserData(USER_ID, 'requestedByUser');
 

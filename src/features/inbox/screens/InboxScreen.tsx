@@ -21,6 +21,7 @@ import {
 } from '@/features/inbox/channelFilter';
 import { filterChannelsByName } from '@/features/inbox/channelNameSearch';
 import { ChannelRow } from '@/features/inbox/components/ChannelRow';
+import { FirstTopicGuide } from '@/features/inbox/components/FirstTopicGuide';
 import { FolderActionsSheet } from '@/features/inbox/components/FolderActionsSheet';
 import { InboxHeader } from '@/features/inbox/components/InboxHeader';
 import { SelectionActionBar } from '@/features/inbox/components/SelectionActionBar';
@@ -229,12 +230,19 @@ function OrganizedInbox() {
           />
         }
         ListHeaderComponent={
-          <View style={styles.listToolbar}>
-            <SortPicker />
-            <Text style={styles.channelCount}>
-              {describeChannelCount(channelListItems.length, channelSelectionHint.isVisible)}
-            </Text>
-          </View>
+          <>
+            {library.folders.length === 0 && subscribedChannels.length > 0 ? (
+              <View style={styles.firstTopicGuide}>
+                <FirstTopicGuide />
+              </View>
+            ) : null}
+            <View style={styles.listToolbar}>
+              <SortPicker />
+              <Text style={styles.channelCount}>
+                {describeChannelCount(channelListItems.length, channelSelectionHint.isVisible)}
+              </Text>
+            </View>
+          </>
         }
         ListEmptyComponent={
           <Text style={styles.emptyHint}>
@@ -369,6 +377,10 @@ const styles = StyleSheet.create({
   listContent: {
     // With the rows' own small padding, avatars line up with the header and the pills.
     paddingHorizontal: spacing.small,
+  },
+  firstTopicGuide: {
+    paddingHorizontal: spacing.small,
+    paddingBottom: spacing.medium,
   },
   listToolbar: {
     flexDirection: 'row',

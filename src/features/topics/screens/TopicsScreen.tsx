@@ -12,6 +12,7 @@ import { findFolder, type TopicFolder } from '@/features/folders/folderLibrary';
 import { countChannelsPerFolder } from '@/features/folders/folderViews';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { FolderActionsSheet } from '@/features/inbox/components/FolderActionsSheet';
+import { NewTopicSheet } from '@/features/inbox/components/NewTopicSheet';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { isVideoWatched } from '@/features/player/watchProgress';
 import { TopicRow } from '@/features/topics/components/TopicRow';
@@ -54,6 +55,7 @@ function TopicList() {
   const { library, subscribedChannels } = useChannelInbox();
   const { getProgress } = useWatchProgress();
   const [folderIdForActions, setFolderIdForActions] = useState<string | null>(null);
+  const [isNewTopicSheetVisible, setIsNewTopicSheetVisible] = useState(false);
   const now = useCurrentTime();
 
   const channelIdsInTopics = useMemo(
@@ -115,7 +117,8 @@ function TopicList() {
         ListEmptyComponent={
           <ListStatus
             status="empty"
-            message="No topics yet. On Home, tap + to create a topic, then long press channels to file them into it."
+            message="Topics group your channels, like Cooking or Tech, and show their newest videos together."
+            action={{ label: 'Create a topic', onPress: () => setIsNewTopicSheetVisible(true) }}
           />
         }
       />
@@ -124,6 +127,10 @@ function TopicList() {
         folder={folderIdForActions ? (findFolder(library, folderIdForActions) ?? null) : null}
         onClose={() => setFolderIdForActions(null)}
         onDeleted={() => setFolderIdForActions(null)}
+      />
+      <NewTopicSheet
+        isVisible={isNewTopicSheetVisible}
+        onClose={() => setIsNewTopicSheetVisible(false)}
       />
     </SafeAreaView>
   );

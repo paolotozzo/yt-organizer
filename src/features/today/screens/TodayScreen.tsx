@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,6 +9,7 @@ import { PillButton } from '@/components/PillButton';
 import { StatusView } from '@/components/StatusView';
 import { getFolderNamesOfChannel } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
+import { NewTopicSheet } from '@/features/inbox/components/NewTopicSheet';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
 import { SHORTS_CHECK_MESSAGE } from '@/features/shorts/useShortsFilter';
@@ -31,9 +32,11 @@ import { useCurrentTime } from '@/utils/useCurrentTime';
 /** Newest videos shown under each topic; "See all" opens the rest. */
 const LATEST_VIDEOS_PER_TOPIC = 3;
 
+const NO_TOPICS_MESSAGE =
+  'Today plans what to watch from the channels in your topics. Create a topic to get started.';
 const NO_TOPIC_CHANNELS_MESSAGE =
-  'Your plan is built from the channels in your topics. On Home, file some channels into ' +
-  'topics to get started.';
+  'Today plans what to watch from the channels in your topics. On Home, long press channels ' +
+  'to file them into a topic.';
 const EMPTY_PLAN_MESSAGE =
   'No unplayed videos from this week fit your time. Pick a longer time, or pull down to ' +
   'check for new uploads.';
@@ -95,10 +98,7 @@ function TodayBriefingView() {
         </View>
 
         {briefing.channelCount === 0 ? (
-          <ListStatus
-            status="empty"
-            message={NO_TOPIC_CHANNELS_MESSAGE}
-          />
+          <NoTopicChannelsStatus hasTopics={library.folders.length > 0} />
         ) : !feeds.hasReadCache ? (
           <ListStatus status="loading" />
         ) : (
@@ -146,6 +146,35 @@ function TodayBriefingView() {
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Today's one action when no topic has channels: create the first topic, or fill one on Home. */
+function NoTopicChannelsStatus({ hasTopics }: { hasTopics: boolean }) {
+  const [isNewTopicSheetVisible, setIsNewTopicSheetVisible] = useState(false);
+
+  if (hasTopics) {
+    return (
+      <ListStatus
+        status="empty"
+        message={NO_TOPIC_CHANNELS_MESSAGE}
+        action={{ label: 'Go to Home', onPress: () => router.navigate('/') }}
+      />
+    );
+  }
+
+  return (
+    <>
+      <ListStatus
+        status="empty"
+        message={NO_TOPICS_MESSAGE}
+        action={{ label: 'Create a topic', onPress: () => setIsNewTopicSheetVisible(true) }}
+      />
+      <NewTopicSheet
+        isVisible={isNewTopicSheetVisible}
+        onClose={() => setIsNewTopicSheetVisible(false)}
+      />
+    </>
   );
 }
 

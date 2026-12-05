@@ -6,7 +6,12 @@ import { colors, spacing } from '@/theme/colors';
 type ListStatusProps =
   | { status: 'loading' }
   | { status: 'failed'; errorMessage: string; onRetry: () => void }
-  | { status: 'empty'; message: string };
+  | {
+      status: 'empty';
+      message: string;
+      /** The one thing to do next, e.g. "Create a topic". */
+      action?: { label: string; onPress: () => void };
+    };
 
 /** Loading, error or empty state shown inside a list, under its header. */
 export function ListStatus(props: ListStatusProps) {
@@ -25,7 +30,14 @@ export function ListStatus(props: ListStatusProps) {
         </View>
       );
     case 'empty':
-      return <Text style={styles.hint}>{props.message}</Text>;
+      return props.action ? (
+        <View style={styles.container}>
+          <Text style={styles.emptyMessage}>{props.message}</Text>
+          <PrimaryButton label={props.action.label} onPress={props.action.onPress} />
+        </View>
+      ) : (
+        <Text style={styles.hint}>{props.message}</Text>
+      );
   }
 }
 
@@ -55,6 +67,11 @@ const styles = StyleSheet.create({
   },
   errorMessage: {
     color: colors.danger,
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  emptyMessage: {
+    color: colors.textSecondary,
     fontSize: 15,
     textAlign: 'center',
   },

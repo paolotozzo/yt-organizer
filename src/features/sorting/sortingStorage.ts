@@ -1,11 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { buildUserDataKey } from '@/features/userData/userDataKeys';
+
 import type { ChannelSortOrder } from './channelSorting';
 import { CHANNEL_SORT_ORDERS } from './channelSorting';
 
 /** Stored per Google account, like the folder library. */
 function buildSortOrderKey(userId: string): string {
-  return `channelSortOrder:${userId}`;
+  return buildUserDataKey('channelSortOrder', userId);
 }
 
 export async function loadSortOrder(userId: string): Promise<ChannelSortOrder | null> {

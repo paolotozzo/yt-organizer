@@ -9,9 +9,23 @@ import {
   type PropsWithChildren,
 } from 'react';
 
-import type { AuthSession, DeviceCodePrompt } from './authSession';
+import {
+  deleteUserData,
+  readRememberedSignedInUser,
+  rememberSignedInUser,
+} from '@/features/userData/userDataStorage';
+import { setUnauthorizedResponseListener } from '@/features/youtube/youtubeApiClient';
+
+import {
+  GoogleAccessRevokedError,
+  type AuthSession,
+  type DeviceCodePrompt,
+  type RestoredSessionResult,
+} from './authSession';
 import {
   configureGoogleSignIn,
+  confirmGoogleAccessRevoked,
+  disconnectGoogleAccount,
   getGoogleAccessToken,
   GoogleAuthError,
   restorePreviousGoogleSession,
@@ -19,7 +33,8 @@ import {
   signOutOfGoogle,
 } from './googleAuthClient';
 
-type AuthStatus = 'restoring' | 'signedOut' | 'signingIn' | 'signedIn';
+/** `erasingData`: access ended, and the account's data is being deleted from the device. */
+type AuthStatus = 'restoring' | 'signedOut' | 'signingIn' | 'signedIn' | 'erasingData';
 
 type AuthContextValue = {
   status: AuthStatus;
@@ -29,9 +44,20 @@ type AuthContextValue = {
   deviceCodePrompt: DeviceCodePrompt | null;
   signIn: () => Promise<void>;
   cancelSignIn: () => void;
+  /** Signs out and keeps the account's data on the device for its next sign-in. */
   signOut: () => Promise<void>;
+  /**
+   * Revokes the app's access to the Google account, signs out and deletes the account's data
+   * from the device. Throws a GoogleAuthError, keeping the person signed in, when Google
+   * can't be reached.
+   */
+  disconnect: () => Promise<void>;
   getAccessToken: () => Promise<string>;
 };
+
+const ACCESS_REVOKED_MESSAGE =
+  'Channel Desk no longer has access to your Google account, so its data was deleted from this device. Sign in to start again.';
+
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -40,18 +66,53 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [deviceCodePrompt, setDeviceCodePrompt] = useState<DeviceCodePrompt | null>(null);
+  /** The account whose data is deleted while the status is `erasingData`. */
+  const [userIdToErase, setUserIdToErase] = useState<string | null>(null);
   const signInAbortControllerRef = useRef<AbortController | null>(null);
+
+  const startSession = useCallback((newSession: AuthSession) => {
+    rememberSignedInUser(newSession.user.id);
+    setSession(newSession);
+    setStatus('signedIn');
+  }, []);
+
+  /** Ends the session; the data is deleted once the account's screens have unmounted. */
+  const endSessionAndEraseData = useCallback((userId: string | null) => {
+    setSession(null);
+    setUserIdToErase(userId);
+    setStatus(userId ? 'erasingData' : 'signedOut');
+  }, []);
+
+  const signedInUserId = session?.user.id ?? null;
+
+  const handleAccessRevoked = useCallback(() => {
+    if (signedInUserId) {
+      setErrorMessage(ACCESS_REVOKED_MESSAGE);
+      endSessionAndEraseData(signedInUserId);
+    }
+  }, [endSessionAndEraseData, signedInUserId]);
 
   useEffect(() => {
     let isMounted = true;
 
     async function restoreSession() {
       configureGoogleSignIn();
-      const restoredSession = await restorePreviousGoogleSession();
+      const result = await restorePreviousGoogleSession();
 
       if (isMounted) {
-        setSession(restoredSession);
-        setStatus(restoredSession ? 'signedIn' : 'signedOut');
+        await applyRestoredSession(result);
+      }
+    }
+
+    async function applyRestoredSession(result: RestoredSessionResult) {
+      if (result.status === 'signedIn') {
+        startSession(result.session);
+      } else if (result.status === 'accessRevoked') {
+        const revokedUserId = await readRememberedSignedInUser();
+        setErrorMessage(ACCESS_REVOKED_MESSAGE);
+        endSessionAndEraseData(revokedUserId);
+      } else {
+        setStatus('signedOut');
       }
     }
 
@@ -60,7 +121,51 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [endSessionAndEraseData, startSession]);
+
+  // Runs after the `erasingData` status has unmounted every screen showing the account's data.
+  useEffect(() => {
+    if (status !== 'erasingData' || !userIdToErase) {
+      return;
+    }
+
+    deleteUserData(userIdToErase, 'accessEnded')
+      .catch((error: unknown) => {
+        console.warn("Could not delete the account's data from the device", error);
+      })
+      .finally(() => {
+        setUserIdToErase(null);
+        setStatus('signedOut');
+      });
+  }, [status, userIdToErase]);
+
+  // YouTube rejecting a token may mean the person revoked access on their Google account.
+  useEffect(() => {
+    if (status !== 'signedIn') {
+      return;
+    }
+
+    let isCheckingAccess = false;
+
+    setUnauthorizedResponseListener((rejectedAccessToken) => {
+      if (isCheckingAccess) {
+        return;
+      }
+
+      isCheckingAccess = true;
+      confirmGoogleAccessRevoked(rejectedAccessToken)
+        .then((isRevoked) => {
+          if (isRevoked) {
+            handleAccessRevoked();
+          }
+        })
+        .finally(() => {
+          isCheckingAccess = false;
+        });
+    });
+
+    return () => setUnauthorizedResponseListener(null);
+  }, [handleAccessRevoked, status]);
 
   const signIn = useCallback(async () => {
     signInAbortControllerRef.current?.abort();
@@ -80,8 +185,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }
 
       if (result.status === 'signedIn') {
-        setSession(result.session);
-        setStatus('signedIn');
+        startSession(result.session);
       } else {
         setStatus('signedOut');
       }
@@ -96,7 +200,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setDeviceCodePrompt(null);
       }
     }
-  }, []);
+  }, [startSession]);
 
   const cancelSignIn = useCallback(() => {
     signInAbortControllerRef.current?.abort();
@@ -114,6 +218,24 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }, []);
 
+  const disconnect = useCallback(async () => {
+    await disconnectGoogleAccount();
+    setErrorMessage(null);
+    endSessionAndEraseData(signedInUserId);
+  }, [endSessionAndEraseData, signedInUserId]);
+
+  const getAccessToken = useCallback(async () => {
+    try {
+      return await getGoogleAccessToken();
+    } catch (error) {
+      if (error instanceof GoogleAccessRevokedError) {
+        handleAccessRevoked();
+      }
+
+      throw error;
+    }
+  }, [handleAccessRevoked]);
+
   const contextValue = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -123,9 +245,20 @@ export function AuthProvider({ children }: PropsWithChildren) {
       signIn,
       cancelSignIn,
       signOut,
-      getAccessToken: getGoogleAccessToken,
+      disconnect,
+      getAccessToken,
     }),
-    [status, session, errorMessage, deviceCodePrompt, signIn, cancelSignIn, signOut],
+    [
+      status,
+      session,
+      errorMessage,
+      deviceCodePrompt,
+      signIn,
+      cancelSignIn,
+      signOut,
+      disconnect,
+      getAccessToken,
+    ],
   );
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
@@ -142,7 +275,7 @@ export function useAuth(): AuthContextValue {
 }
 
 function describeError(error: unknown): string {
-  if (error instanceof GoogleAuthError) {
+  if (error instanceof GoogleAuthError || error instanceof GoogleAccessRevokedError) {
     return error.message;
   }
 

@@ -1,8 +1,9 @@
 import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { colors, navigationTheme } from '@/theme/colors';
 
@@ -26,7 +27,8 @@ export default function RootLayout() {
 function AuthenticatedNavigator() {
   const { status } = useAuth();
 
-  if (status === 'restoring') {
+  // Erasing an account's data unmounts its screens first, so none saves the data back.
+  if (status === 'restoring' || status === 'erasingData') {
     return <FullScreenLoader />;
   }
 
@@ -49,23 +51,9 @@ function AuthenticatedNavigator() {
   );
 }
 
-function FullScreenLoader() {
-  return (
-    <View style={styles.loaderContainer}>
-      <ActivityIndicator color={colors.accent} size="large" />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.background,
-  },
-  loaderContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: colors.background,
   },
 });

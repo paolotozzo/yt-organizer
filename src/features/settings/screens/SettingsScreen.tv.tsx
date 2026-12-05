@@ -8,7 +8,8 @@ import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 import { TvSettingsRow } from '../components/tv/TvSettingsRow';
-import { LEGAL_LINKS, UPCOMING_ACCOUNT_ACTIONS } from '../settingsLinks';
+import { DELETE_DATA_ACTION, DISCONNECT_ACCOUNT_ACTION } from '../accountActions';
+import { LEGAL_LINKS } from '../settingsLinks';
 import { useSettingsScreen } from '../useSettingsScreen';
 
 const ACCOUNT_AVATAR_SIZE = 48;
@@ -47,14 +48,18 @@ export function SettingsScreen() {
               onPress={settings.isReloadingSubscriptions ? () => {} : settings.clearCachedData}
             />
             <TvSettingsRow iconName="logout" label="Sign out" onPress={settings.signOut} />
-            {UPCOMING_ACCOUNT_ACTIONS.map((action) => (
-              <TvSettingsRow
-                key={action.label}
-                iconName={action.iconName}
-                label={action.label}
-                isComingSoon
-              />
-            ))}
+            <TvSettingsRow
+              iconName={DELETE_DATA_ACTION.iconName}
+              label={DELETE_DATA_ACTION.label}
+              onPress={settings.deleteMyData}
+            />
+            <TvSettingsRow
+              iconName={DISCONNECT_ACCOUNT_ACTION.iconName}
+              label={DISCONNECT_ACCOUNT_ACTION.label}
+              value={settings.isDisconnecting ? 'Disconnecting…' : undefined}
+              // Stays focusable while disconnecting, so the focus doesn't jump away from it.
+              onPress={settings.isDisconnecting ? () => {} : settings.disconnectAccount}
+            />
           </SettingsGroup>
         </View>
 

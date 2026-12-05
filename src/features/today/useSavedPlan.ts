@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
+import { buildUserDataKey } from '@/features/userData/userDataKeys';
+
 /** A plan as stored: which videos, picked for which budget, with or without Shorts. */
 export type SavedPlan = {
   videoIds: string[];
@@ -17,7 +19,7 @@ type SavedPlanState = {
 };
 
 function buildStorageKey(userId: string): string {
-  return `today:plan:${userId}`;
+  return buildUserDataKey('todayPlan', userId);
 }
 
 /** The current plan, kept on this device so it stays the same until the user asks for another. */

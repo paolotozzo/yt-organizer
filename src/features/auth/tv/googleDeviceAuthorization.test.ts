@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 
 import {
   DeviceAuthorizationError,
+  refreshGoogleAccessToken,
+  revokeGoogleToken,
   waitForDeviceApproval,
   type DeviceAuthorization,
 } from './googleDeviceAuthorization';
@@ -121,5 +123,50 @@ describe('waitForDeviceApproval', () => {
     expect(request?.body).toBe(
       'client_id=tv-client&client_secret=tv-secret&device_code=device-code&grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code',
     );
+  });
+});
+
+describe('revokeGoogleToken', () => {
+  it("posts the token to Google's revoke endpoint", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
+
+    await revokeGoogleToken('refresh-token');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://oauth2.googleapis.com/revoke',
+      expect.objectContaining({ method: 'POST', body: 'token=refresh-token' }),
+    );
+  });
+
+  it('treats a token Google already considers invalid as revoked', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(400, { error: 'invalid_token' }));
+
+    await expect(revokeGoogleToken('refresh-token')).resolves.toBeUndefined();
+  });
+
+  it('fails on any other answer, so access is never left granted unknowingly', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(503, { error: 'backend_error' }));
+
+    await expect(revokeGoogleToken('refresh-token')).rejects.toBeInstanceOf(
+      DeviceAuthorizationError,
+    );
+  });
+});
+
+describe('refreshGoogleAccessToken', () => {
+  it('reports a revoked grant (invalid_grant) as expired', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(400, { error: 'invalid_grant' }));
+
+    await expect(refreshGoogleAccessToken(client, 'refresh-token')).rejects.toMatchObject({
+      reason: 'expired',
+    });
+  });
+
+  it('reports other failures as failed, which never erases data', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(500, { error: 'internal_failure' }));
+
+    await expect(refreshGoogleAccessToken(client, 'refresh-token')).rejects.toMatchObject({
+      reason: 'failed',
+    });
   });
 });

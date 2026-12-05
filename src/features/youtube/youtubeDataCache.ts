@@ -14,6 +14,17 @@ import {
  * Google account.
  */
 
+/** Accounts being erased or disconnected, whose late YouTube answers must not be cached. */
+const userIdsWithBlockedCacheWrites = new Set<string>();
+
+export function blockCacheWrites(userId: string): void {
+  userIdsWithBlockedCacheWrites.add(userId);
+}
+
+export function allowCacheWrites(userId: string): void {
+  userIdsWithBlockedCacheWrites.delete(userId);
+}
+
 export async function readCachedEntry<Value>(
   userId: string,
   entryName: string,
@@ -40,6 +51,10 @@ export async function writeCachedEntry<Value>(
   value: Value,
   storedAt: number = Date.now(),
 ): Promise<void> {
+  if (userIdsWithBlockedCacheWrites.has(userId)) {
+    return;
+  }
+
   const entry: CachedEntry<Value> = { storedAt, value };
 
   try {

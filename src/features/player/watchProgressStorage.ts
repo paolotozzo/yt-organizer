@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { buildUserDataKey } from '@/features/userData/userDataKeys';
 import { isChannelVideo } from '@/features/videos/channelVideo';
 
 import {
@@ -17,7 +18,7 @@ const WATCH_PROGRESS_SCHEMA_VERSION = 1;
  * never forgets what the user watched.
  */
 function buildStorageKey(userId: string): string {
-  return `watchProgress:${userId}`;
+  return buildUserDataKey('watchProgress', userId);
 }
 
 export async function loadWatchProgressLibrary(userId: string): Promise<WatchProgressLibrary> {

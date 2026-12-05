@@ -2,13 +2,19 @@ import * as SecureStore from 'expo-secure-store';
 
 import { readGoogleTvOAuthClient } from '@/config/googleTvOAuthConfig';
 
-import type { AuthSession, SignInOptions } from './authSession';
+import {
+  GoogleAccessRevokedError,
+  type AuthSession,
+  type RestoredSessionResult,
+  type SignInOptions,
+} from './authSession';
 import { calculateScopeCoverage } from './scopeCoverage';
 import {
   DeviceAuthorizationError,
   fetchGoogleUserProfile,
   refreshGoogleAccessToken,
   requestDeviceAuthorization,
+  revokeGoogleToken,
   waitForDeviceApproval,
   type GoogleDeviceClient,
   type GoogleTokens,
@@ -75,11 +81,11 @@ export async function signInWithGoogle(options?: SignInOptions): Promise<GoogleS
 }
 
 /** Restores the session saved by a previous sign-in, without any UI. */
-export async function restorePreviousGoogleSession(): Promise<AuthSession | null> {
+export async function restorePreviousGoogleSession(): Promise<RestoredSessionResult> {
   const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_STORAGE_KEY);
 
   if (!refreshToken) {
-    return null;
+    return { status: 'signedOut' };
   }
 
   try {
@@ -88,19 +94,53 @@ export async function restorePreviousGoogleSession(): Promise<AuthSession | null
     const profile = await fetchGoogleUserProfile(tokens.accessToken);
     const grantedScopes = await readGrantedScopes();
 
-    return buildAuthSession(profile, grantedScopes);
+    return { status: 'signedIn', session: buildAuthSession(profile, grantedScopes) };
   } catch (error) {
-    if (error instanceof DeviceAuthorizationError && error.reason === 'expired') {
+    if (isRevokedGrantError(error)) {
       await clearTokens();
+      return { status: 'accessRevoked' };
     }
 
     console.warn('Could not restore the previous Google session', error);
-    return null;
+    return { status: 'signedOut' };
   }
 }
 
 export async function signOutOfGoogle(): Promise<void> {
   await clearTokens();
+}
+
+/**
+ * Revokes the app's access to the Google account, then forgets the tokens. Throws, keeping the
+ * person signed in, when Google can't be reached, so access is never left granted unknowingly.
+ */
+export async function disconnectGoogleAccount(): Promise<void> {
+  const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_STORAGE_KEY);
+
+  if (refreshToken) {
+    try {
+      await revokeGoogleToken(refreshToken);
+    } catch (error) {
+      throw toDisconnectError(error);
+    }
+  }
+
+  await clearTokens();
+}
+
+/**
+ * Called after YouTube rejected an access token. Renews the token to learn whether Google
+ * revoked the grant or the token had only lapsed; true means revoked.
+ */
+export async function confirmGoogleAccessRevoked(_rejectedAccessToken: string): Promise<boolean> {
+  cachedTokens = null;
+
+  try {
+    await getGoogleAccessToken();
+    return false;
+  } catch (error) {
+    return error instanceof GoogleAccessRevokedError;
+  }
 }
 
 /** The token refresh in progress, shared by every caller until it settles. */
@@ -129,8 +169,23 @@ async function renewAccessToken(): Promise<string> {
     throw new GoogleAuthError('You are signed out. Please sign in again.');
   }
 
-  cachedTokens = await refreshGoogleAccessToken(getDeviceClient(), refreshToken);
+  try {
+    cachedTokens = await refreshGoogleAccessToken(getDeviceClient(), refreshToken);
+  } catch (error) {
+    if (isRevokedGrantError(error)) {
+      await clearTokens();
+      throw new GoogleAccessRevokedError({ cause: error });
+    }
+
+    throw error;
+  }
+
   return cachedTokens.accessToken;
+}
+
+/** Google answers invalid_grant when the refresh token was revoked or has expired. */
+function isRevokedGrantError(error: unknown): boolean {
+  return error instanceof DeviceAuthorizationError && error.reason === 'expired';
 }
 
 function getDeviceClient(): GoogleDeviceClient {
@@ -164,6 +219,15 @@ function buildAuthSession(profile: GoogleUserProfile, grantedScopes: string[]): 
     },
     scopeCoverage: calculateScopeCoverage(TV_YOUTUBE_SCOPES, grantedScopes),
   };
+}
+
+function toDisconnectError(error: unknown): GoogleAuthError {
+  const reason =
+    error instanceof DeviceAuthorizationError
+      ? error.message
+      : "Couldn't reach Google. Check your connection and try again.";
+
+  return new GoogleAuthError(reason, { cause: error });
 }
 
 function toGoogleAuthError(error: unknown): GoogleAuthError {

@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { buildUserDataKey } from '@/features/userData/userDataKeys';
+
 import {
   parseStoredSavedVideoLibrary,
   serializeSavedVideoLibrary,
@@ -20,7 +22,7 @@ export type SavedVideoLibraryStore = {
  * never deletes the user's lists.
  */
 function buildStorageKey(userId: string): string {
-  return `savedVideoLibrary:${userId}`;
+  return buildUserDataKey('savedVideoLibrary', userId);
 }
 
 export const deviceSavedVideoLibraryStore: SavedVideoLibraryStore = {

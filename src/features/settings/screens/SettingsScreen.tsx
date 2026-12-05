@@ -13,7 +13,8 @@ import { openWebPage } from '@/utils/openWebPage';
 import { RowChevron } from '../components/RowChevron';
 import { SettingsRow } from '../components/SettingsRow';
 import { SettingsSection } from '../components/SettingsSection';
-import { LEGAL_LINKS, UPCOMING_ACCOUNT_ACTIONS } from '../settingsLinks';
+import { DELETE_DATA_ACTION, DISCONNECT_ACCOUNT_ACTION } from '../accountActions';
+import { LEGAL_LINKS } from '../settingsLinks';
 import { useSettingsScreen } from '../useSettingsScreen';
 
 const ACCOUNT_AVATAR_SIZE = 56;
@@ -46,15 +47,22 @@ export function SettingsScreen() {
             isDisabled={settings.isReloadingSubscriptions}
             onPress={settings.clearCachedData}
           />
-          {UPCOMING_ACCOUNT_ACTIONS.map((action) => (
-            <SettingsRow
-              key={action.label}
-              iconName={action.iconName}
-              label={action.label}
-              detail={action.description}
-              isComingSoon
-            />
-          ))}
+          <SettingsRow
+            iconName={DELETE_DATA_ACTION.iconName}
+            label={DELETE_DATA_ACTION.label}
+            detail={DELETE_DATA_ACTION.description}
+            onPress={settings.deleteMyData}
+          />
+          <SettingsRow
+            iconName={DISCONNECT_ACCOUNT_ACTION.iconName}
+            label={DISCONNECT_ACCOUNT_ACTION.label}
+            detail={
+              settings.isDisconnecting ? 'Disconnecting…' : DISCONNECT_ACCOUNT_ACTION.description
+            }
+            tone="danger"
+            isDisabled={settings.isDisconnecting}
+            onPress={settings.disconnectAccount}
+          />
           <SettingsRow
             iconName="logout"
             label="Sign out"

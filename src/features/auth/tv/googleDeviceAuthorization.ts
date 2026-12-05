@@ -11,6 +11,7 @@ import type { DeviceCodePrompt } from '../authSession';
 
 const DEVICE_CODE_ENDPOINT = 'https://oauth2.googleapis.com/device/code';
 const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
+const REVOKE_ENDPOINT = 'https://oauth2.googleapis.com/revoke';
 const USER_INFO_ENDPOINT = 'https://openidconnect.googleapis.com/v1/userinfo';
 const DEVICE_CODE_GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:device_code';
 
@@ -179,6 +180,29 @@ export async function refreshGoogleAccessToken(
   return parseTokenResponse(body, now());
 }
 
+/**
+ * Revokes the app's grant, which also ends every access token issued from it, so the app
+ * disappears from the person's Google account permissions. A token Google already considers
+ * invalid counts as revoked.
+ * https://developers.google.com/identity/protocols/oauth2/limited-input-device#tokenrevoke
+ */
+export async function revokeGoogleToken(token: string): Promise<void> {
+  const response = await postForm(REVOKE_ENDPOINT, { token });
+
+  if (response.ok) {
+    return;
+  }
+
+  const body = (await readJsonBody(response)) as { error?: string };
+
+  if (body.error !== 'invalid_token') {
+    throw new DeviceAuthorizationError(
+      'failed',
+      `Google couldn't disconnect the app (${body.error ?? response.status}).`,
+    );
+  }
+}
+
 export async function fetchGoogleUserProfile(accessToken: string): Promise<GoogleUserProfile> {
   const response = await fetch(USER_INFO_ENDPOINT, {
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -216,6 +240,14 @@ function parseTokenResponse(body: TokenResponse, receivedAt: number): GoogleToke
 
 function expiredCodeError(): DeviceAuthorizationError {
   return new DeviceAuthorizationError('expired', 'The code expired. Start the sign-in again.');
+}
+
+async function readJsonBody(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    return {};
+  }
 }
 
 function postForm(

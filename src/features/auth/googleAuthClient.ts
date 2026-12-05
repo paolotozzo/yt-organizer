@@ -9,7 +9,7 @@ import { Platform } from 'react-native';
 
 import { googleOAuthConfig } from '@/config/googleOAuthConfig';
 
-import type { AuthSession, SignInOptions } from './authSession';
+import type { AuthSession, RestoredSessionResult, SignInOptions } from './authSession';
 import { calculateScopeCoverage } from './scopeCoverage';
 import { YOUTUBE_SCOPES, YOUTUBE_SCOPE_URLS } from './youtubeScopes';
 
@@ -62,22 +62,65 @@ export async function signInWithGoogle(_options?: SignInOptions): Promise<Google
 }
 
 /** Restores the session of a user who signed in on a previous launch, without any UI. */
-export async function restorePreviousGoogleSession(): Promise<AuthSession | null> {
+export async function restorePreviousGoogleSession(): Promise<RestoredSessionResult> {
   if (!GoogleSignin.hasPreviousSignIn()) {
-    return null;
+    return { status: 'signedOut' };
   }
 
   try {
     const response = await GoogleSignin.signInSilently();
-    return response.type === 'success' ? buildAuthSession(response.data) : null;
+    return response.type === 'success'
+      ? { status: 'signedIn', session: buildAuthSession(response.data) }
+      : { status: 'signedOut' };
   } catch (error) {
+    if (isSignInRequiredError(error)) {
+      await signOutQuietly();
+      return { status: 'accessRevoked' };
+    }
+
     console.warn('Could not restore the previous Google session', error);
-    return null;
+    return { status: 'signedOut' };
   }
 }
 
 export async function signOutOfGoogle(): Promise<void> {
   await GoogleSignin.signOut();
+}
+
+/**
+ * Revokes the app's access to the Google account, then signs out. Throws, keeping the person
+ * signed in, when Google can't be reached, so access is never left granted unknowingly.
+ */
+export async function disconnectGoogleAccount(): Promise<void> {
+  try {
+    await GoogleSignin.revokeAccess();
+  } catch (error) {
+    throw new GoogleAuthError("Couldn't reach Google. Check your connection and try again.", {
+      cause: error,
+    });
+  }
+
+  await signOutQuietly();
+}
+
+/**
+ * Called after YouTube rejected an access token. Drops the token from the native cache and
+ * signs in silently again: Google then answers "sign in required" only when the grant was
+ * revoked, rather than the token having lapsed. True means revoked.
+ */
+export async function confirmGoogleAccessRevoked(rejectedAccessToken: string): Promise<boolean> {
+  try {
+    await GoogleSignin.clearCachedAccessToken(rejectedAccessToken);
+    await GoogleSignin.signInSilently();
+    return false;
+  } catch (error) {
+    if (!isSignInRequiredError(error)) {
+      return false;
+    }
+
+    await signOutQuietly();
+    return true;
+  }
 }
 
 /** The token request in progress, shared by every caller until it settles. */
@@ -97,6 +140,19 @@ export function getGoogleAccessToken(): Promise<string> {
     });
 
   return pendingAccessToken;
+}
+
+function isSignInRequiredError(error: unknown): boolean {
+  return isErrorWithCode(error) && error.code === statusCodes.SIGN_IN_REQUIRED;
+}
+
+/** Revocation already ended the session at Google, so a failed local sign-out changes nothing. */
+async function signOutQuietly(): Promise<void> {
+  try {
+    await GoogleSignin.signOut();
+  } catch (error) {
+    console.warn('Could not clear the Google session on the device', error);
+  }
 }
 
 async function ensurePlayServicesAvailable(): Promise<void> {

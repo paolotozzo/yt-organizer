@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { buildUserDataKey } from '@/features/userData/userDataKeys';
+
 import type { FolderLibrary } from './folderLibrary';
 import { parseStoredFolderLibrary, serializeFolderLibrary } from './folderLibrarySerialization';
 
@@ -8,7 +10,7 @@ import { parseStoredFolderLibrary, serializeFolderLibrary } from './folderLibrar
  * phone never see each other's folders. YouTube offers no API to store them remotely.
  */
 function buildStorageKey(userId: string): string {
-  return `folderLibrary:${userId}`;
+  return buildUserDataKey('folderLibrary', userId);
 }
 
 export async function loadFolderLibrary(userId: string): Promise<FolderLibrary> {

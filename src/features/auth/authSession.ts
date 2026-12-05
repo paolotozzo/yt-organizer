@@ -26,3 +26,20 @@ export type SignInOptions = {
   /** Aborting it cancels a sign-in that is waiting for approval, where the platform allows it. */
   signal: AbortSignal;
 };
+
+/** What a launch finds: a session to restore, none, or one whose access Google revoked. */
+export type RestoredSessionResult =
+  | { status: 'signedIn'; session: AuthSession }
+  | { status: 'signedOut' }
+  | { status: 'accessRevoked' };
+
+/**
+ * Google no longer accepts the app's grant, e.g. because the person removed it on their
+ * Google account's security page. The account's data on the device must then be erased.
+ */
+export class GoogleAccessRevokedError extends Error {
+  constructor(options?: { cause?: unknown }) {
+    super('Channel Desk no longer has access to your Google account. Please sign in again.', options);
+    this.name = 'GoogleAccessRevokedError';
+  }
+}

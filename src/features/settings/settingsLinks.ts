@@ -26,24 +26,4 @@ export const LEGAL_LINKS: readonly LegalLink[] = [
   { label: 'Contact', iconName: 'email-outline', url: null, displayUrl: null },
 ];
 
-export type UpcomingAccountAction = {
-  label: string;
-  description: string;
-  iconName: IconName;
-};
-
-/** Account actions that are listed already but not available yet. */
-export const UPCOMING_ACCOUNT_ACTIONS: readonly UpcomingAccountAction[] = [
-  {
-    label: 'Disconnect YouTube account',
-    description: "Removes Channel Desk's access to your Google account.",
-    iconName: 'link-variant-off',
-  },
-  {
-    label: 'Delete my data',
-    description: 'Erases your topics, lists and watch history.',
-    iconName: 'delete-outline',
-  },
-];
-
 export const COMING_SOON_LABEL = 'Coming soon';

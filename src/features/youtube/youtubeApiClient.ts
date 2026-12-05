@@ -21,6 +21,20 @@ export class YoutubeApiError extends Error {
   }
 }
 
+type UnauthorizedResponseListener = (rejectedAccessToken: string) => void;
+
+let unauthorizedResponseListener: UnauthorizedResponseListener | null = null;
+
+/**
+ * Called whenever YouTube rejects an access token (HTTP 401), so the auth layer can check
+ * whether the person revoked the app's access. Pass null to stop listening.
+ */
+export function setUnauthorizedResponseListener(
+  listener: UnauthorizedResponseListener | null,
+): void {
+  unauthorizedResponseListener = listener;
+}
+
 /**
  * Reads a YouTube Data API v3 resource, e.g. `fetchYoutubeResource(token, 'subscriptions',
  * { part: 'snippet', mine: 'true' })`, and returns the parsed JSON body.
@@ -72,6 +86,10 @@ async function requestYoutubeResource<ResponseBody>(
     throw new YoutubeApiError('Could not reach YouTube. Check your connection and try again.', {
       cause: error,
     });
+  }
+
+  if (response.status === 401) {
+    unauthorizedResponseListener?.(accessToken);
   }
 
   if (!response.ok) {

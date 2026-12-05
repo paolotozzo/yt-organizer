@@ -42,6 +42,7 @@ import { useCurrentTime } from '@/utils/useCurrentTime';
 
 const TOP_BAR_AVATAR_SIZE = 32;
 const MAX_UP_NEXT_VIDEOS = 10;
+const LANDSCAPE_END_CARD_MAX_WIDTH = 480;
 
 /** A playback failure belongs to the video it happened on, so the next video gets a fresh try. */
 type PlaybackError = { videoId: string; errorCode: number };
@@ -54,7 +55,7 @@ type PlaybackPosition = { videoId: string; seconds: number };
  * rest of the list it was opened from as "Up next", which plays on its own a few seconds after
  * each video ends. Everything shown comes from data already
  * loaded, so opening a video costs no API quota. Turning the phone sideways shows only the
- * video, filling the screen.
+ * video, filling the screen, and the countdown in its place once it ends.
  */
 export function WatchVideoScreen() {
   const { videoId } = useLocalSearchParams<{ videoId: string }>();
@@ -96,6 +97,8 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
     switchToVideo,
   );
   const startUpNextCountdown = upNextCountdown.start;
+  const isShowingLandscapeEndCard =
+    isLandscape && nextVideo !== null && upNextCountdown.secondsLeft !== null;
 
   const handleVideoEnded = useCallback(
     (endedVideoId: string) => {
@@ -177,35 +180,49 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
         </ScreenTopBar>
       )}
 
-      {canPlayHere ? (
-        <EmbeddedYoutubePlayer
-          ref={playerRef}
-          videoId={video.videoId}
-          startSeconds={startSeconds}
-          onProgress={handleProgress}
-          onEnded={handleVideoEnded}
-          onError={handlePlayerError}
-          onStatus={handleStatus}
-          isFillingScreen={isLandscape}
-        />
-      ) : (
-        <PlaybackUnavailableNotice
-          isEmbeddingRefused={
-            video.isEmbeddable === false ||
-            (currentError !== null && isEmbedRefusedError(currentError.errorCode))
-          }
-          onOpenInYoutube={openInYoutube}
-        />
-      )}
+      {/*
+        Sideways, the up next countdown takes the player's place once the video has ended, since
+        nothing may be drawn over YouTube's player. The player stays mounted, collapsed, so
+        cancelling shows it again where it ended instead of reloading it.
+      */}
+      <View
+        style={[
+          isLandscape && styles.landscapeVideoArea,
+          isShowingLandscapeEndCard && styles.collapsedVideoArea,
+        ]}
+      >
+        {canPlayHere ? (
+          <EmbeddedYoutubePlayer
+            ref={playerRef}
+            videoId={video.videoId}
+            startSeconds={startSeconds}
+            onProgress={handleProgress}
+            onEnded={handleVideoEnded}
+            onError={handlePlayerError}
+            onStatus={handleStatus}
+            isFillingScreen={isLandscape}
+          />
+        ) : (
+          <PlaybackUnavailableNotice
+            isEmbeddingRefused={
+              video.isEmbeddable === false ||
+              (currentError !== null && isEmbedRefusedError(currentError.errorCode))
+            }
+            onOpenInYoutube={openInYoutube}
+          />
+        )}
+      </View>
 
       {nextVideo && upNextCountdown.secondsLeft !== null ? (
-        <UpNextCountdownBanner
-          nextVideo={nextVideo}
-          secondsLeft={upNextCountdown.secondsLeft}
-          onPlayNow={() => switchToVideo(nextVideo.videoId)}
-          onCancel={upNextCountdown.cancel}
-          style={isLandscape ? styles.landscapeCountdown : styles.portraitCountdown}
-        />
+        <View style={isLandscape ? styles.landscapeEndCard : styles.portraitCountdown}>
+          <UpNextCountdownBanner
+            nextVideo={nextVideo}
+            secondsLeft={upNextCountdown.secondsLeft}
+            onPlayNow={() => switchToVideo(nextVideo.videoId)}
+            onCancel={upNextCountdown.cancel}
+            style={isLandscape && styles.landscapeEndCardBanner}
+          />
+        </View>
       ) : null}
 
       {isLandscape ? null : (
@@ -304,12 +321,25 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.medium,
     marginTop: spacing.medium,
   },
-  // Over the bottom of the full-screen video, clear of YouTube's own controls at the edges.
-  landscapeCountdown: {
-    position: 'absolute',
-    right: spacing.large,
-    bottom: spacing.extraLarge * 2,
-    width: 360,
+  landscapeVideoArea: {
+    flex: 1,
+  },
+  // Kept laid out rather than hidden with display: 'none', which would unmount the native
+  // WebView and reload the player.
+  collapsedVideoArea: {
+    flex: 0,
+    height: 0,
+    overflow: 'hidden',
+  },
+  landscapeEndCard: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.large,
+  },
+  landscapeEndCardBanner: {
+    width: '100%',
+    maxWidth: LANDSCAPE_END_CARD_MAX_WIDTH,
   },
   details: {
     gap: spacing.medium,

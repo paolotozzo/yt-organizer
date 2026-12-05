@@ -2,6 +2,7 @@ import { youtubeCacheEntryNames } from '@/features/youtube/youtubeCachePolicy';
 import { readCachedEntry, writeCachedEntry } from '@/features/youtube/youtubeDataCache';
 
 import {
+  dropExpiredVideoLengths,
   findVideoIdsWithoutLength,
   isVideoLengthRecord,
   mergeVideoLengths,
@@ -9,14 +10,17 @@ import {
 } from './videoLengthCache';
 import { fetchVideoLengthsAndShapes } from './videoLengthsApi';
 
-/** The lengths and shapes stored on this device; reading costs no request. */
+/**
+ * The lengths and shapes stored on this device; reading costs no request. Entries older than
+ * 30 days are left out, so they count as missing and are fetched again when needed.
+ */
 export async function readStoredVideoLengths(userId: string): Promise<VideoLengthRecord> {
   const cachedEntry = await readCachedEntry(
     userId,
     youtubeCacheEntryNames.videoLengths,
     isVideoLengthRecord,
   );
-  return cachedEntry?.value ?? {};
+  return dropExpiredVideoLengths(cachedEntry?.value ?? {}, Date.now());
 }
 
 // Several screens can ask at once (Today and Topics stay mounted side by side). Running the
@@ -54,7 +58,7 @@ async function fetchAndStoreMissingLengths(
   }
 
   const fetchedLengths = await fetchVideoLengthsAndShapes(await getAccessToken(), missingVideoIds);
-  const mergedRecord = mergeVideoLengths(storedRecord, fetchedLengths, videoIds);
+  const mergedRecord = mergeVideoLengths(storedRecord, fetchedLengths, videoIds, Date.now());
   await writeCachedEntry(userId, youtubeCacheEntryNames.videoLengths, mergedRecord);
   return mergedRecord;
 }

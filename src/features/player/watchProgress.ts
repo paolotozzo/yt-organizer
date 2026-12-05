@@ -18,7 +18,16 @@ export type WatchProgress = {
 };
 
 /** What the app shows about a played video, kept so "Continue watching" needs no request. */
-export type WatchedVideoDetails = Omit<QueuedVideo, 'description' | 'likeCount' | 'commentCount'>;
+export type WatchedVideoDetails = Omit<
+  QueuedVideo,
+  'description' | 'isDescriptionTruncated' | 'likeCount' | 'commentCount'
+> & {
+  /**
+   * When these details were fetched from YouTube, in epoch milliseconds. They are fetched
+   * again after 25 days and dropped after 30 (see apiDataRetention.ts); the progress stays.
+   */
+  fetchedAt: number;
+};
 
 export type WatchProgressLibrary = {
   progressByVideoId: Record<string, WatchProgress>;
@@ -41,8 +50,11 @@ export const RESUME_END_MARGIN_SECONDS = 15;
 /** Started videos not played for this long leave "Continue watching" on their own. */
 export const CONTINUE_WATCHING_MAX_AGE_MILLISECONDS = 30 * 24 * 60 * 60 * 1000;
 
-/** Oldest entries are dropped beyond this, so the stored value stays small. */
-export const MAX_TRACKED_VIDEOS = 1_000;
+/**
+ * Oldest entries are dropped beyond this, so the stored value stays small and few details
+ * need refreshing. It covers the recent uploads a person watches across their topics.
+ */
+export const MAX_TRACKED_VIDEOS = 200;
 
 export function createEmptyWatchProgressLibrary(): WatchProgressLibrary {
   return { progressByVideoId: {}, videoDetailsById: {}, removedFromContinueWatchingAt: {} };
@@ -55,18 +67,23 @@ export function createEmptyWatchProgressLibrary(): WatchProgressLibrary {
 export function rememberVideoDetails(
   library: WatchProgressLibrary,
   video: QueuedVideo,
+  now: number,
 ): WatchProgressLibrary {
   return {
     ...library,
     videoDetailsById: keepDetailsOfTrackedVideos(
-      { ...library.videoDetailsById, [video.videoId]: toWatchedVideoDetails(video) },
+      { ...library.videoDetailsById, [video.videoId]: toWatchedVideoDetails(video, now) },
       library.progressByVideoId,
       video.videoId,
     ),
   };
 }
 
-function toWatchedVideoDetails(video: QueuedVideo): WatchedVideoDetails {
+/** The details worth keeping of a video the player shows, which were fetched just now. */
+export function toWatchedVideoDetails(
+  video: Omit<QueuedVideo, 'description'>,
+  fetchedAt: number,
+): WatchedVideoDetails {
   return {
     videoId: video.videoId,
     title: video.title,
@@ -80,6 +97,7 @@ function toWatchedVideoDetails(video: QueuedVideo): WatchedVideoDetails {
     channelId: video.channelId,
     channelTitle: video.channelTitle,
     channelThumbnailUrl: video.channelThumbnailUrl,
+    fetchedAt,
   };
 }
 
@@ -245,7 +263,7 @@ function keepDetailsOfTrackedVideos(
 }
 
 /** Removals only matter while the video has progress, and lapse once it is played again. */
-function keepRemovalsOfTrackedVideos(
+export function keepRemovalsOfTrackedVideos(
   removedAtByVideoId: Record<string, number>,
   progressByVideoId: Record<string, WatchProgress>,
 ): Record<string, number> {
@@ -257,7 +275,8 @@ function keepRemovalsOfTrackedVideos(
   );
 }
 
-function keepMostRecent(
+/** The most recently played entries, up to MAX_TRACKED_VIDEOS; the same object when under. */
+export function keepMostRecent(
   progressByVideoId: Record<string, WatchProgress>,
 ): Record<string, WatchProgress> {
   const entries = Object.entries(progressByVideoId);

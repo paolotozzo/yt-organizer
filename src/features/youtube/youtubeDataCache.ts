@@ -1,12 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { splitIntoBatches } from '@/utils/splitIntoBatches';
+
 import {
   buildCacheKey,
+  findCurrentCacheKeys,
   findOutdatedCacheKeys,
   findUserCacheKeys,
+  isCacheEntryExpired,
   isCacheEntryFresh,
   type CachedEntry,
 } from './youtubeDataCacheKeys';
+
+/** Entries read at once when sweeping, so no read nears Android's 2 MB limit per cursor. */
+const SWEEP_READ_BATCH_SIZE = 10;
 
 /**
  * On-device cache for data fetched from the YouTube API, so the app opens instantly and
@@ -38,7 +45,10 @@ export async function readCachedEntry<Value>(
     }
 
     const entry: unknown = JSON.parse(serializedEntry);
-    return isCachedEntry(entry) && isValidValue(entry.value) ? (entry as CachedEntry<Value>) : null;
+    // An entry past 30 days must not be used, even before the startup sweep deletes it.
+    const isUsable =
+      isCachedEntry(entry) && isValidValue(entry.value) && !isCacheEntryExpired(entry, Date.now());
+    return isUsable ? (entry as CachedEntry<Value>) : null;
   } catch (error) {
     console.warn(`Could not read cached YouTube data "${entryName}"`, error);
     return null;
@@ -116,6 +126,44 @@ export async function deleteOutdatedCacheEntries(): Promise<void> {
     }
   } catch (error) {
     console.warn('Could not delete outdated cached YouTube data', error);
+  }
+}
+
+/**
+ * Deletes cache entries stored more than 30 days ago, the longest YouTube's policies allow
+ * keeping API data. Run once at startup; screens fetch what they need again.
+ */
+export async function deleteExpiredCacheEntries(now: number = Date.now()): Promise<void> {
+  try {
+    const cacheKeys = findCurrentCacheKeys(await AsyncStorage.getAllKeys());
+    const expiredKeys: string[] = [];
+
+    for (const batch of splitIntoBatches(cacheKeys, SWEEP_READ_BATCH_SIZE)) {
+      for (const [key, serializedEntry] of await AsyncStorage.multiGet(batch)) {
+        if (isSerializedEntryExpired(serializedEntry, now)) {
+          expiredKeys.push(key);
+        }
+      }
+    }
+
+    if (expiredKeys.length > 0) {
+      await AsyncStorage.multiRemove(expiredKeys);
+    }
+  } catch (error) {
+    console.warn('Could not delete expired cached YouTube data', error);
+  }
+}
+
+function isSerializedEntryExpired(serializedEntry: string | null, now: number): boolean {
+  if (!serializedEntry) {
+    return false;
+  }
+
+  try {
+    const entry: unknown = JSON.parse(serializedEntry);
+    return isCachedEntry(entry) && isCacheEntryExpired(entry, now);
+  } catch {
+    return false;
   }
 }
 

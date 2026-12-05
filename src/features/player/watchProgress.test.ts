@@ -135,7 +135,7 @@ function playVideo(
   time: number,
 ): WatchProgressLibrary {
   return recordWatchPosition(
-    rememberVideoDetails(library, buildQueuedVideo(videoId)),
+    rememberVideoDetails(library, buildQueuedVideo(videoId), time),
     videoId,
     positionSeconds,
     600,
@@ -182,8 +182,8 @@ describe('listUnfinishedVideos', () => {
   });
 
   it('forgets details of opened videos once another video records progress', () => {
-    let library = rememberVideoDetails(createEmptyWatchProgressLibrary(), buildQueuedVideo('peek'));
-    library = rememberVideoDetails(library, buildQueuedVideo('watched'));
+    let library = rememberVideoDetails(createEmptyWatchProgressLibrary(), buildQueuedVideo('peek'), NOW);
+    library = rememberVideoDetails(library, buildQueuedVideo('watched'), NOW);
     library = recordWatchPosition(library, 'watched', 60, 600, NOW);
 
     expect(Object.keys(library.videoDetailsById)).toEqual(['watched']);

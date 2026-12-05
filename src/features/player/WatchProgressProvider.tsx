@@ -1,6 +1,10 @@
 import { createContext, useCallback, useContext, useMemo, type PropsWithChildren } from 'react';
 
+import { useAuth } from '@/features/auth/AuthProvider';
+import type { CurrentVideoDetails } from '@/features/videos/currentVideoDetailsApi';
+import { refreshStoredVideoDetails } from '@/features/videos/storedVideoDetailsRefresh';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useDailyMaintenance } from '@/utils/useDailyMaintenance';
 import { usePersistedReducer } from '@/utils/usePersistedReducer';
 
 import type { QueuedVideo } from './WatchQueueProvider';
@@ -15,6 +19,11 @@ import {
   type WatchProgress,
   type WatchProgressLibrary,
 } from './watchProgress';
+import {
+  applyRefreshedWatchedVideoDetails,
+  expireWatchedVideoDetails,
+  findWatchedVideoIdsToRefresh,
+} from './watchProgressRetention';
 import { loadWatchProgressLibrary, saveWatchProgressLibrary } from './watchProgressStorage';
 
 type WatchProgressAction =
@@ -27,8 +36,15 @@ type WatchProgressAction =
       now: number;
     }
   | { type: 'videoEnded'; videoId: string; now: number }
-  | { type: 'videoOpened'; video: QueuedVideo }
-  | { type: 'removedFromContinueWatching'; videoId: string; now: number };
+  | { type: 'videoOpened'; video: QueuedVideo; now: number }
+  | { type: 'removedFromContinueWatching'; videoId: string; now: number }
+  | {
+      type: 'videoDetailsRefreshed';
+      currentDetailsByVideoId: ReadonlyMap<string, CurrentVideoDetails>;
+      requestedVideoIds: string[];
+      now: number;
+    }
+  | { type: 'expiredDetailsDropped'; now: number };
 
 type WatchProgressContextValue = {
   isLoaded: boolean;
@@ -62,9 +78,18 @@ function watchProgressReducer(
     case 'videoEnded':
       return markVideoWatched(library, action.videoId, action.now);
     case 'videoOpened':
-      return rememberVideoDetails(library, action.video);
+      return rememberVideoDetails(library, action.video, action.now);
     case 'removedFromContinueWatching':
       return removeFromContinueWatching(library, action.videoId, action.now);
+    case 'videoDetailsRefreshed':
+      return applyRefreshedWatchedVideoDetails(
+        library,
+        action.currentDetailsByVideoId,
+        action.requestedVideoIds,
+        action.now,
+      );
+    case 'expiredDetailsDropped':
+      return expireWatchedVideoDetails(library, action.now);
   }
 }
 
@@ -87,12 +112,32 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
     saveState: saveWatchProgressLibrary,
     description: 'watch progress',
   });
+  const { getAccessToken } = useAuth();
+
+  // YouTube's details of each played video are fetched again before they turn 30 days old.
+  useDailyMaintenance(
+    () =>
+      refreshStoredVideoDetails({
+        videoIdsToRefresh: findWatchedVideoIdsToRefresh(library, Date.now()),
+        getAccessToken,
+        applyRefresh: (currentDetailsByVideoId, requestedVideoIds) =>
+          dispatch({
+            type: 'videoDetailsRefreshed',
+            currentDetailsByVideoId,
+            requestedVideoIds,
+            now: Date.now(),
+          }),
+        dropExpiredDetails: () => dispatch({ type: 'expiredDetailsDropped', now: Date.now() }),
+        description: 'watched videos',
+      }),
+    isLoaded,
+  );
 
   // Stable, so the player can call it from an effect without running it on every change.
   const rememberVideo = useCallback(
     (video: QueuedVideo) => {
       if (isLoaded) {
-        dispatch({ type: 'videoOpened', video });
+        dispatch({ type: 'videoOpened', video, now: Date.now() });
       }
     },
     [dispatch, isLoaded],

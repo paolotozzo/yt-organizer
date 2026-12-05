@@ -17,6 +17,7 @@ import {
 } from '@/features/subscriptions/useSubscribedChannels';
 import {
   clearCachedYoutubeData,
+  deleteExpiredCacheEntries,
   deleteOutdatedCacheEntries,
 } from '@/features/youtube/youtubeDataCache';
 import { generateLocalId } from '@/utils/generateLocalId';
@@ -93,7 +94,7 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
   }, [refreshChannelList, refreshSortData, userId]);
 
   useEffect(() => {
-    deleteOutdatedCacheEntries();
+    deleteOutdatedCacheEntries().then(() => deleteExpiredCacheEntries());
   }, []);
 
   useUnusedChannelFeedCleanup(userId, library, isLibraryLoaded);

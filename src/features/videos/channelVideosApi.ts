@@ -104,7 +104,11 @@ async function fetchPlaylistItemsPage(
   }
 }
 
-async function fetchVideoDetails(
+/**
+ * The details of up to 50 videos in one videos.list call (1 quota unit), in the order asked.
+ * Private and deleted videos are left out.
+ */
+export async function fetchVideoDetails(
   accessToken: string,
   videoIds: string[],
 ): Promise<PlaylistVideo[]> {

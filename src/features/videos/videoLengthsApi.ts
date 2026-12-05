@@ -1,4 +1,5 @@
 import { fetchYoutubeResource } from '@/features/youtube/youtubeApiClient';
+import { splitIntoBatches } from '@/utils/splitIntoBatches';
 
 import { parseIsoDuration } from './videoFormatting';
 import {
@@ -76,14 +77,4 @@ export async function fetchVideoLengthsAndShapes(
   }
 
   return lengthsByVideoId;
-}
-
-function splitIntoBatches<Item>(items: readonly Item[], batchSize: number): Item[][] {
-  const batches: Item[][] = [];
-
-  for (let start = 0; start < items.length; start += batchSize) {
-    batches.push(items.slice(start, start + batchSize));
-  }
-
-  return batches;
 }

@@ -1,3 +1,5 @@
+import type { CurrentVideoDetails } from '@/features/videos/currentVideoDetailsApi';
+
 import {
   addVideoToList,
   createList,
@@ -7,6 +9,7 @@ import {
   type SavedVideo,
   type SavedVideoLibrary,
 } from './savedVideoLists';
+import { applyRefreshedSavedVideos, expireSavedVideoDetails } from './savedVideoRetention';
 
 export type SavedVideoLibraryAction =
   | { type: 'libraryLoaded'; library: SavedVideoLibrary }
@@ -14,7 +17,14 @@ export type SavedVideoLibraryAction =
   | { type: 'listRenamed'; listId: string; listName: string }
   | { type: 'listDeleted'; listId: string }
   | { type: 'videoAdded'; listId: string; video: SavedVideo }
-  | { type: 'videoRemoved'; listId: string; videoId: string };
+  | { type: 'videoRemoved'; listId: string; videoId: string }
+  | {
+      type: 'videoDetailsRefreshed';
+      currentDetailsByVideoId: ReadonlyMap<string, CurrentVideoDetails>;
+      requestedVideoIds: string[];
+      now: number;
+    }
+  | { type: 'expiredDetailsDropped'; now: number };
 
 export function savedVideoLibraryReducer(
   library: SavedVideoLibrary,
@@ -33,5 +43,14 @@ export function savedVideoLibraryReducer(
       return addVideoToList(library, action.listId, action.video);
     case 'videoRemoved':
       return removeVideoFromList(library, action.listId, action.videoId);
+    case 'videoDetailsRefreshed':
+      return applyRefreshedSavedVideos(
+        library,
+        action.currentDetailsByVideoId,
+        action.requestedVideoIds,
+        action.now,
+      );
+    case 'expiredDetailsDropped':
+      return expireSavedVideoDetails(library, action.now);
   }
 }

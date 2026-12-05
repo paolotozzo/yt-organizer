@@ -1,3 +1,5 @@
+import { isApiDataExpired } from './apiDataRetention';
+
 /**
  * Bump this whenever cached YouTube data changes shape: a new field on SubscribedChannel,
  * different `part`s requested, a changed cache format, and so on. On the next launch every
@@ -41,12 +43,29 @@ export function findOutdatedCacheKeys(
   );
 }
 
+/** Cache keys of the current schema version, of every user. */
+export function findCurrentCacheKeys(
+  storedKeys: readonly string[],
+  currentSchemaVersion: number = YOUTUBE_CACHE_SCHEMA_VERSION,
+): string[] {
+  const currentVersionPrefix = `${CACHE_KEY_PREFIX}:v${currentSchemaVersion}:`;
+  return storedKeys.filter((key) => key.startsWith(currentVersionPrefix));
+}
+
 /** Every cache key of one user, in any schema version. */
 export function findUserCacheKeys(storedKeys: readonly string[], userId: string): string[] {
   return storedKeys.filter((key) => {
     const [prefix, , keyUserId] = key.split(':');
     return prefix === CACHE_KEY_PREFIX && keyUserId === userId;
   });
+}
+
+/**
+ * Whether a cache entry is older than the 30 days YouTube's policies allow keeping API data
+ * (see apiDataRetention.ts), and must be deleted however it is used.
+ */
+export function isCacheEntryExpired(entry: CachedEntry<unknown>, now: number): boolean {
+  return isApiDataExpired(entry.storedAt, now);
 }
 
 export function isCacheEntryFresh(

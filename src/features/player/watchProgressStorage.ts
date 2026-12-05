@@ -53,9 +53,14 @@ function parseStoredWatchProgress(serializedValue: string | null): WatchProgress
     const storedDetails = isRecord(storedValue.library.videoDetailsById)
       ? storedValue.library.videoDetailsById
       : {};
-    const validDetails = Object.entries(storedDetails).filter(
-      (entry): entry is [string, WatchedVideoDetails] => isWatchedVideoDetails(entry[1]),
-    );
+    const validDetails = Object.entries(storedDetails)
+      .filter((entry): entry is [string, StoredWatchedVideoDetails] =>
+        isStoredWatchedVideoDetails(entry[1]),
+      )
+      .map(([videoId, details]): [string, WatchedVideoDetails] => [
+        videoId,
+        withFetchedAt(details, validEntries),
+      ]);
 
     const storedRemovals = isRecord(storedValue.library.removedFromContinueWatchingAt)
       ? storedValue.library.removedFromContinueWatchingAt
@@ -84,7 +89,26 @@ function isWatchProgress(value: unknown): value is WatchProgress {
   );
 }
 
-function isWatchedVideoDetails(value: unknown): value is WatchedVideoDetails {
+/** Details as stored; `fetchedAt` is missing from those stored before it was added. */
+type StoredWatchedVideoDetails = Omit<WatchedVideoDetails, 'fetchedAt'> & { fetchedAt?: unknown };
+
+/**
+ * Details stored without `fetchedAt` were remembered when the video was opened, so they date
+ * from its last progress, or count as expired when it has none.
+ */
+function withFetchedAt(
+  details: StoredWatchedVideoDetails,
+  progressEntries: [string, WatchProgress][],
+): WatchedVideoDetails {
+  if (typeof details.fetchedAt === 'number') {
+    return { ...details, fetchedAt: details.fetchedAt };
+  }
+
+  const progress = progressEntries.find(([videoId]) => videoId === details.videoId)?.[1];
+  return { ...details, fetchedAt: progress?.updatedAt ?? 0 };
+}
+
+function isStoredWatchedVideoDetails(value: unknown): value is StoredWatchedVideoDetails {
   if (!isChannelVideo(value)) {
     return false;
   }

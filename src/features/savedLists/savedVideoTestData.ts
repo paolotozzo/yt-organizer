@@ -14,5 +14,6 @@ export function buildSavedVideo(videoId: string): SavedVideo {
     channelTitle: 'Some channel',
     channelThumbnailUrl: null,
     savedAt: 1_800_000_000_000,
+    fetchedAt: 1_800_000_000_000,
   };
 }

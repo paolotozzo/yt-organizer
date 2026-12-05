@@ -6,20 +6,36 @@ import type { ChannelVideo } from '@/features/videos/channelVideo';
  * returns a new library and never mutates its input, so they fit a reducer.
  */
 
-/** A video saved to a list, with enough of its channel to show it without asking YouTube. */
-export type SavedVideo = ChannelVideo & {
-  channelId: string;
-  channelTitle: string;
-  channelThumbnailUrl: string | null;
+/** What the person chose to keep: which video, and when. It isn't API data, so it never expires. */
+export type SavedVideoReference = {
+  videoId: string;
   /** When it was added to the list, in epoch milliseconds. */
   savedAt: number;
 };
+
+/** A video saved to a list, with enough of its channel to show it without asking YouTube. */
+export type SavedVideo = ChannelVideo &
+  SavedVideoReference & {
+    channelId: string;
+    channelTitle: string;
+    channelThumbnailUrl: string | null;
+    /**
+     * When the details above were fetched from YouTube, in epoch milliseconds. They are
+     * fetched again after 25 days and dropped after 30 (see apiDataRetention.ts).
+     */
+    fetchedAt: number;
+  };
 
 export type SavedVideoList = {
   id: string;
   name: string;
   /** Most recently saved first. A video appears at most once per list. */
   videos: SavedVideo[];
+  /**
+   * Videos whose details expired before they could be fetched again. They are hidden until
+   * a refresh brings their details back, then return to their place in `videos`.
+   */
+  videosAwaitingDetails: SavedVideoReference[];
 };
 
 /** Lists in the order they were created. */
@@ -51,8 +67,12 @@ export function findSavedVideoList(
   return library.lists.find((list) => list.id === listId);
 }
 
+/** Whether the list has the video, shown or waiting for its details to be fetched again. */
 export function isVideoInList(list: SavedVideoList, videoId: string): boolean {
-  return list.videos.some((video) => video.videoId === videoId);
+  return (
+    list.videos.some((video) => video.videoId === videoId) ||
+    list.videosAwaitingDetails.some((reference) => reference.videoId === videoId)
+  );
 }
 
 /**
@@ -96,7 +116,7 @@ export function createList(
     return library;
   }
 
-  return { lists: [...library.lists, { id, name, videos: [] }] };
+  return { lists: [...library.lists, { id, name, videos: [], videosAwaitingDetails: [] }] };
 }
 
 export function renameList(
@@ -111,14 +131,25 @@ export function deleteList(library: SavedVideoLibrary, listId: string): SavedVid
   return { lists: library.lists.filter((list) => list.id !== listId) };
 }
 
-/** Puts the video at the top of the list, unless the list already has it. */
+/**
+ * Puts the video at the top of the list, unless the list already shows it. Saving a video
+ * that is waiting for its details brings it back with the details just given.
+ */
 export function addVideoToList(
   library: SavedVideoLibrary,
   listId: string,
   video: SavedVideo,
 ): SavedVideoLibrary {
   return updateList(library, listId, (list) =>
-    isVideoInList(list, video.videoId) ? list : { ...list, videos: [video, ...list.videos] },
+    list.videos.some((listedVideo) => listedVideo.videoId === video.videoId)
+      ? list
+      : {
+          ...list,
+          videos: [video, ...list.videos],
+          videosAwaitingDetails: list.videosAwaitingDetails.filter(
+            (reference) => reference.videoId !== video.videoId,
+          ),
+        },
   );
 }
 
@@ -129,13 +160,19 @@ export function removeVideoFromList(
 ): SavedVideoLibrary {
   return updateList(library, listId, (list) =>
     isVideoInList(list, videoId)
-      ? { ...list, videos: list.videos.filter((video) => video.videoId !== videoId) }
+      ? {
+          ...list,
+          videos: list.videos.filter((video) => video.videoId !== videoId),
+          videosAwaitingDetails: list.videosAwaitingDetails.filter(
+            (reference) => reference.videoId !== videoId,
+          ),
+        }
       : list,
   );
 }
 
 /** Applies `update` to one list, keeping the library unchanged when nothing changes. */
-function updateList(
+export function updateList(
   library: SavedVideoLibrary,
   listId: string,
   update: (list: SavedVideoList) => SavedVideoList,

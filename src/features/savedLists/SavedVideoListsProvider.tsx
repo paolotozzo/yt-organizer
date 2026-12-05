@@ -1,8 +1,11 @@
 import { createContext, useCallback, useContext, useMemo, type PropsWithChildren } from 'react';
 
+import { useAuth } from '@/features/auth/AuthProvider';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
+import { refreshStoredVideoDetails } from '@/features/videos/storedVideoDetailsRefresh';
 import { generateLocalId } from '@/utils/generateLocalId';
+import { useDailyMaintenance } from '@/utils/useDailyMaintenance';
 import { usePersistedReducer } from '@/utils/usePersistedReducer';
 
 import { savedVideoLibraryReducer, type SavedVideoLibraryAction } from './savedVideoLibraryReducer';
@@ -16,6 +19,7 @@ import {
   type ListNameValidation,
   type SavedVideoLibrary,
 } from './savedVideoLists';
+import { findSavedVideoIdsToRefresh } from './savedVideoRetention';
 
 /** Creating or renaming returns the validation, so forms can show why a name was refused. */
 export type ListNameResult = ListNameValidation & { listId?: string };
@@ -64,6 +68,26 @@ export function SavedVideoListsProvider({
     saveState: store.save,
     description: 'saved lists',
   });
+  const { getAccessToken } = useAuth();
+
+  // YouTube's details of each saved video are fetched again before they turn 30 days old.
+  useDailyMaintenance(
+    () =>
+      refreshStoredVideoDetails({
+        videoIdsToRefresh: findSavedVideoIdsToRefresh(library, Date.now()),
+        getAccessToken,
+        applyRefresh: (currentDetailsByVideoId, requestedVideoIds) =>
+          dispatch({
+            type: 'videoDetailsRefreshed',
+            currentDetailsByVideoId,
+            requestedVideoIds,
+            now: Date.now(),
+          }),
+        dropExpiredDetails: () => dispatch({ type: 'expiredDetailsDropped', now: Date.now() }),
+        description: 'saved videos',
+      }),
+    isLoaded,
+  );
 
   const createList = useCallback(
     (proposedName: string): ListNameResult => {
@@ -110,6 +134,8 @@ export function SavedVideoListsProvider({
             channelTitle: channel.title,
             channelThumbnailUrl: channel.thumbnailUrl,
             savedAt: Date.now(),
+            // Videos come from screens showing recently fetched data, so this is close enough.
+            fetchedAt: Date.now(),
           },
         }),
       removeVideoFromList: (listId, videoId) => dispatch({ type: 'videoRemoved', listId, videoId }),

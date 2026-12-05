@@ -13,6 +13,9 @@ export const YOUTUBE_TERMS_OF_SERVICE_URL = 'https://www.youtube.com/t/terms';
 /** The YouTube terms address without its scheme, short enough to read on a TV. */
 export const YOUTUBE_TERMS_OF_SERVICE_DISPLAY_URL = 'youtube.com/t/terms';
 
+/** YouTube's API policies (III.A.2) require a link to Google's privacy policy. */
+const GOOGLE_PRIVACY_POLICY_URL = 'https://policies.google.com/privacy';
+
 export type LegalLink = {
   label: string;
   iconName: IconName;
@@ -46,6 +49,12 @@ export const LEGAL_LINKS: readonly LegalLink[] = [
     iconName: 'scale-balance',
     url: YOUTUBE_TERMS_OF_SERVICE_URL,
     displayUrl: YOUTUBE_TERMS_OF_SERVICE_DISPLAY_URL,
+  },
+  {
+    label: 'Google Privacy Policy',
+    iconName: 'google',
+    url: GOOGLE_PRIVACY_POLICY_URL,
+    displayUrl: 'policies.google.com/privacy',
   },
   {
     label: 'Contact',

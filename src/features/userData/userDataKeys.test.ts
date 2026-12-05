@@ -22,6 +22,7 @@ describe('buildUserDataKey', () => {
       `channelSortOrder:${USER_ID}`,
       `today:plan:${USER_ID}`,
       `topicChannelsCheckedAt:${USER_ID}`,
+      `youtubeQuotaUsage:${USER_ID}`,
     ]);
   });
 });

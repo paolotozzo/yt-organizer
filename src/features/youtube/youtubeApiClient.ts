@@ -1,6 +1,18 @@
+import { reportError } from '@/features/diagnostics/errorReporting';
 import { RequestTimeoutError, resilientFetch } from '@/utils/resilientFetch';
 
+import { QUOTA_UNIT_COSTS } from './quotaBudget';
+import { quotaUnitsUsedToday, trySpendQuotaUnits } from './quotaBudgetTracker';
+
 const YOUTUBE_DATA_API_BASE_URL = 'https://www.googleapis.com/youtube/v3';
+
+/** Reason of the error thrown when this account's own daily budget is spent (see quotaBudget.ts). */
+const APP_DAILY_BUDGET_EXCEEDED_REASON = 'appDailyBudgetExceeded';
+const QUOTA_ERROR_REASONS: ReadonlySet<string> = new Set([
+  'quotaExceeded',
+  'dailyLimitExceeded',
+  APP_DAILY_BUDGET_EXCEEDED_REASON,
+]);
 
 type YoutubeErrorResponse = {
   error?: { message?: string; errors?: { reason?: string }[] };
@@ -21,6 +33,11 @@ export class YoutubeApiError extends Error {
     this.reason = options?.reason;
     this.httpStatus = options?.httpStatus;
   }
+}
+
+/** Whether YouTube's or the app's daily quota stopped the call; trying again today won't help. */
+export function isQuotaError(error: unknown): error is YoutubeApiError {
+  return error instanceof YoutubeApiError && QUOTA_ERROR_REASONS.has(error.reason ?? '');
 }
 
 type UnauthorizedResponseListener = (rejectedAccessToken: string) => void;
@@ -74,6 +91,13 @@ async function requestYoutubeResource<ResponseBody>(
   const url = `${YOUTUBE_DATA_API_BASE_URL}/${resourcePath}?${new URLSearchParams(queryParameters)}`;
   let response: Response;
 
+  if (!trySpendQuotaUnits(write ? QUOTA_UNIT_COSTS.write : QUOTA_UNIT_COSTS.read)) {
+    throw new YoutubeApiError(
+      "You've reached today's YouTube limit for VidBento. It resets tomorrow.",
+      { reason: APP_DAILY_BUDGET_EXCEEDED_REASON, cause: 'Daily per-account quota budget spent' },
+    );
+  }
+
   try {
     response = await resilientFetch(
       url,
@@ -98,10 +122,24 @@ async function requestYoutubeResource<ResponseBody>(
   }
 
   if (!response.ok) {
-    throw await toYoutubeApiError(response);
+    const error = await toYoutubeApiError(response);
+    reportQuotaError(error, resourcePath);
+    throw error;
   }
 
   return (await response.json()) as ResponseBody;
+}
+
+/** Quota errors from YouTube mean the whole project ran out, which must not go unnoticed. */
+function reportQuotaError(error: YoutubeApiError, resourcePath: string): void {
+  if (isQuotaError(error)) {
+    reportError(error, {
+      area: 'youtubeQuota',
+      reason: error.reason ?? 'unknown',
+      resource: resourcePath,
+      accountUnitsToday: quotaUnitsUsedToday() ?? -1,
+    });
+  }
 }
 
 function describeUnreachable(error: unknown): string {

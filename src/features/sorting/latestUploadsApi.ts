@@ -1,5 +1,9 @@
 import { fetchLatestUploadFromFeed } from '@/features/youtube/channelUploadsFeed';
-import { fetchYoutubeResource, YoutubeApiError } from '@/features/youtube/youtubeApiClient';
+import {
+  fetchYoutubeResource,
+  isQuotaError,
+  YoutubeApiError,
+} from '@/features/youtube/youtubeApiClient';
 import { getUploadsPlaylistId } from '@/features/youtube/uploadsPlaylist';
 import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
 
@@ -175,9 +179,7 @@ export async function checkLatestUploads(
 function isStoppingError(error: unknown): error is YoutubeApiError | UploadFeedsUnavailableError {
   return (
     error instanceof UploadFeedsUnavailableError ||
-    (error instanceof YoutubeApiError &&
-      (error.httpStatus === 401 ||
-        error.reason === 'quotaExceeded' ||
-        error.reason === 'dailyLimitExceeded'))
+    isQuotaError(error) ||
+    (error instanceof YoutubeApiError && error.httpStatus === 401)
   );
 }

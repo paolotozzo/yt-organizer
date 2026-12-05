@@ -14,6 +14,7 @@ export const USER_DATA_STORES = {
   channelSortOrder: 'channelSortOrder',
   todayPlan: 'today:plan',
   topicChannelsCheckedAt: 'topicChannelsCheckedAt',
+  youtubeQuotaUsage: 'youtubeQuotaUsage',
 } as const;
 
 export type UserDataStore = keyof typeof USER_DATA_STORES;

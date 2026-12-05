@@ -1,5 +1,11 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
+// The API client counts quota units in the device's user data store, which these tests never reach.
+jest.mock('@/features/youtube/quotaBudgetTracker', () => ({
+  trySpendQuotaUnits: () => true,
+  quotaUnitsUsedToday: () => null,
+}));
+
 import {
   checkLatestUploads,
   FeedFallbackBreaker,

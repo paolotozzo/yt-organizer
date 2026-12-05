@@ -15,6 +15,10 @@ import {
   readRememberedSignedInUser,
   rememberSignedInUser,
 } from '@/features/userData/userDataStorage';
+import {
+  startTrackingQuotaBudget,
+  stopTrackingQuotaBudget,
+} from '@/features/youtube/quotaBudgetTracker';
 import { setUnauthorizedResponseListener } from '@/features/youtube/youtubeApiClient';
 
 import {
@@ -132,6 +136,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
       isMounted = false;
     };
   }, [endSessionAndEraseData, startSession]);
+
+  // Counts the account's YouTube units against its daily budget while it is signed in.
+  useEffect(() => {
+    if (!signedInUserId) {
+      return;
+    }
+
+    startTrackingQuotaBudget(signedInUserId);
+    return stopTrackingQuotaBudget;
+  }, [signedInUserId]);
 
   // Runs after the `erasingData` status has unmounted every screen showing the account's data.
   useEffect(() => {

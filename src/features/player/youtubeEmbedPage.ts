@@ -151,7 +151,7 @@ export function buildEmbedPageHtml({
     }
   }
 
-  window.channelDesk = {
+  window.vidBentoPlayer = {
     pause: function () {
       if (player && player.pauseVideo) {
         player.pauseVideo();

@@ -54,7 +54,7 @@ function buildExtraConfig(): ExpoConfig['extra'] {
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'Channel Desk',
+  name: 'VidBento',
   owner: 'paolo.tozzo',
   slug: 'yt-organizer',
   scheme: 'ytorganizer',

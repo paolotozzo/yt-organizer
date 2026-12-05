@@ -12,7 +12,7 @@ export function SignInScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.title}>Channel Desk</Text>
+        <Text style={styles.title}>VidBento</Text>
         <Text style={styles.subtitle}>
           Organize your YouTube channel and get more out of every video.
         </Text>

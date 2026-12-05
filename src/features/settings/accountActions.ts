@@ -10,7 +10,7 @@ export type AccountActionCopy = {
 
 export const DISCONNECT_ACCOUNT_ACTION: AccountActionCopy = {
   label: 'Disconnect YouTube account',
-  description: "Removes Channel Desk's access to your Google account and deletes your data here.",
+  description: "Removes VidBento's access to your Google account and deletes your data here.",
   iconName: 'link-variant-off',
 };
 
@@ -24,7 +24,7 @@ export const DELETE_DATA_ACTION: AccountActionCopy = {
 export function confirmDisconnect(disconnect: () => Promise<void>): void {
   Alert.alert(
     'Disconnect your YouTube account?',
-    'Channel Desk loses access to your Google account and signs you out. Your topics, lists, watch progress and cached data are deleted from this device. Your subscriptions, playlists and history on YouTube are not affected.',
+    'VidBento loses access to your Google account and signs you out. Your topics, lists, watch progress and cached data are deleted from this device. Your subscriptions, playlists and history on YouTube are not affected.',
     [
       { text: 'Cancel', style: 'cancel' },
       {

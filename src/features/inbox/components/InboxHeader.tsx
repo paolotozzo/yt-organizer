@@ -51,8 +51,8 @@ export function InboxHeader({ summary }: InboxHeaderProps) {
     <View style={styles.header}>
       {/* The buttons share the title's row, so they line up with it, not with two lines. */}
       <View style={styles.titleRow}>
-        <Text style={styles.title} accessibilityRole="header" accessibilityLabel="Channel Desk">
-          Channel<Text style={styles.titleAccent}>Desk</Text>
+        <Text style={styles.title} accessibilityRole="header" accessibilityLabel="VidBento">
+          Vid<Text style={styles.titleAccent}>Bento</Text>
         </Text>
         <Pressable
           accessibilityRole="button"

@@ -27,7 +27,7 @@ export function OpenSourceLicensesScreen() {
               Open-source licenses
             </Text>
             <Text style={styles.intro}>
-              Channel Desk is built with these {OPEN_SOURCE_PACKAGES.length} open-source packages.
+              VidBento is built with these {OPEN_SOURCE_PACKAGES.length} open-source packages.
               Thank you to their authors.
             </Text>
           </>

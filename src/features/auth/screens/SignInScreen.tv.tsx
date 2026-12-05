@@ -17,7 +17,7 @@ export function SignInScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.intro}>
-        <Text style={styles.title}>Channel Desk</Text>
+        <Text style={styles.title}>VidBento</Text>
         <Text style={styles.subtitle}>Your YouTube subscriptions, organized into topics.</Text>
       </View>
 

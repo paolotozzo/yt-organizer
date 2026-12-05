@@ -1,4 +1,4 @@
-# Channel Desk (yt-organizer)
+# VidBento (yt-organizer)
 
 A React Native + Expo app to organize a YouTube channel and get more out of its content.
 
@@ -109,7 +109,7 @@ app (`@react-native-tvos/config-tv` adds the TV launcher entry and banner at pre
   never include them. Route files in `src/app` just re-export a screen; keep `.tv` files out of
   `src/app`, where Expo Router would treat them as extra routes.
 - **Sign-in** uses Google's device flow (a code entered at google.com/device), with the
-  "Channel Desk TV" client (type "TVs and Limited Input devices"). Put its values in `.env.local`
+  "VidBento TV" client (type "TVs and Limited Input devices"). Put its values in `.env.local`
   (git-ignored), and as EAS environment variables for cloud builds:
 
   ```sh
@@ -135,7 +135,7 @@ app (`@react-native-tvos/config-tv` adds the TV launcher entry and banner at pre
 | Item | Value |
 | --- | --- |
 | Project | `ty-organizer` |
-| Consent screen | "Channel Desk", External, Testing (test users only) |
+| Consent screen | "VidBento", External, Testing (test users only) |
 | Bundle id / package | `com.paolotozzo.ytorganizer` |
 | iOS client | `iosClientId` in `app.config.ts`, plus its reversed URL scheme |
 | Web client | `webClientId` in `app.config.ts` (ID token audience) |

@@ -94,7 +94,7 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
   return (
     // Up from Home and down from the last item keep the focus in the menu.
     <TVFocusGuideView trapFocusUp trapFocusDown style={styles.menu} accessibilityRole="tablist">
-      <Text style={styles.appName}>Channel Desk</Text>
+      <Text style={styles.appName}>VidBento</Text>
       {state.routes.map((route, routeIndex) => {
         const item = TV_MENU_ITEMS.find((menuItem) => menuItem.routeName === route.name);
 

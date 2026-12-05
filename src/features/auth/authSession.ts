@@ -39,7 +39,7 @@ export type RestoredSessionResult =
  */
 export class GoogleAccessRevokedError extends Error {
   constructor(options?: { cause?: unknown }) {
-    super('Channel Desk no longer has access to your Google account. Please sign in again.', options);
+    super('VidBento no longer has access to your Google account. Please sign in again.', options);
     this.name = 'GoogleAccessRevokedError';
   }
 }

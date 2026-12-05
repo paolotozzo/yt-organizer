@@ -27,7 +27,7 @@ export function OpenSourceLicensesScreen() {
         renderItem={({ item }) => <OpenSourcePackageRow openSourcePackage={item} />}
         ListHeaderComponent={
           <Text style={styles.intro}>
-            Channel Desk is built with these open-source packages. Thank you to their authors.
+            VidBento is built with these open-source packages. Thank you to their authors.
           </Text>
         }
         contentContainerStyle={{ paddingBottom: bottom + spacing.large }}

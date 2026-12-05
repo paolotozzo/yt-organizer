@@ -56,7 +56,7 @@ type AuthContextValue = {
 };
 
 const ACCESS_REVOKED_MESSAGE =
-  'Channel Desk no longer has access to your Google account, so its data was deleted from this device. Sign in to start again.';
+  'VidBento no longer has access to your Google account, so its data was deleted from this device. Sign in to start again.';
 
 
 const AuthContext = createContext<AuthContextValue | null>(null);

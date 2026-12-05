@@ -102,7 +102,7 @@ function TopicRows() {
         emptyContent={
           <Text style={styles.emptyMessage}>
             {library.folders.length === 0
-              ? 'No topics yet. Create topics in Channel Desk on your phone.'
+              ? 'No topics yet. Create topics in VidBento on your phone.'
               : isCheckingLengths
                 ? SHORTS_CHECK_MESSAGE
                 : 'No videos yet. Checking your channels for new uploads…'}

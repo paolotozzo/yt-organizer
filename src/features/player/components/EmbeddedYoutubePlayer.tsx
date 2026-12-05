@@ -130,16 +130,16 @@ function YoutubePlayerPage({
     webViewRef.current?.injectJavaScript(`${script}; true;`);
   }, []);
 
-  const pause = useCallback(() => runInPage('window.channelDesk.pause()'), [runInPage]);
+  const pause = useCallback(() => runInPage('window.vidBentoPlayer.pause()'), [runInPage]);
 
   useImperativeHandle(
     ref,
     () => ({
-      seekTo: (seconds) => runInPage(`window.channelDesk.seekTo(${Number(seconds)})`),
-      seekBy: (seconds) => runInPage(`window.channelDesk.seekBy(${Number(seconds)})`),
-      togglePlayback: () => runInPage('window.channelDesk.togglePlayback()'),
-      setPlaybackRate: (rate) => runInPage(`window.channelDesk.setPlaybackRate(${Number(rate)})`),
-      requestStatus: () => runInPage('window.channelDesk.reportStatus()'),
+      seekTo: (seconds) => runInPage(`window.vidBentoPlayer.seekTo(${Number(seconds)})`),
+      seekBy: (seconds) => runInPage(`window.vidBentoPlayer.seekBy(${Number(seconds)})`),
+      togglePlayback: () => runInPage('window.vidBentoPlayer.togglePlayback()'),
+      setPlaybackRate: (rate) => runInPage(`window.vidBentoPlayer.setPlaybackRate(${Number(rate)})`),
+      requestStatus: () => runInPage('window.vidBentoPlayer.reportStatus()'),
     }),
     [runInPage],
   );
@@ -151,7 +151,7 @@ function YoutubePlayerPage({
 
     loadedVideoIdRef.current = videoId;
     runInPage(
-      `window.channelDesk.loadVideo(${JSON.stringify(videoId)}, ${Number(startSeconds)})`,
+      `window.vidBentoPlayer.loadVideo(${JSON.stringify(videoId)}, ${Number(startSeconds)})`,
     );
     // Only a new video reloads; the start position is read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps

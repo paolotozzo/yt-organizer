@@ -51,7 +51,7 @@ export function InboxScreen() {
 }
 
 function ChannelGrid() {
-  const { library, subscribedChannels } = useChannelInbox();
+  const { library, subscribedChannels, sortErrorMessage } = useChannelInbox();
   const [requestedFilter, setRequestedFilter] = useState<ChannelFilter>(ALL_CHANNELS_FILTER);
   const [searchQuery, setSearchQuery] = useState('');
   const [isNewTopicDialogVisible, setIsNewTopicDialogVisible] = useState(false);
@@ -112,6 +112,7 @@ function ChannelGrid() {
           onPress={() => setIsNewTopicDialogVisible(true)}
         />
       </View>
+      {sortErrorMessage ? <Text style={styles.sortError}>{sortErrorMessage}</Text> : null}
 
       <ScrollView
         horizontal
@@ -202,6 +203,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: tvSpacing.medium,
     marginTop: tvSpacing.medium,
+    paddingHorizontal: tvSpacing.large,
+  },
+  sortError: {
+    color: colors.warning,
+    fontSize: tvFontSizes.body,
+    marginTop: tvSpacing.small,
     paddingHorizontal: tvSpacing.large,
   },
   searchField: {

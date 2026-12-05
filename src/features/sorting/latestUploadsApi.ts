@@ -13,18 +13,83 @@ type PlaylistItemListResponse = {
 };
 
 /**
- * Publish time of the channel's newest upload, or null when it has none. Reads the free
- * uploads feed first and only spends a quota unit on the Data API when the feed fails.
+ * Share of the channels in one run whose feed may fail and still be asked from the Data API.
+ * When feeds fail more than this, YouTube's feeds are likely down or blocking the app, and
+ * falling back for every channel would spend a quota unit each (200 for 200 channels, every hour).
  */
-export async function fetchLatestUploadTime(
+const MAX_FEED_FALLBACK_SHARE = 0.2;
+/** Small runs still get a few fallbacks, so one or two odd channels don't stop them. */
+const MIN_FEED_FALLBACKS = 3;
+
+/** Thrown when too many feeds failed in a run to keep asking the Data API instead. */
+export class UploadFeedsUnavailableError extends Error {
+  constructor() {
+    super("Latest upload sort unavailable: YouTube's upload feeds aren't answering. Try again later.");
+    this.name = 'UploadFeedsUnavailableError';
+  }
+}
+
+/**
+ * Circuit breaker for the feed-to-API fallback in one run: allows a fallback for up to ~20% of
+ * the run's channels, then opens and refuses every further one.
+ */
+export class FeedFallbackBreaker {
+  private readonly maxFallbacks: number;
+  private fallbackCount = 0;
+
+  constructor(channelCount: number) {
+    this.maxFallbacks = Math.max(
+      MIN_FEED_FALLBACKS,
+      Math.floor(channelCount * MAX_FEED_FALLBACK_SHARE),
+    );
+  }
+
+  get isOpen(): boolean {
+    return this.fallbackCount >= this.maxFallbacks;
+  }
+
+  /** Records a failed feed. Returns whether the Data API may still be asked for that channel. */
+  tryFallback(): boolean {
+    if (this.isOpen) {
+      return false;
+    }
+
+    this.fallbackCount += 1;
+    return true;
+  }
+}
+
+export type LatestUploadSources = {
+  fetchFromFeed: (channelId: string) => Promise<number | null>;
+  fetchFromApi: (accessToken: string, channelId: string) => Promise<number | null>;
+};
+
+const defaultLatestUploadSources: LatestUploadSources = {
+  fetchFromFeed: async (channelId) =>
+    (await fetchLatestUploadFromFeed(channelId))?.publishedAt ?? null,
+  fetchFromApi: (accessToken, channelId) => fetchLatestUploadTimeFromApi(accessToken, channelId),
+};
+
+/**
+ * Publish time of the channel's newest upload, or null when it has none. Reads the free
+ * uploads feed first and only spends a quota unit on the Data API when the feed fails and
+ * `breaker` still allows it.
+ */
+async function fetchLatestUploadTime(
   accessToken: string,
   channelId: string,
+  breaker: FeedFallbackBreaker,
+  sources: LatestUploadSources,
 ): Promise<number | null> {
   try {
-    return (await fetchLatestUploadFromFeed(channelId))?.publishedAt ?? null;
+    return await sources.fetchFromFeed(channelId);
   } catch (feedError) {
+    if (!breaker.tryFallback()) {
+      throw new UploadFeedsUnavailableError();
+    }
+
     console.warn(`Uploads feed failed for channel ${channelId}, asking the API`, feedError);
-    return fetchLatestUploadTimeFromApi(accessToken, channelId);
+    return sources.fetchFromApi(accessToken, channelId);
   }
 }
 
@@ -61,21 +126,26 @@ async function fetchLatestUploadTimeFromApi(
 
 export type LatestUploadsCheckResult = {
   freshChecks: LatestUploadCache;
-  /** Set when a quota or session error stopped the run early. The checks so far are kept. */
-  stoppedBecause: YoutubeApiError | null;
+  /**
+   * Set when a quota or session error, or too many failing feeds, stopped the run early. The
+   * checks so far are kept. Its message can be shown as is.
+   */
+  stoppedBecause: YoutubeApiError | UploadFeedsUnavailableError | null;
 };
 
 /**
  * Checks the latest upload of every given channel. A failure on one channel only skips that
- * channel, except quota and session errors, which stop the whole run.
+ * channel, except quota and session errors and an open feed breaker, which stop the whole run.
  */
 export async function checkLatestUploads(
   accessToken: string,
   channelIds: readonly string[],
   onProgress: (checkedCount: number) => void,
+  sources: LatestUploadSources = defaultLatestUploadSources,
 ): Promise<LatestUploadsCheckResult> {
   const freshChecks: LatestUploadCache = {};
-  let stoppingError: YoutubeApiError | null = null;
+  const breaker = new FeedFallbackBreaker(channelIds.length);
+  let stoppingError: LatestUploadsCheckResult['stoppedBecause'] = null;
 
   await mapWithConcurrency(
     channelIds,
@@ -86,11 +156,11 @@ export async function checkLatestUploads(
       }
 
       try {
-        const latestUploadAt = await fetchLatestUploadTime(accessToken, channelId);
+        const latestUploadAt = await fetchLatestUploadTime(accessToken, channelId, breaker, sources);
         freshChecks[channelId] = { checkedAt: Date.now(), latestUploadAt };
       } catch (error) {
         if (isStoppingError(error)) {
-          stoppingError = error;
+          stoppingError ??= error;
         } else {
           console.warn(`Could not check the latest upload of channel ${channelId}`, error);
         }
@@ -102,11 +172,12 @@ export async function checkLatestUploads(
   return { freshChecks, stoppedBecause: stoppingError };
 }
 
-function isStoppingError(error: unknown): error is YoutubeApiError {
+function isStoppingError(error: unknown): error is YoutubeApiError | UploadFeedsUnavailableError {
   return (
-    error instanceof YoutubeApiError &&
-    (error.httpStatus === 401 ||
-      error.reason === 'quotaExceeded' ||
-      error.reason === 'dailyLimitExceeded')
+    error instanceof UploadFeedsUnavailableError ||
+    (error instanceof YoutubeApiError &&
+      (error.httpStatus === 401 ||
+        error.reason === 'quotaExceeded' ||
+        error.reason === 'dailyLimitExceeded'))
   );
 }

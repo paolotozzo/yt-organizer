@@ -24,7 +24,7 @@ import {
   updateLatestUploadCache,
   type LatestUploadCache,
 } from './latestUploadCache';
-import { checkLatestUploads } from './latestUploadsApi';
+import { checkLatestUploads, type LatestUploadsCheckResult } from './latestUploadsApi';
 import { loadSortOrder, saveSortOrder } from './sortingStorage';
 
 const DEFAULT_SORT_ORDER: ChannelSortOrder = 'relevance';
@@ -286,7 +286,7 @@ async function refreshLatestUploads(
   channelIdsToCheck: string[],
   subscribedChannels: SubscribedChannel[],
   onProgress: (progress: SortProgress) => void,
-): Promise<{ cache: LatestUploadCache; stoppedBecause: YoutubeApiError | null }> {
+): Promise<{ cache: LatestUploadCache; stoppedBecause: LatestUploadsCheckResult['stoppedBecause'] }> {
   const totalCount = channelIdsToCheck.length;
   onProgress({ status: 'checkingUploads', checkedCount: 0, totalCount });
 

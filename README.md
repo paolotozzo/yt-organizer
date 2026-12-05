@@ -144,6 +144,15 @@ app (`@react-native-tvos/config-tv` adds the TV launcher entry and banner at pre
 
   `android/` holds whichever variant was prebuilt last; `npm run android` prebuilds the phone
   variant again. EAS profiles `development_tv` and `preview_tv` build the TV app in the cloud.
+- **Store builds**: `production` (phone) and `production_tv` (TV) both auto-increment the
+  versionCode EAS keeps remotely (`appVersionSource: remote`). Phone and TV share the package
+  name, so they share that counter and every build gets a versionCode no other build has, which
+  Play requires when the phone and TV releases live in one listing.
+
+  ```sh
+  npx eas-cli@latest build --profile production --platform android
+  npx eas-cli@latest build --profile production_tv --platform android
+  ```
 
 ## Google Cloud configuration
 

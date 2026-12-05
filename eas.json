@@ -31,6 +31,12 @@
       "env": {
         "EXPO_TV": "1"
       }
+    },
+    "production_tv": {
+      "extends": "production",
+      "env": {
+        "EXPO_TV": "1"
+      }
     }
   }
 }

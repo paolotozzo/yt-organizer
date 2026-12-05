@@ -23,7 +23,7 @@ export function SignInScreen() {
     <View style={styles.screen}>
       <View style={styles.intro}>
         <Text style={styles.title}>VidBento</Text>
-        <Text style={styles.subtitle}>Your YouTube subscriptions, organized into topics.</Text>
+        <Text style={styles.subtitle}>Organize the channels you follow into topics.</Text>
         <TvLegalAgreementNote />
       </View>
 
@@ -34,6 +34,12 @@ export function SignInScreen() {
           <>
             <Text style={styles.panelText}>
               Sign in with your Google account. You will approve it on your phone.
+            </Text>
+            <Text style={styles.permissionText}>
+              Google will ask you to let VidBento manage your YouTube account. It uses this only
+              to list the channels you follow and your playlists, and to save a video to one of
+              your playlists when you ask.
+              It never posts, comments, subscribes or deletes anything.
             </Text>
             {errorMessage ? <Text style={styles.errorMessage}>{errorMessage}</Text> : null}
             <TvButton
@@ -130,6 +136,11 @@ const styles = StyleSheet.create({
   panelText: {
     color: colors.textSecondary,
     fontSize: tvFontSizes.title,
+  },
+  permissionText: {
+    color: colors.textSecondary,
+    fontSize: tvFontSizes.body,
+    lineHeight: 24,
   },
   verificationUrl: {
     color: colors.textPrimary,

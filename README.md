@@ -1,58 +1,72 @@
 # VidBento (yt-organizer)
 
-A React Native + Expo app to organize a YouTube channel and get more out of its content.
+VidBento organizes the YouTube channels you follow into topics and helps you watch what they
+upload. It runs on Android and iOS phones and on Google TV, built with React Native and Expo.
 
-Users sign in with Google and grant every YouTube permission (the app is in Google's
-"Testing" mode; the scope list will be trimmed before publishing).
+The app only works with the user's subscriptions and playlists. It doesn't look at or change
+the user's own channel, and it never posts, comments, subscribes or deletes anything on YouTube.
 
-## Features
+## What the app does
 
-**Organized inbox.** The home screen lists the user's YouTube subscriptions
-(Data API `subscriptions.list`, `mine=true`) under topic folders they create:
+The app has four tabs, plus a player and a settings screen.
 
-- Create, rename and delete folders. Deleting a folder only takes it off its channels.
-- A channel can be in several topics. Select channels and tap "Topics…" (or the folder
-  button on a channel's page): like Gmail labels, a box is checked when every selected
-  channel has that topic, shows a dash when only some do, and Done applies the changes.
-  "Remove" inside a topic takes the channels out of that topic only.
-- Drag folders to reorder them (long press the row, or touch the handle).
-- Pin folders to keep them on top, and pin channels to the top of a folder.
-- Channels with no topic stay visible under "Unassigned"; pull down to refresh.
-- Tap a channel to see its videos (uploads playlist plus `videos.list` for length and views,
-  2 quota units per 20 videos); tap a video to open it in YouTube. Long press a channel to
-  start selecting.
-- Save a video from the button beside it. **Your lists** are kept on the phone: free and
-  instant, and tapping a list again takes the video out. **YouTube playlists** are listed below
-  them (`playlistItems.insert`, 50 quota units each). Watch later isn't offered: YouTube no
-  longer lets apps add to it. Open your lists from the bookmark button on the inbox, where you
-  can also rename or delete a list and remove videos from it.
-- Sort channels by **Relevance** or **Unread** (YouTube's own orders from `subscriptions.list`),
-  **Latest upload** (each channel's public uploads feed, `youtube.com/feeds/videos.xml`, which
-  costs no quota; the uploads playlist via `playlistItems.list`, 1 unit, only when a feed
-  fails), or **A to Z**. Rows show YouTube's "new items" count.
+- **Home.** The user's YouTube subscriptions, filed under topics they create (a channel can be
+  in several topics, like Gmail labels). Search by name, sort by relevance, unread, latest
+  upload or A to Z, pin topics and channels, and drag topics to reorder them. Channels with no
+  topic stay under "Unassigned". A channel's page has Videos, Shorts and Playlists tabs.
+- **Topics.** Each topic as one feed: the newest uploads of all its channels, newest first.
+- **Today.** A random viewing plan for a chosen amount of time, made from this week's unplayed
+  uploads in the user's topics, and the latest videos per topic.
+- **Your list.** Continue watching (videos started in the app and not finished, for 30 days)
+  and lists the user keeps in the app, such as Watch later. Saving a video can also add it to
+  one of the user's YouTube playlists.
+- **Player.** Videos play in the app with YouTube's embedded player (the privacy-enhanced
+  player for Made for Kids videos). It shows chapters from description timestamps and counts
+  down to the next video in a list or plan.
+- **Settings.** Hide Shorts, Clear cached data, Sign out, Disconnect YouTube account (revokes
+  the app's Google access and deletes the user's data on the device) and Delete my data.
+
+Topics, lists, watch progress, the sort order and today's plan are the user's own data. They
+are kept **on the device** (SQLite, one set per Google account) and aren't synced between
+devices yet.
+
+## Google permissions
+
+| App | Scopes | Why |
+| --- | --- | --- |
+| Phone | `youtube.readonly` | Read the subscriptions, channels, playlists and videos the app shows |
+| Phone | `youtube` | Save a video to the user's playlists (`playlistItems.insert`), the only write |
+| Google TV | `youtube`, `openid`, `email`, `profile` | Google's device flow allows no read-only YouTube scope, so the TV uses the main one for the same features |
+
+The list lives in `src/features/auth/youtubeScopes.ts`. Google's verification wants the narrowest
+scopes that cover the shipped features, so add a scope only together with a feature that needs
+it, and update the sign-in text (`src/features/auth/screens/SignInScreen*.tsx`) and this table.
 
 ## Caching YouTube data
 
 Data from YouTube is cached on the device (AsyncStorage, per Google account), so the app opens
-instantly and spends little quota. Cache ages are set in `src/features/youtube/youtubeCachePolicy.ts`:
+fast and spends little quota. Topic feeds and latest-upload checks read each channel's free
+uploads feed (`youtube.com/feeds/videos.xml`), which costs no quota. Cache ages are set in
+`src/features/youtube/youtubeCachePolicy.ts`:
 
 | Data | Reused for |
 | --- | --- |
 | Subscription list and "new" counts | 6 hours (shown at once even when older, then replaced) |
 | Relevance and unread rankings | 6 hours |
 | Latest upload per channel | 1 hour (15 minutes on pull to refresh) |
-| First page of a channel's videos | 1 hour, then kept while the channel's free uploads feed shows no new video |
-| Your playlists (for saving videos) | 6 hours |
+| A channel's videos, a topic's feed, a playlist's first page | 1 hour |
+| Your playlists, a channel's playlists | 6 hours |
+| A channel's banner and description | 24 hours |
 
 - **Pull to refresh** always asks YouTube again.
-- **Clear cached data** (tap your avatar) deletes all cached YouTube data and reloads it.
-  Folders and the sort choice are kept.
+- **Clear cached data** (Settings) deletes all cached YouTube data and reloads it. Topics and
+  lists are kept.
+- **30-day limit.** YouTube's API policies allow keeping API data for at most 30 days. Copies kept
+  beyond the cache (in saved lists, watch progress, video lengths) are fetched again after 25
+  days and deleted after 30 (`src/features/youtube/apiDataRetention.ts`).
 - **Changing a data shape or the requested fields?** Bump `YOUTUBE_CACHE_SCHEMA_VERSION` in
   `src/features/youtube/youtubeDataCacheKeys.ts`. On the next launch every entry from an older
   version is deleted, so stale shapes are never read.
-
-YouTube has no folder API, so folders are stored **on the device** (AsyncStorage, one
-library per Google account). They are not synced between devices yet.
 
 ## Requirements
 
@@ -117,7 +131,8 @@ app (`@react-native-tvos/config-tv` adds the TV launcher entry and banner at pre
   GOOGLE_TV_OAUTH_CLIENT_SECRET=...
   ```
 
-  The device flow only allows the main `youtube` scope, so the TV app has no analytics access.
+  The device flow doesn't allow `youtube.readonly`, so the TV app asks for the main `youtube`
+  scope (see Google permissions).
 - **Build locally** (needs JDK 17 and the Android SDK, e.g. `brew install openjdk@17` and
   `brew install --cask android-commandlinetools`), with the TV connected over wireless debugging
   (`adb mdns services`, then `adb pair` / `adb connect`):
@@ -159,20 +174,31 @@ SHA-1 or package mismatch.
 
 ## Project structure
 
+TV versions of screens sit next to the phone ones as `*.tv.tsx` (see Run on Google TV).
+
 ```
 src/
-  app/                 Expo Router screens and layouts
-    (inbox)/           Signed-in screens: the inbox and a folder's contents
-  components/          Shared UI components
-  config/              Runtime access to app config values
-  features/auth/       Google sign-in, session state, YouTube scopes
-  features/subscriptions/  Fetching the user's subscriptions from the YouTube Data API
-  features/folders/    Folder library rules (pure, unit tested) and on-device storage
-  features/sorting/    Channel sort orders and latest-upload checks
-  features/youtube/    Shared YouTube Data API client and the versioned on-device cache
-  features/videos/     A channel's video list: API, formatting, the video card and save sheet
-  features/playlists/  The user's YouTube playlists and adding videos to them
-  features/savedLists/ Video lists kept on the phone (pure, unit tested) behind a store
-  features/inbox/      Inbox state provider and its UI components
-  theme/               Dark color palette and spacing
+  app/                    Expo Router routes; each file re-exports a screen
+    (inbox)/(tabs)/       Home, Topics, Today and Your list
+    (inbox)/              Channel, topic, playlist, list, watch and settings screens
+  components/             Shared UI components (tv/ for the TV ones)
+  config/                 Runtime access to app config values
+  features/auth/          Google sign-in (phone and TV device flow), session, YouTube scopes
+  features/subscriptions/ The user's subscriptions from the YouTube Data API
+  features/folders/       Topic library rules (pure, unit tested) and storage
+  features/inbox/         Home: channels under topics, search and selection
+  features/sorting/       Channel sort orders and latest-upload checks
+  features/channels/      A channel's page: profile and Videos, Shorts, Playlists tabs
+  features/topics/        Topic feeds built from the channels' uploads feeds
+  features/today/         The daily viewing plan
+  features/savedLists/    Lists kept in the app (pure, unit tested) behind a store
+  features/playlists/     The user's and channels' YouTube playlists, saving to them
+  features/videos/        Video lists, lengths, formatting, the video card and save sheet
+  features/player/        Embedded player, chapters, Up next, watch progress
+  features/shorts/        Telling Shorts apart and Hide Shorts
+  features/settings/      Settings, About, account actions, legal links
+  features/userData/      On-device storage of the user's data and deleting it
+  features/youtube/       YouTube Data API client, on-device cache and data retention
+  features/navigation/    Tab layouts for phone and TV
+  theme/                  Colors and spacing
 ```

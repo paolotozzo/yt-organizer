@@ -3,7 +3,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { YOUTUBE_SCOPES } from '@/features/auth/youtubeScopes';
 import {
   PRIVACY_POLICY_URL,
   TERMS_OF_USE_URL,
@@ -20,14 +19,16 @@ export function SignInScreen() {
       <View style={styles.hero}>
         <Text style={styles.title}>VidBento</Text>
         <Text style={styles.subtitle}>
-          Organize your YouTube channel and get more out of every video.
+          Organize the channels you follow into topics, and catch up on their newest videos.
         </Text>
       </View>
 
       <View style={styles.footer}>
         <Text style={styles.permissionsNote}>
-          You will be asked to grant {YOUTUBE_SCOPES.length} YouTube permissions so the app can
-          show your subscriptions and save videos to your playlists.
+          Google will ask you to let VidBento see your YouTube account, so it can list the
+          channels you follow and your playlists, and manage it, so it can save a video to one of
+          your playlists when you ask. VidBento never posts, comments, subscribes or deletes
+          anything on YouTube.
         </Text>
 
         {errorMessage ? <Text style={styles.errorMessage}>{errorMessage}</Text> : null}

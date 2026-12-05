@@ -1,3 +1,5 @@
+import { RequestTimeoutError, resilientFetch } from '@/utils/resilientFetch';
+
 const YOUTUBE_DATA_API_BASE_URL = 'https://www.googleapis.com/youtube/v3';
 
 type YoutubeErrorResponse = {
@@ -73,19 +75,22 @@ async function requestYoutubeResource<ResponseBody>(
   let response: Response;
 
   try {
-    response = await fetch(url, {
-      method: write?.method ?? 'GET',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/json',
-        ...(write ? { 'Content-Type': 'application/json' } : {}),
+    response = await resilientFetch(
+      url,
+      {
+        method: write?.method ?? 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: 'application/json',
+          ...(write ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: write ? JSON.stringify(write.body) : undefined,
       },
-      body: write ? JSON.stringify(write.body) : undefined,
-    });
+      // A write whose answer was lost may have gone through; retrying could save a video twice.
+      { retry: !write },
+    );
   } catch (error) {
-    throw new YoutubeApiError('Could not reach YouTube. Check your connection and try again.', {
-      cause: error,
-    });
+    throw new YoutubeApiError(describeUnreachable(error), { cause: error });
   }
 
   if (response.status === 401) {
@@ -97,6 +102,12 @@ async function requestYoutubeResource<ResponseBody>(
   }
 
   return (await response.json()) as ResponseBody;
+}
+
+function describeUnreachable(error: unknown): string {
+  return error instanceof RequestTimeoutError
+    ? 'YouTube took too long to answer. Check your connection and try again.'
+    : 'Could not reach YouTube. Check your connection and try again.';
 }
 
 async function toYoutubeApiError(response: Response): Promise<YoutubeApiError> {

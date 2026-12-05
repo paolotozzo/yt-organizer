@@ -145,7 +145,8 @@ describe('revokeGoogleToken', () => {
   });
 
   it('fails on any other answer, so access is never left granted unknowingly', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(503, { error: 'backend_error' }));
+    // A 5xx answer is retried once, so both attempts fail here.
+    fetchMock.mockResolvedValue(jsonResponse(503, { error: 'backend_error' }));
 
     await expect(revokeGoogleToken('refresh-token')).rejects.toBeInstanceOf(
       DeviceAuthorizationError,
@@ -163,7 +164,7 @@ describe('refreshGoogleAccessToken', () => {
   });
 
   it('reports other failures as failed, which never erases data', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(500, { error: 'internal_failure' }));
+    fetchMock.mockResolvedValue(jsonResponse(500, { error: 'internal_failure' }));
 
     await expect(refreshGoogleAccessToken(client, 'refresh-token')).rejects.toMatchObject({
       reason: 'failed',

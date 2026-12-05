@@ -1,4 +1,5 @@
 import type { ChannelVideo } from '@/features/videos/channelVideo';
+import { resilientFetch } from '@/utils/resilientFetch';
 
 /**
  * YouTube publishes a public Atom feed of each channel's 15 newest uploads. It needs no
@@ -142,7 +143,7 @@ async function fetchChannelUploadsFeed(channelId: string): Promise<string | null
   let response: Response;
 
   try {
-    response = await fetch(buildChannelUploadsFeedUrl(channelId), {
+    response = await resilientFetch(buildChannelUploadsFeedUrl(channelId), {
       headers: { Accept: 'application/atom+xml' },
     });
   } catch (error) {

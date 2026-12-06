@@ -43,3 +43,6 @@ yarn-error.*
 # build output of local native modules
 /modules/*/android/build/
 /modules/*/android/.cxx/
+
+# remote build output (scripts/buildmac.sh)
+build-out/

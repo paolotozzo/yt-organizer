@@ -1,9 +1,10 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { StatusView } from '@/components/StatusView';
 import { TvButton } from '@/components/tv/TvButton';
-import { TvChip } from '@/components/tv/TvChip';
+import { type TvChoice, TvChoiceDialog } from '@/components/tv/TvChoiceDialog';
+import { TvFocusRow } from '@/components/tv/TvFocusRow';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
@@ -28,7 +29,7 @@ const LATEST_VIDEOS_PER_TOPIC = 10;
 
 /**
  * Today on Google TV: the same random viewing plan as the phone, sized to the time picked with
- * the chips, as a row to play through; then the newest videos of each topic.
+ * the time selector, as a row to play through; then the newest videos of each topic.
  */
 export function TodayScreen() {
   const inbox = useChannelInbox();
@@ -75,21 +76,16 @@ function TodayBriefingView() {
     }
   }, [firstUnwatchedItem, planVideos, playVideo]);
 
-  // The queue's own actions sit with its title, apart from the time and Shorts settings above.
-  const queueActions = (
-    <>
-      {firstUnwatchedItem ? <TvButton label="Play all" iconName="play" onPress={playAll} /> : null}
-      <TvButton label="New list" iconName="shuffle-variant" onPress={briefing.createNewPlan} />
-    </>
-  );
-
   const header = (
     <View style={styles.headerSections}>
       <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">
-          Today
-        </Text>
-        <Text style={styles.subtitle}>{describeBriefingStatus(briefing)}</Text>
+        <View style={styles.headerTexts}>
+          <Text style={styles.title} accessibilityRole="header">
+            Today
+          </Text>
+          <Text style={styles.subtitle}>{describeBriefingStatus(briefing)}</Text>
+        </View>
+        <TvHideShortsChip />
       </View>
 
       {briefing.channelCount === 0 ? (
@@ -101,20 +97,20 @@ function TodayBriefingView() {
         <Text style={styles.message}>Preparing your day…</Text>
       ) : (
         <>
-          <View style={styles.controls}>
-            <Text style={styles.controlsLabel}>Time today</Text>
-            {DAILY_BUDGET_CHOICES_MINUTES.map((minutes) => (
-              <TvChip
-                key={minutes}
-                label={formatMinutes(minutes * 60)}
-                isSelected={briefing.budgetMinutes === minutes}
-                onSelect={() => briefing.setBudgetMinutes(minutes)}
-                selectsOnFocus={false}
-              />
-            ))}
-            <View style={styles.controlsGap} />
-            <TvHideShortsChip />
-          </View>
+          <TvFocusRow style={styles.controls}>
+            <TvDailyTimePicker
+              budgetMinutes={briefing.budgetMinutes}
+              onPick={briefing.setBudgetMinutes}
+            />
+            {firstUnwatchedItem ? (
+              <TvButton label="Play all" iconName="play" onPress={playAll} />
+            ) : null}
+            <TvButton
+              label="New list"
+              iconName="shuffle-variant"
+              onPress={briefing.createNewPlan}
+            />
+          </TvFocusRow>
 
           {briefing.isPlanReady && planVideos.length > 0 ? (
             <TvVideoRow
@@ -122,17 +118,13 @@ function TodayBriefingView() {
               videos={planVideos}
               now={now}
               onPlay={playVideo}
-              actions={queueActions}
             />
           ) : (
-            <View style={styles.queueMessage}>
-              <Text style={styles.message}>
-                {briefing.isPlanReady
-                  ? 'No unplayed videos from this week fit your time. Pick a longer time.'
-                  : 'Preparing your queue…'}
-              </Text>
-              {queueActions}
-            </View>
+            <Text style={styles.message}>
+              {briefing.isPlanReady
+                ? 'No unplayed videos from this week fit your time. Pick a longer time.'
+                : 'Preparing your queue…'}
+            </Text>
           )}
         </>
       )}
@@ -191,6 +183,42 @@ function describeBriefingStatus({ feeds, isCheckingForShorts }: TodayBriefing): 
   return 'Made from this week’s uploads in your topics';
 }
 
+const DAILY_TIME_CHOICES: readonly TvChoice<number>[] = DAILY_BUDGET_CHOICES_MINUTES.map(
+  (minutes) => ({ value: minutes, label: formatMinutes(minutes * 60) }),
+);
+
+/** The time for today's plan: a button showing the current time that opens the choices. */
+function TvDailyTimePicker({
+  budgetMinutes,
+  onPick,
+}: {
+  budgetMinutes: number;
+  onPick: (minutes: number) => void;
+}) {
+  const [isDialogVisible, setIsDialogVisible] = useState(false);
+
+  return (
+    <>
+      <TvButton
+        label={`Time today: ${formatMinutes(budgetMinutes * 60)}`}
+        iconName="clock-outline"
+        onPress={() => setIsDialogVisible(true)}
+      />
+      <TvChoiceDialog
+        isVisible={isDialogVisible}
+        title="Time today"
+        choices={DAILY_TIME_CHOICES}
+        selectedValue={budgetMinutes}
+        onPick={(minutes) => {
+          onPick(minutes);
+          setIsDialogVisible(false);
+        }}
+        onClose={() => setIsDialogVisible(false)}
+      />
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -201,8 +229,14 @@ const styles = StyleSheet.create({
     paddingBottom: tvSpacing.large,
   },
   header: {
-    gap: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tvSpacing.medium,
     paddingHorizontal: tvSpacing.large,
+  },
+  headerTexts: {
+    flex: 1,
+    gap: 2,
   },
   title: {
     color: colors.textPrimary,
@@ -219,24 +253,9 @@ const styles = StyleSheet.create({
     gap: tvSpacing.small,
     paddingHorizontal: tvSpacing.large,
   },
-  controlsLabel: {
-    marginRight: tvSpacing.small,
-    color: colors.textSecondary,
-    fontSize: tvFontSizes.body,
-  },
-  controlsGap: {
-    flex: 1,
-  },
-  queueMessage: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: tvSpacing.small,
-    paddingRight: tvSpacing.large,
-  },
   message: {
     paddingHorizontal: tvSpacing.large,
     color: colors.textSecondary,
-    flexShrink: 1,
     fontSize: tvFontSizes.title,
   },
 });

@@ -6,7 +6,8 @@ import { RECENT_UPLOAD_AGE_MILLISECONDS, type TopicVideo } from '@/features/topi
 export const ESTIMATED_DURATION_SECONDS = 15 * 60;
 /** Shorts and teasers don't belong in a viewing plan. */
 export const MINIMUM_PLAN_VIDEO_SECONDS = 60;
-export const MAX_PLAN_ITEM_COUNT = 10;
+/** Room for the longest budget, 3 h, even with short videos; it only guards a runaway plan. */
+export const MAX_PLAN_ITEM_COUNT = 30;
 /** Less time than this left in the budget is not worth another video. */
 const MINIMUM_REMAINING_SECONDS = 3 * 60;
 /**

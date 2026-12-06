@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { FilterPill } from '@/components/FilterPill';
+import { formatMinutes } from '@/features/videos/videoFormatting';
 import { spacing } from '@/theme/colors';
 
 type BudgetPickerProps = {
@@ -16,7 +17,7 @@ export function BudgetPicker({ choicesMinutes, selectedMinutes, onSelect }: Budg
       {choicesMinutes.map((minutes) => (
         <FilterPill
           key={minutes}
-          label={`${minutes} min`}
+          label={formatMinutes(minutes * 60)}
           isSelected={minutes === selectedMinutes}
           onPress={() => onSelect(minutes)}
         />

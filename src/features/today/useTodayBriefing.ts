@@ -23,7 +23,7 @@ import { describePlan, pickRandomPlanVideoIds, type DailyPlan } from './dailyPla
 import { useSavedPlan, type SavedPlan } from './useSavedPlan';
 
 /** The budgets offered on the plan card, in minutes. */
-export const DAILY_BUDGET_CHOICES_MINUTES = [15, 30, 60, 90] as const;
+export const DAILY_BUDGET_CHOICES_MINUTES = [15, 30, 60, 90, 120, 150, 180] as const;
 const DEFAULT_DAILY_BUDGET_MINUTES = 30;
 const DAILY_BUDGET_STORAGE_KEY = 'today:budgetMinutes';
 

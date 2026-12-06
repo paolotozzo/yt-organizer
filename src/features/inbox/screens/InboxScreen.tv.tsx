@@ -5,6 +5,7 @@ import { FlatList, ScrollView, StyleSheet, Text, TVFocusGuideView, View } from '
 import { StatusView } from '@/components/StatusView';
 import { TvButton } from '@/components/tv/TvButton';
 import { TvChip } from '@/components/tv/TvChip';
+import { TvFocusRow } from '@/components/tv/TvFocusRow';
 import { TvTextField } from '@/components/tv/TvTextField';
 import { findFolder, type FolderLibrary } from '@/features/folders/folderLibrary';
 import { getUnassignedChannels } from '@/features/folders/folderViews';
@@ -103,7 +104,7 @@ function ChannelGrid() {
         <Text style={styles.subtitle}>{describeChannelCount(visibleChannels.length)}</Text>
       </View>
 
-      <View style={styles.toolbar}>
+      <TvFocusRow style={styles.toolbar}>
         <TvTextField
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -118,29 +119,38 @@ function ChannelGrid() {
           iconName="folder-plus-outline"
           onPress={() => setIsNewTopicDialogVisible(true)}
         />
-      </View>
+      </TvFocusRow>
       {sortErrorMessage ? <Text style={styles.sortError}>{sortErrorMessage}</Text> : null}
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.chipRow}
-        contentContainerStyle={styles.chipRowContent}
-      >
-        {chipFilters.map((chip) => (
-          <TvChip
-            key={chip.key}
-            label={chip.label}
-            isSelected={isSameChannelFilter(channelFilter, chip.filter)}
-            onSelect={() => setRequestedFilter(chip.filter)}
-          />
-        ))}
-      </ScrollView>
+      <TvFocusRow>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipRow}
+          contentContainerStyle={styles.chipRowContent}
+        >
+          {chipFilters.map((chip) => (
+            <TvChip
+              key={chip.key}
+              label={chip.label}
+              isSelected={isSameChannelFilter(channelFilter, chip.filter)}
+              onSelect={() => setRequestedFilter(chip.filter)}
+            />
+          ))}
+        </ScrollView>
+      </TvFocusRow>
 
-      {/* trapFocusRight: right on the last column stays put instead of jumping up to the chips. */}
+      {/*
+        The grid is one focus block, like the rows above it (see TvFocusRow): coming down from the
+        chips lands on the channel last focused, or the first one, and right on the last column
+        stays put instead of jumping up to the chips. Blocks that span the screen's width also keep
+        the remote's up and down on the next block: Android ranks a wide block by its middle, so a
+        lone row of cards would otherwise beat the chip row from a button at the toolbar's end.
+      */}
       <TVFocusGuideView
         style={styles.grid}
         onLayout={(event) => setGridHeight(event.nativeEvent.layout.height)}
+        autoFocus
         trapFocusRight
       >
         {gridHeight === undefined ? null : (

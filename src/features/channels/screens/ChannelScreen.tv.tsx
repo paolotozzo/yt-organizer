@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { TvChip } from '@/components/tv/TvChip';
+import { TvFocusRow } from '@/components/tv/TvFocusRow';
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
   CHANNEL_TABS,
@@ -61,7 +62,7 @@ export function ChannelScreen() {
             </Text>
           </View>
         </View>
-        <View style={styles.tabs} accessibilityRole="tablist">
+        <TvFocusRow style={styles.tabs} accessibilityRole="tablist">
           {CHANNEL_TABS.map((tab) => (
             <TvChip
               key={tab.key}
@@ -72,7 +73,7 @@ export function ChannelScreen() {
               selectsOnFocus={false}
             />
           ))}
-        </View>
+        </TvFocusRow>
       </View>
 
       {UPLOADS_TAB_KEYS.filter((tabKey) => openedTabs.has(tabKey)).map((tabKey) => (

@@ -4,7 +4,7 @@ import { youtubeCacheEntryNames, youtubeCacheMaxAge } from '@/features/youtube/y
 import { useCachedYoutubeResource } from '@/features/youtube/useCachedYoutubeResource';
 
 import { isSubscribedChannelList, type SubscribedChannel } from './subscribedChannel';
-import { fetchAllSubscribedChannels } from './youtubeSubscriptionsApi';
+import { fetchSubscribedChannelSet } from './youtubeSubscriptionsApi';
 
 export type SubscribedChannelsState =
   | { status: 'loading' }
@@ -27,7 +27,7 @@ export function useSubscribedChannels(
   getAccessToken: () => Promise<string>,
 ): UseSubscribedChannelsResult {
   const fetchFreshChannels = useCallback(
-    async () => fetchAllSubscribedChannels(await getAccessToken(), 'alphabetical'),
+    async () => fetchSubscribedChannelSet(await getAccessToken()),
     [getAccessToken],
   );
 

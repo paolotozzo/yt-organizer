@@ -29,7 +29,8 @@ export const youtubeCacheMaxAge = {
 } as const;
 
 export const youtubeCacheEntryNames = {
-  subscriptions: 'subscriptions',
+  // Renamed from 'subscriptions' so short lists from the old alphabetical fetch aren't reused.
+  subscriptions: 'subscribedChannelSet',
   subscriptionRanking: (order: string) => `subscriptionRanking:${order}`,
   latestUploads: 'latestUploads',
   channelVideos: (channelId: string) => `channelVideos:${channelId}`,

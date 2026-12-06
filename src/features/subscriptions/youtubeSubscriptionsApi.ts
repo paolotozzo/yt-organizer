@@ -26,7 +26,32 @@ type YoutubeSubscriptionResource = {
 type YoutubeSubscriptionListResponse = {
   items?: YoutubeSubscriptionResource[];
   nextPageToken?: string;
+  pageInfo?: { totalResults?: number };
 };
+
+/**
+ * Fetches the full set of channels the user subscribes to, for deciding which channels the
+ * user follows. YouTube's alphabetical listing is unreliable: on 2026-12-06 it returned 433,
+ * 494 and 468 of one account's 572 channels on three fetches, missing different ones each
+ * time, while the relevance listing returned all 572. So this reads the relevance listing and,
+ * only if it still comes back short of YouTube's own total, adds what an alphabetical pass finds.
+ * Order is not meaningful: the app sorts channels itself.
+ */
+export async function fetchSubscribedChannelSet(accessToken: string): Promise<SubscribedChannel[]> {
+  const relevance = await fetchSubscriptionPages(accessToken, 'relevance');
+
+  if (relevance.totalResults === undefined || relevance.channels.length >= relevance.totalResults) {
+    return relevance.channels;
+  }
+
+  const alphabetical = await fetchSubscriptionPages(accessToken, 'alphabetical');
+  const channelIds = new Set(relevance.channels.map((channel) => channel.channelId));
+
+  return [
+    ...relevance.channels,
+    ...alphabetical.channels.filter((channel) => !channelIds.has(channel.channelId)),
+  ];
+}
 
 /**
  * Fetches every channel the signed-in user subscribes to (subscriptions.list with
@@ -37,9 +62,17 @@ export async function fetchAllSubscribedChannels(
   accessToken: string,
   order: SubscriptionListOrder,
 ): Promise<SubscribedChannel[]> {
+  return (await fetchSubscriptionPages(accessToken, order)).channels;
+}
+
+async function fetchSubscriptionPages(
+  accessToken: string,
+  order: SubscriptionListOrder,
+): Promise<{ channels: SubscribedChannel[]; totalResults: number | undefined }> {
   const channelsById = new Map<string, SubscribedChannel>();
   let pageToken: string | undefined;
   let pageCount = 0;
+  let totalResults: number | undefined;
 
   do {
     const page = await fetchYoutubeResource<YoutubeSubscriptionListResponse>(
@@ -56,11 +89,12 @@ export async function fetchAllSubscribedChannels(
       }
     }
 
+    totalResults ??= page.pageInfo?.totalResults;
     pageToken = page.nextPageToken;
     pageCount += 1;
   } while (pageToken && pageCount < MAX_PAGE_COUNT);
 
-  return [...channelsById.values()];
+  return { channels: [...channelsById.values()], totalResults };
 }
 
 function buildPageQuery(

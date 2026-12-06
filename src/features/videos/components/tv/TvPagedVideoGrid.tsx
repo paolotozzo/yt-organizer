@@ -67,6 +67,9 @@ export function TvPagedVideoGrid<Video extends ChannelVideo>({
       data={queue}
       keyExtractor={(video) => video.videoId}
       numColumns={TV_VIDEO_GRID_COLUMNS}
+      // Focus reaches the next item in one press even when it is fully off screen (see TvVideoRow).
+      snapToAlignment="item"
+      removeClippedSubviews={false}
       renderItem={({ item, index }) => (
         <TvVideoCard
           video={item}

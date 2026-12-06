@@ -30,10 +30,25 @@ export function TvVideoRow({ title, videos, now, onPlay }: TvVideoRowProps) {
         horizontal
         data={videos}
         keyExtractor={(video) => video.videoId}
-        renderItem={({ item }) => <TvVideoCard video={item} now={now} onPress={playFromRow} />}
+        renderItem={({ item }) => (
+          // Like the YouTube app, the focused card always sits at the start of the row, in line
+          // with the title, and the row slides under it: each card is a snap target ("start",
+          // with the row's padding) for the native list ("item" alignment, TV only).
+          <View scrollSnapAlign="start">
+            <TvVideoCard video={item} now={now} onPress={playFromRow} />
+          </View>
+        )}
         getItemLayout={(_, index) => ({ length: CARD_STEP, offset: CARD_STEP * index, index })}
         ItemSeparatorComponent={CardGap}
         showsHorizontalScrollIndicator={false}
+        // "item" also makes the native list move focus straight to the next card, even when it is
+        // fully off screen. Without it Android's arrowScroll only scrolls on the first press when
+        // the next card is beyond the screen edge.
+        snapToAlignment="item"
+        snapToItemPadding={tvSpacing.large}
+        // Keep off-screen cards attached: Android FlatLists detach them by default, and a detached
+        // card cannot take focus, so the remote would scroll to it first instead of selecting it.
+        removeClippedSubviews={false}
         contentContainerStyle={styles.content}
         initialNumToRender={5}
         windowSize={3}

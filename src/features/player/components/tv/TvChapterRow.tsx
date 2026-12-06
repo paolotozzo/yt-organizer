@@ -53,6 +53,8 @@ export function TvChapterRow({
       ref={scrollViewRef}
       horizontal
       showsHorizontalScrollIndicator={false}
+      // Focus reaches the next item in one press even when it is fully off screen (see TvVideoRow).
+      snapToAlignment="item"
       contentContainerStyle={styles.row}
     >
       {chapters.map((chapter, index) => (

@@ -41,6 +41,9 @@ export function TvChannelPlaylistGrid({ channelId }: { channelId: string }) {
       data={state.value}
       keyExtractor={(playlist) => playlist.playlistId}
       numColumns={TV_VIDEO_GRID_COLUMNS}
+      // Focus reaches the next item in one press even when it is fully off screen (see TvVideoRow).
+      snapToAlignment="item"
+      removeClippedSubviews={false}
       renderItem={({ item }) => <TvPlaylistCard playlist={item} onPress={openPlaylist} />}
       ListEmptyComponent={
         <Text style={styles.emptyMessage}>This channel has no public playlists.</Text>

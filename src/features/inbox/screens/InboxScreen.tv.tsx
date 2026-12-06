@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, TVFocusGuideView, View } from 'react-native';
 
 import { StatusView } from '@/components/StatusView';
 import { TvButton } from '@/components/tv/TvButton';
@@ -137,9 +137,11 @@ function ChannelGrid() {
         ))}
       </ScrollView>
 
-      <View
+      {/* trapFocusRight: right on the last column stays put instead of jumping up to the chips. */}
+      <TVFocusGuideView
         style={styles.grid}
         onLayout={(event) => setGridHeight(event.nativeEvent.layout.height)}
+        trapFocusRight
       >
         {gridHeight === undefined ? null : (
           <FlatList
@@ -158,6 +160,7 @@ function ChannelGrid() {
               </View>
             )}
             snapToAlignment="item"
+            removeClippedSubviews={false}
             initialNumToRender={3}
             maxToRenderPerBatch={2}
             windowSize={3}
@@ -171,7 +174,7 @@ function ChannelGrid() {
             }
           />
         )}
-      </View>
+      </TVFocusGuideView>
 
       <TvNewTopicDialog
         isVisible={isNewTopicDialogVisible}

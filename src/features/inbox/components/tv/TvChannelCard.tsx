@@ -11,11 +11,19 @@ const AVATAR_SIZE = 72;
 
 type TvChannelCardProps = {
   channel: SubscribedChannel;
+  /** The card's position in the grid, passed back to onFocus. */
+  index?: number;
   onPress: (channelId: string) => void;
+  onFocus?: (index: number) => void;
 };
 
 /** A channel in the TV inbox grid: its avatar, name and YouTube's count of new videos. */
-export const TvChannelCard = memo(function TvChannelCard({ channel, onPress }: TvChannelCardProps) {
+export const TvChannelCard = memo(function TvChannelCard({
+  channel,
+  index = 0,
+  onPress,
+  onFocus,
+}: TvChannelCardProps) {
   const newVideos =
     channel.newItemCount > 0 ? `${channel.newItemCount} new` : null;
 
@@ -24,6 +32,7 @@ export const TvChannelCard = memo(function TvChannelCard({ channel, onPress }: T
       accessibilityRole="button"
       accessibilityLabel={newVideos ? `${channel.title}, ${newVideos}` : channel.title}
       onPress={() => onPress(channel.channelId)}
+      onFocus={onFocus ? () => onFocus(index) : undefined}
       style={({ focused }) => [styles.card, focused && styles.focusedCard]}
     >
       {({ focused }) => (

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { StatusView } from '@/components/StatusView';
@@ -19,6 +19,7 @@ import { filterChannelsByName } from '@/features/inbox/channelNameSearch';
 import { TvChannelCard } from '@/features/inbox/components/tv/TvChannelCard';
 import { TvNewTopicDialog } from '@/features/inbox/components/tv/TvNewTopicDialog';
 import { TvSortPicker } from '@/features/inbox/components/tv/TvSortPicker';
+import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
@@ -55,6 +56,7 @@ function ChannelGrid() {
   const [requestedFilter, setRequestedFilter] = useState<ChannelFilter>(ALL_CHANNELS_FILTER);
   const [searchQuery, setSearchQuery] = useState('');
   const [isNewTopicDialogVisible, setIsNewTopicDialogVisible] = useState(false);
+  const [gridHeight, setGridHeight] = useState<number>();
 
   const hasUnassignedChannels = useMemo(
     () => getUnassignedChannels(library, subscribedChannels).length > 0,
@@ -75,6 +77,16 @@ function ChannelGrid() {
     [],
   );
 
+  // Center the focused row so the remote always shows the row it lands on and a peek of the next.
+  const gridRef = useRef<FlatList<SubscribedChannel>>(null);
+  const scrollToFocusedChannel = useCallback((channelIndex: number) => {
+    gridRef.current?.scrollToIndex({
+      index: Math.floor(channelIndex / CHANNEL_GRID_COLUMNS),
+      viewPosition: 0.5,
+      animated: true,
+    });
+  }, []);
+
   const chipFilters: { key: string; label: string; filter: ChannelFilter }[] = [
     { key: 'all', label: 'All', filter: ALL_CHANNELS_FILTER },
     ...library.folders.map((folder) => ({
@@ -83,7 +95,13 @@ function ChannelGrid() {
       filter: { kind: 'folder', folderId: folder.id } as const,
     })),
     ...(hasUnassignedChannels && library.folders.length > 0
-      ? [{ key: 'unassigned', label: 'Unassigned', filter: { kind: 'unassigned' } as const }]
+      ? [
+          {
+            key: 'unassigned',
+            label: 'Unassigned',
+            filter: { kind: 'unassigned' } as const,
+          },
+        ]
       : []),
   ];
 
@@ -130,24 +148,42 @@ function ChannelGrid() {
         ))}
       </ScrollView>
 
-      <FlatList
-        // A new key per column count is required by FlatList; the count never changes here.
-        key={CHANNEL_GRID_COLUMNS}
-        data={visibleChannels}
-        keyExtractor={(channel) => channel.channelId}
-        numColumns={CHANNEL_GRID_COLUMNS}
-        renderItem={({ item }) => <TvChannelCard channel={item} onPress={openChannel} />}
-        initialNumToRender={3}
-        maxToRenderPerBatch={2}
-        windowSize={3}
-        columnWrapperStyle={styles.gridRow}
-        contentContainerStyle={styles.gridContent}
-        ListEmptyComponent={
-          <Text style={styles.emptyMessage}>
-            {searchQuery.trim() ? 'No channel matches your search.' : 'No channels here.'}
-          </Text>
-        }
-      />
+      <View
+        style={styles.grid}
+        onLayout={(event) => setGridHeight(event.nativeEvent.layout.height)}
+      >
+        {gridHeight === undefined ? null : (
+          <FlatList
+            // A new key per column count is required by FlatList; the count never changes here.
+            key={CHANNEL_GRID_COLUMNS}
+            ref={gridRef}
+            data={visibleChannels}
+            keyExtractor={(channel) => channel.channelId}
+            numColumns={CHANNEL_GRID_COLUMNS}
+            renderItem={({ item, index }) => (
+              <TvChannelCard
+                channel={item}
+                index={index}
+                onPress={openChannel}
+                onFocus={scrollToFocusedChannel}
+              />
+            )}
+            // Rows are laid out before they can take focus, so this only fires mid-render; skip it.
+            onScrollToIndexFailed={() => {}}
+            initialNumToRender={3}
+            maxToRenderPerBatch={2}
+            windowSize={3}
+            style={{ height: gridHeight }}
+            columnWrapperStyle={styles.gridRow}
+            contentContainerStyle={styles.gridContent}
+            ListEmptyComponent={
+              <Text style={styles.emptyMessage}>
+                {searchQuery.trim() ? 'No channel matches your search.' : 'No channels here.'}
+              </Text>
+            }
+          />
+        )}
+      </View>
 
       <TvNewTopicDialog
         isVisible={isNewTopicDialogVisible}
@@ -224,6 +260,12 @@ const styles = StyleSheet.create({
     gap: tvSpacing.small,
     paddingHorizontal: tvSpacing.large,
     paddingVertical: tvSpacing.small,
+  },
+  // On TV, FlatList sits inside an unstyled focus guide, so flex can't size it: it grew to the
+  // screen's full height and ran past the bottom edge, and the remote could focus rows the list
+  // thought were visible. This box measures the space left and the grid gets it as a fixed height.
+  grid: {
+    flex: 1,
   },
   gridContent: {
     paddingHorizontal: tvSpacing.large,

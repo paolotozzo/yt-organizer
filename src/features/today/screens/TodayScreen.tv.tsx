@@ -106,7 +106,7 @@ function TodayBriefingView() {
               <TvButton label="Play all" iconName="play" onPress={playAll} />
             ) : null}
             <TvButton
-              label="New list"
+              label="Reshuffle"
               iconName="shuffle-variant"
               onPress={briefing.createNewPlan}
             />

@@ -117,7 +117,7 @@ function TodayBriefingView() {
               </Text>
               <View style={styles.sectionActions}>
                 <PillButton
-                  label="New list"
+                  label="Reshuffle"
                   iconName="shuffle-variant"
                   accessibilityHint="Replaces the queue with other random videos"
                   onPress={briefing.createNewPlan}

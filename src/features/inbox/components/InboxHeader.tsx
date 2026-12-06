@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -51,6 +51,7 @@ export function InboxHeader({ summary }: InboxHeaderProps) {
     <View style={styles.header}>
       {/* The buttons share the title's row, so they line up with it, not with two lines. */}
       <View style={styles.titleRow}>
+        <Image source={VIDBENTO_LOGO} style={styles.logo} accessibilityIgnoresInvertColors />
         <Text style={styles.title} accessibilityRole="header" accessibilityLabel="VidBento">
           Vid<Text style={styles.titleAccent}>Bento</Text>
         </Text>
@@ -99,6 +100,8 @@ export function InboxHeader({ summary }: InboxHeaderProps) {
   );
 }
 
+const VIDBENTO_LOGO = require('../../../../assets/vidbento-logo.png');
+
 const styles = StyleSheet.create({
   header: {
     gap: 2,
@@ -109,6 +112,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.small,
+  },
+  logo: {
+    width: 26,
+    height: 26,
   },
   title: {
     flex: 1,

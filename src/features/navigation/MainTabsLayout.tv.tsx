@@ -2,7 +2,15 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, Tabs, useIsFocused } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, TVFocusGuideView, View } from 'react-native';
+import {
+  BackHandler,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TVFocusGuideView,
+  View,
+} from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
 import { TvWebViewPrewarmer } from '@/features/player/components/tv/TvWebViewPrewarmer';
@@ -162,7 +170,12 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
       style={styles.menu}
       accessibilityRole="tablist"
     >
-      <Text style={styles.appName}>VidBento</Text>
+      <View style={styles.brand}>
+        <Image source={VIDBENTO_LOGO} style={styles.logo} />
+        <Text style={styles.appName} accessibilityLabel="VidBento">
+          Vid<Text style={styles.appNameAccent}>Bento</Text>
+        </Text>
+      </View>
       {state.routes.map((route) => {
         const item = TV_MENU_ITEMS.find((menuItem) => menuItem.routeName === route.name);
 
@@ -240,6 +253,8 @@ function TvSettingsMenuItem() {
   );
 }
 
+const VIDBENTO_LOGO = require('../../../assets/vidbento-logo.png');
+
 const styles = StyleSheet.create({
   scene: {
     backgroundColor: colors.background,
@@ -257,11 +272,23 @@ const styles = StyleSheet.create({
     borderRightWidth: StyleSheet.hairlineWidth,
     borderRightColor: colors.surfaceBorder,
   },
-  appName: {
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tvSpacing.small,
     marginBottom: tvSpacing.medium,
+  },
+  logo: {
+    width: 22,
+    height: 22,
+  },
+  appName: {
     color: colors.textPrimary,
     fontSize: tvFontSizes.title,
     fontWeight: '800',
+  },
+  appNameAccent: {
+    color: colors.accent,
   },
   item: {
     flexDirection: 'row',

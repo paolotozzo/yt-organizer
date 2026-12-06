@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { StatusView } from '@/components/StatusView';
@@ -19,7 +19,6 @@ import { filterChannelsByName } from '@/features/inbox/channelNameSearch';
 import { TvChannelCard } from '@/features/inbox/components/tv/TvChannelCard';
 import { TvNewTopicDialog } from '@/features/inbox/components/tv/TvNewTopicDialog';
 import { TvSortPicker } from '@/features/inbox/components/tv/TvSortPicker';
-import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
@@ -76,16 +75,6 @@ function ChannelGrid() {
     (channelId: string) => router.push({ pathname: '/channels/[channelId]', params: { channelId } }),
     [],
   );
-
-  // Center the focused row so the remote always shows the row it lands on and a peek of the next.
-  const gridRef = useRef<FlatList<SubscribedChannel>>(null);
-  const scrollToFocusedChannel = useCallback((channelIndex: number) => {
-    gridRef.current?.scrollToIndex({
-      index: Math.floor(channelIndex / CHANNEL_GRID_COLUMNS),
-      viewPosition: 0.5,
-      animated: true,
-    });
-  }, []);
 
   const chipFilters: { key: string; label: string; filter: ChannelFilter }[] = [
     { key: 'all', label: 'All', filter: ALL_CHANNELS_FILTER },
@@ -156,20 +145,19 @@ function ChannelGrid() {
           <FlatList
             // A new key per column count is required by FlatList; the count never changes here.
             key={CHANNEL_GRID_COLUMNS}
-            ref={gridRef}
             data={visibleChannels}
             keyExtractor={(channel) => channel.channelId}
             numColumns={CHANNEL_GRID_COLUMNS}
-            renderItem={({ item, index }) => (
-              <TvChannelCard
-                channel={item}
-                index={index}
-                onPress={openChannel}
-                onFocus={scrollToFocusedChannel}
-              />
+            renderItem={({ item }) => (
+              // The focused row scrolls to the middle natively, in one smooth move: each card is a
+              // snap target, and the list snaps to the focused one ("item" alignment, TV only).
+              // Scrolling from JS on focus came a few frames late, after Android had already
+              // nudged the grid, so every row change moved the grid twice.
+              <View scrollSnapAlign="center">
+                <TvChannelCard channel={item} onPress={openChannel} />
+              </View>
             )}
-            // Rows are laid out before they can take focus, so this only fires mid-render; skip it.
-            onScrollToIndexFailed={() => {}}
+            snapToAlignment="item"
             initialNumToRender={3}
             maxToRenderPerBatch={2}
             windowSize={3}

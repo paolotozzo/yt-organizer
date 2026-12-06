@@ -255,6 +255,9 @@ function TvSettingsMenuItem() {
 
 const VIDBENTO_LOGO = require('../../../assets/vidbento-logo.png');
 
+const MENU_ITEM_GAP = tvSpacing.small + 4;
+const MENU_ITEM_PADDING_HORIZONTAL = tvSpacing.medium;
+
 const styles = StyleSheet.create({
   scene: {
     backgroundColor: colors.background,
@@ -272,10 +275,12 @@ const styles = StyleSheet.create({
     borderRightWidth: StyleSheet.hairlineWidth,
     borderRightColor: colors.surfaceBorder,
   },
+  /** Lines up with the items' content (icon, then label), not with their pill edges. */
   brand: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: tvSpacing.small,
+    gap: MENU_ITEM_GAP,
+    paddingHorizontal: MENU_ITEM_PADDING_HORIZONTAL,
     marginBottom: tvSpacing.medium,
   },
   logo: {
@@ -293,8 +298,8 @@ const styles = StyleSheet.create({
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: tvSpacing.small + 4,
-    paddingHorizontal: tvSpacing.medium,
+    gap: MENU_ITEM_GAP,
+    paddingHorizontal: MENU_ITEM_PADDING_HORIZONTAL,
     paddingVertical: tvSpacing.small + 2,
     borderRadius: 999,
   },

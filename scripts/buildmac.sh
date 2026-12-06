@@ -5,7 +5,8 @@
 #   scripts/buildmac.sh phone     Phone release APK (arm64-v8a), copied to ./build-out (MIUI: install from Files)
 #   scripts/buildmac.sh ios       iOS simulator Debug .app, installed on this Mac's booted simulator
 #
-# Options (env): CLEAN=1 forces `expo prebuild --clean`; NO_INSTALL=1 only copies the result back.
+# Options (env): CLEAN=1 forces `expo prebuild --clean`; NO_INSTALL=1 only copies the result back;
+# DEBUGGABLE=1 makes an Android build debuggable so `adb run-as` can read and write its data.
 # Uses this Mac's working tree as-is (uncommitted changes included). node_modules, android/ and ios/
 # live on the build Mac and are never synced back.
 set -euo pipefail
@@ -48,6 +49,15 @@ if [ "${CLEAN:-0}" = 1 ] || [ ! -d "\$PLATFORM" ] || [ "\$(cat .buildmac-cfg-\$P
   echo "\$CFG_HASH" > .buildmac-cfg-\$PLATFORM
 fi
 
+# DEBUGGABLE=1 marks the Android release build debuggable (for adb run-as data backup/restore).
+if [ "\$PLATFORM" = android ]; then
+  sed -i '' '/debuggable true \/\/ buildmac/d' android/app/build.gradle
+  if [ "${DEBUGGABLE:-0}" = 1 ]; then
+    perl -0pi -e 's/(release \{\n(?:[^\n]*\n){2}?\s+signingConfig signingConfigs\.debug\n)/\$1            debuggable true \/\/ buildmac\n/' android/app/build.gradle
+    grep -q 'debuggable true // buildmac' android/app/build.gradle
+  fi
+fi
+
 case "$TARGET" in
   tv)
     cd android && EXPO_TV=1 NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=armeabi-v7a ;;
@@ -68,8 +78,9 @@ case "$TARGET" in
     echo "APK: $APK"
     if [ "${NO_INSTALL:-0}" != 1 ] && [ "$TARGET" = tv ] && command -v adb >/dev/null; then
       adb devices | awk 'NR>1 && $2=="device"{print $1}' | while read -r d; do
-        if [ "$(adb -s "$d" shell getprop ro.product.device | tr -d '\r')" = boreal ]; then
-          echo "Installing on Chromecast ($d)"; adb -s "$d" install -r "$APK"
+        # </dev/null: adb would otherwise eat the rest of the device list from the loop's stdin.
+        if [ "$(adb -s "$d" shell getprop ro.product.device </dev/null | tr -d '\r')" = boreal ]; then
+          echo "Installing on Chromecast ($d)"; adb -s "$d" install -r "$APK" </dev/null
         fi
       done
     fi ;;

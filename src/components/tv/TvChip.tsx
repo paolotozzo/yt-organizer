@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import { colors } from '@/theme/colors';
 import { tvControl, tvFocus } from '@/theme/tvTheme';
 
@@ -10,6 +11,10 @@ type TvChipProps = {
   hasTVPreferredFocus?: boolean;
   /** Filters select as soon as they're focused; set false for choices with a cost, such as a new plan. */
   selectsOnFocus?: boolean;
+  /** A small dot after the label, e.g. for a topic with new uploads. */
+  hasDot?: boolean;
+  /** Called with the chip's view, e.g. to make it a focus destination. */
+  viewRef?: React.Ref<TvFocusableView>;
 };
 
 /** A chip for the remote. By default it selects as soon as it's focused, like Google TV's own chips. */
@@ -19,9 +24,12 @@ export function TvChip({
   onSelect,
   hasTVPreferredFocus,
   selectsOnFocus = true,
+  hasDot = false,
+  viewRef,
 }: TvChipProps) {
   return (
     <Pressable
+      ref={viewRef}
       accessibilityRole="tab"
       accessibilityState={{ selected: isSelected }}
       accessibilityLabel={label}
@@ -35,24 +43,31 @@ export function TvChip({
       ]}
     >
       {({ focused }) => (
-        <Text
-          style={[
-            styles.label,
-            isSelected && styles.selectedLabel,
-            focused && styles.focusedLabel,
-          ]}
-          numberOfLines={1}
-        >
-          {label}
-        </Text>
+        <>
+          <Text
+            style={[
+              styles.label,
+              isSelected && styles.selectedLabel,
+              focused && styles.focusedLabel,
+            ]}
+            numberOfLines={1}
+          >
+            {label}
+          </Text>
+          {hasDot ? <View style={[styles.dot, focused && styles.focusedDot]} /> : null}
+        </>
       )}
     </Pressable>
   );
 }
 
+const DOT_SIZE = 6;
+
 const styles = StyleSheet.create({
   chip: {
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: DOT_SIZE,
     height: tvControl.height,
     paddingHorizontal: tvControl.paddingHorizontal,
     borderRadius: 999,
@@ -75,5 +90,14 @@ const styles = StyleSheet.create({
   },
   focusedLabel: {
     color: colors.onAccent,
+  },
+  dot: {
+    width: DOT_SIZE,
+    height: DOT_SIZE,
+    borderRadius: DOT_SIZE / 2,
+    backgroundColor: colors.accent,
+  },
+  focusedDot: {
+    backgroundColor: colors.onAccent,
   },
 });

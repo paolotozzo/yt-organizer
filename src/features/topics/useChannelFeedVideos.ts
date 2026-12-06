@@ -19,6 +19,11 @@ export type ChannelFeedVideos = {
   videosByChannelId: ChannelVideosByChannelId;
   /** False until the cached feeds have been read, so screens don't flash an empty state. */
   hasReadCache: boolean;
+  /**
+   * True once the videos are those of the channels asked for now. Right after the channels
+   * change, the previous channels' videos are still shown until the new cached feeds are read.
+   */
+  hasReadRequestedChannels: boolean;
   /** Set while feeds are being fetched from YouTube, null otherwise. */
   checkProgress: FeedCheckProgress | null;
   /** Channels whose feed failed in the last check and have no cached videos to show. */
@@ -41,6 +46,7 @@ export function useChannelFeedVideos(
   const stableChannelIds = useStableChannelIds(channelIds);
   const [videosByChannelId, setVideosByChannelId] = useState(NO_VIDEOS_BY_CHANNEL);
   const [hasReadCache, setHasReadCache] = useState(false);
+  const [readChannelIds, setReadChannelIds] = useState<readonly string[] | null>(null);
   const [checkProgress, setCheckProgress] = useState<FeedCheckProgress | null>(null);
   const [unavailableChannelCount, setUnavailableChannelCount] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -64,6 +70,7 @@ export function useChannelFeedVideos(
 
       setVideosByChannelId(cachedVideos);
       setHasReadCache(true);
+      setReadChannelIds(stableChannelIds);
 
       const channelIdsToFetch = forceRefresh
         ? stableChannelIds
@@ -126,6 +133,7 @@ export function useChannelFeedVideos(
   return {
     videosByChannelId,
     hasReadCache,
+    hasReadRequestedChannels: readChannelIds === stableChannelIds,
     checkProgress,
     unavailableChannelCount,
     isRefreshing,

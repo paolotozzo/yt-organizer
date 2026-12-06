@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { TvDialog } from '@/components/tv/TvDialog';
+import { TvDialog, type TvDialogAnchor } from '@/components/tv/TvDialog';
 import { colors } from '@/theme/colors';
-import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { tvControl, tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 export type TvChoice<Value> = {
   value: Value;
@@ -17,6 +17,8 @@ type TvChoiceDialogProps<Value> = {
   selectedValue: Value;
   onPick: (value: Value) => void;
   onClose: () => void;
+  /** Opens the list beside the control that opened it (see TvDialog). */
+  anchor?: TvDialogAnchor;
 };
 
 /**
@@ -30,15 +32,19 @@ export function TvChoiceDialog<Value>({
   selectedValue,
   onPick,
   onClose,
+  anchor,
 }: TvChoiceDialogProps<Value>) {
+  const isCompact = anchor !== undefined;
+
   return (
-    <TvDialog isVisible={isVisible} title={title} onClose={onClose}>
+    <TvDialog isVisible={isVisible} title={title} onClose={onClose} anchor={anchor}>
       {choices.map((choice) => (
         <ChoiceOption
           key={String(choice.value)}
           label={choice.label}
           description={choice.description}
           isSelected={choice.value === selectedValue}
+          isCompact={isCompact}
           onPress={() => onPick(choice.value)}
         />
       ))}
@@ -50,10 +56,12 @@ type ChoiceOptionProps = {
   label: string;
   description?: string;
   isSelected: boolean;
+  /** A menu's smaller line, for the anchored list. */
+  isCompact: boolean;
   onPress: () => void;
 };
 
-function ChoiceOption({ label, description, isSelected, onPress }: ChoiceOptionProps) {
+function ChoiceOption({ label, description, isSelected, isCompact, onPress }: ChoiceOptionProps) {
   return (
     <Pressable
       accessibilityRole="radio"
@@ -68,13 +76,14 @@ function ChoiceOption({ label, description, isSelected, onPress }: ChoiceOptionP
           <Text
             style={[
               styles.optionLabel,
+              isCompact && styles.compactOptionLabel,
               isSelected && styles.selectedLabel,
               focused && styles.focusedText,
             ]}
           >
             {label}
           </Text>
-          {description ? (
+          {description && !isCompact ? (
             <Text style={[styles.optionDescription, focused && styles.focusedText]}>
               {description}
             </Text>
@@ -99,6 +108,9 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontSize: tvFontSizes.title,
     fontWeight: '700',
+  },
+  compactOptionLabel: {
+    fontSize: tvControl.fontSize,
   },
   selectedLabel: {
     color: colors.accent,

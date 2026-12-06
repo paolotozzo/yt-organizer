@@ -6,12 +6,11 @@ import { WatchProgressBar } from '@/features/player/components/WatchProgressBar'
 import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { formatTimeAgo } from '@/features/sorting/formatRelativeTime';
 import { formatDuration } from '@/features/videos/videoFormatting';
+import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import { colors } from '@/theme/colors';
 import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 export const TV_VIDEO_CARD_WIDTH = 208;
-const THUMBNAIL_HEIGHT = (TV_VIDEO_CARD_WIDTH * 9) / 16;
-
 /**
  * YouTube's 320 x 180 thumbnail, which matches the card on a 1080p TV. The feeds give the
  * 480 x 360 one, which takes twice the memory once decoded, and a Chromecast has little to spare.
@@ -25,6 +24,12 @@ type TvVideoCardProps = {
   now: number;
   onPress: (videoId: string) => void;
   hasTVPreferredFocus?: boolean;
+  /** Off where every video is from the same channel, which the screen already names. */
+  showsChannelTitle?: boolean;
+  /** Called with the card's view, e.g. to make it a focus destination. */
+  viewRef?: React.Ref<TvFocusableView>;
+  /** The card's width in a grid, which sizes its columns to the screen; rows use the default. */
+  width?: number;
 };
 
 /** A video in a TV row: its thumbnail, outlined and zoomed when focused, with title and channel. */
@@ -33,14 +38,20 @@ export const TvVideoCard = memo(function TvVideoCard({
   now,
   onPress,
   hasTVPreferredFocus,
+  showsChannelTitle = true,
+  viewRef,
+  width = TV_VIDEO_CARD_WIDTH,
 }: TvVideoCardProps) {
+  const timeAgo = formatTimeAgo(video.publishedAt, now);
+
   return (
     <Pressable
+      ref={viewRef}
       accessibilityRole="button"
       accessibilityLabel={`${video.title}, ${video.channelTitle}`}
       hasTVPreferredFocus={hasTVPreferredFocus}
       onPress={() => onPress(video.videoId)}
-      style={styles.card}
+      style={[styles.card, { width }]}
     >
       {({ focused }) => (
         <>
@@ -60,7 +71,7 @@ export const TvVideoCard = memo(function TvVideoCard({
             {video.title}
           </Text>
           <Text style={styles.details} numberOfLines={1}>
-            {video.channelTitle} · {formatTimeAgo(video.publishedAt, now)}
+            {showsChannelTitle ? `${video.channelTitle} · ${timeAgo}` : timeAgo}
           </Text>
         </>
       )}
@@ -70,11 +81,10 @@ export const TvVideoCard = memo(function TvVideoCard({
 
 const styles = StyleSheet.create({
   card: {
-    width: TV_VIDEO_CARD_WIDTH,
     gap: tvSpacing.small / 2,
   },
   thumbnail: {
-    height: THUMBNAIL_HEIGHT,
+    aspectRatio: 16 / 9,
     borderRadius: 10,
     borderWidth: tvFocus.borderWidth,
     borderColor: 'transparent',

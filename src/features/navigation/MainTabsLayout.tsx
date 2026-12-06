@@ -27,7 +27,10 @@ export function MainTabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Home', tabBarIcon: renderTabIcon('home-variant', 'home-variant-outline') }}
+        options={{
+          title: 'Home',
+          tabBarIcon: renderTabIcon('home-variant', 'home-variant-outline'),
+        }}
       />
       <Tabs.Screen
         name="topics"
@@ -50,6 +53,8 @@ export function MainTabsLayout() {
           tabBarIcon: renderTabIcon('bookmark-multiple', 'bookmark-multiple-outline'),
         }}
       />
+      {/* The TV's channel browser: on the phone, Home is the channel inbox already. */}
+      <Tabs.Screen name="channel-browser" options={{ href: null }} />
     </Tabs>
   );
 }

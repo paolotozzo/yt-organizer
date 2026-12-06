@@ -48,12 +48,19 @@ export function usePagedVideos<Video extends ChannelVideo>({
   const [loadMoreErrorMessage, setLoadMoreErrorMessage] = useState<string | null>(null);
 
   const fetchFirstPage = useCallback(async () => fetchPage(null), [fetchPage]);
+  const isUsableCachedPage = useCallback(
+    (value: unknown): value is VideosPage<Video> => isValidPage(value) && value.videos.length > 0,
+    [isValidPage],
+  );
 
   const { state, isRefreshing, refresh, updateLoadedValue } = useCachedYoutubeResource({
     userId,
     entryName,
     maxAgeMilliseconds,
-    isValidValue: isValidPage,
+    // An empty first page is never taken from the cache: YouTube sometimes answers a full
+    // channel's uploads with nothing (see channelVideosApi.ts), and a cached empty page hid
+    // its videos for as long as the cache lasts. Asking again costs 2 quota units.
+    isValidValue: isUsableCachedPage,
     fetchFreshValue: fetchFirstPage,
     fallbackErrorMessage: 'Could not load the videos. Pull down to try again.',
     isCachedValueStillCurrent,

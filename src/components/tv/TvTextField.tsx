@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useState } from 'react';
+import { useState, type ComponentRef } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
@@ -16,6 +16,8 @@ type TvTextFieldProps = {
   autoFocus?: boolean;
   onSubmitEditing?: () => void;
   style?: StyleProp<ViewStyle>;
+  /** Called with the input's view, e.g. to make it a focus destination. */
+  inputRef?: React.Ref<ComponentRef<typeof TextInput>>;
 };
 
 /**
@@ -32,6 +34,7 @@ export function TvTextField({
   autoFocus,
   onSubmitEditing,
   style,
+  inputRef,
 }: TvTextFieldProps) {
   const [isFocused, setIsFocused] = useState(false);
 
@@ -45,6 +48,7 @@ export function TvTextField({
         />
       ) : null}
       <TextInput
+        ref={inputRef}
         value={value}
         onChangeText={onChangeText}
         onSubmitEditing={onSubmitEditing}

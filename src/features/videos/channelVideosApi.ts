@@ -96,6 +96,8 @@ async function fetchPlaylistItemsPage(
     });
   } catch (error) {
     // A channel that never uploaded has no uploads playlist; a deleted playlist is gone too.
+    // Now and then YouTube answers a channel full of uploads with nothing, so an empty first
+    // page is never cached (see usePagedVideos).
     if (error instanceof YoutubeApiError && error.httpStatus === 404) {
       return {};
     }

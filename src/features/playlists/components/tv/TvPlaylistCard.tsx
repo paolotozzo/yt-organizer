@@ -9,11 +9,11 @@ import { TV_VIDEO_CARD_WIDTH } from '@/features/videos/components/tv/TvVideoCard
 import { colors } from '@/theme/colors';
 import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
-const THUMBNAIL_HEIGHT = (TV_VIDEO_CARD_WIDTH * 9) / 16;
-
 type TvPlaylistCardProps = {
   playlist: ChannelPlaylist;
   onPress: (playlist: ChannelPlaylist) => void;
+  /** The card's width in a grid, which sizes its columns to the screen; rows use the default. */
+  width?: number;
 };
 
 /**
@@ -23,6 +23,7 @@ type TvPlaylistCardProps = {
 export const TvPlaylistCard = memo(function TvPlaylistCard({
   playlist,
   onPress,
+  width = TV_VIDEO_CARD_WIDTH,
 }: TvPlaylistCardProps) {
   const videoCount = formatVideoCount(playlist.itemCount);
 
@@ -31,7 +32,7 @@ export const TvPlaylistCard = memo(function TvPlaylistCard({
       accessibilityRole="button"
       accessibilityLabel={`${playlist.title}, ${videoCount}`}
       onPress={() => onPress(playlist)}
-      style={styles.card}
+      style={[styles.card, { width }]}
     >
       {({ focused }) => (
         <>
@@ -63,11 +64,10 @@ export const TvPlaylistCard = memo(function TvPlaylistCard({
 
 const styles = StyleSheet.create({
   card: {
-    width: TV_VIDEO_CARD_WIDTH,
     gap: tvSpacing.small / 2,
   },
   thumbnail: {
-    height: THUMBNAIL_HEIGHT,
+    aspectRatio: 16 / 9,
     borderRadius: 10,
     borderWidth: tvFocus.borderWidth,
     borderColor: 'transparent',

@@ -1,37 +1,54 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
+import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import { colors } from '@/theme/colors';
 import { tvControl, tvFocus } from '@/theme/tvTheme';
 
 type TvButtonProps = {
   label: string;
+  /** What a screen reader says, when the label alone doesn't say what the button does. */
+  accessibilityLabel?: string;
   onPress: () => void;
   iconName?: IconName;
   /** Takes focus when the screen opens. Give it to one item per screen. */
   hasTVPreferredFocus?: boolean;
   /** Shows a spinner in place of the icon, so the button keeps its size and nothing shifts. */
   isBusy?: boolean;
-  style?: ViewStyle;
+  /** Layout and border only: the fill is the button's own, so focus always shows. */
+  style?: StyleProp<ViewStyle>;
+  /** Called with the button's view, e.g. to measure it or send the focus to it. */
+  viewRef?: React.Ref<TvFocusableView>;
 };
 
 /** A button for the remote: dim until focused, then filled with the accent color. */
 export function TvButton({
   label,
+  accessibilityLabel = label,
   onPress,
   iconName,
   hasTVPreferredFocus,
   isBusy = false,
   style,
+  viewRef,
 }: TvButtonProps) {
   return (
     <Pressable
+      ref={viewRef}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       hasTVPreferredFocus={hasTVPreferredFocus}
       onPress={onPress}
-      style={({ focused }) => [styles.button, focused && styles.focusedButton, style]}
+      style={({ focused }) => [styles.button, style, focused && styles.focusedButton]}
     >
       {({ focused }) => {
         const contentColor = focused ? colors.onAccent : colors.textPrimary;

@@ -1,1 +1,1 @@
-export { InboxScreen as default } from '@/features/inbox/screens/InboxScreen';
+export { HomeScreen as default } from '@/features/home/screens/HomeScreen';

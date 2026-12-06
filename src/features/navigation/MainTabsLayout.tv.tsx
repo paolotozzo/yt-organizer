@@ -1,52 +1,86 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, Tabs, useIsFocused } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import {
-  BackHandler,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  TVFocusGuideView,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
+import { TvFocusGuide, type TvFocusableView } from '@/components/tv/TvFocusGuide';
+import {
+  TvMainTabsFocusProvider,
+  useOpenScreenAreaRegistration,
+  type TvScreenBackHandler,
+} from '@/features/navigation/tvMainTabsFocus';
+import {
+  TV_FOLDED_MENU_WIDTH,
+  TV_MENU_FOLDED_ITEM_SIZE,
+  TV_MENU_ICON_SIZE,
+  TV_MENU_ITEM_PADDING_HORIZONTAL,
+  TV_MENU_PADDING_LEFT,
+  TV_MENU_PADDING_RIGHT,
+  TV_UNFOLDED_MENU_WIDTH,
+} from '@/features/navigation/tvSideMenuSizes';
 import { TvWebViewPrewarmer } from '@/features/player/components/tv/TvWebViewPrewarmer';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 type TvMenuItem = { routeName: string; title: string; iconName: IconName };
 
-/** The same four sections as the phone's bottom tabs, in the same order. */
+/**
+ * The phone's four sections, plus Channels: the TV's channel browser. On the phone, Home is the
+ * channel inbox; on the TV, Home will be a start page of its own.
+ */
 const TV_MENU_ITEMS: readonly TvMenuItem[] = [
   { routeName: 'index', title: 'Home', iconName: 'home-variant' },
+  {
+    routeName: 'channel-browser',
+    title: 'Channels',
+    iconName: 'account-box-multiple',
+  },
   { routeName: 'topics', title: 'Topics', iconName: 'folder-play' },
   { routeName: 'today', title: 'Today', iconName: 'calendar-today' },
   { routeName: 'your-list', title: 'Your list', iconName: 'bookmark-multiple' },
 ];
 
 /**
- * The Google TV layout: the phone's four tabs as a menu down the left side, beside the open
- * section's screen. Focus follows one model, the same as the YouTube app's:
+ * The Google TV layout: the sections as a menu down the left side, beside the open section's
+ * screen. With the focus on it, the menu shows its labels and the screen beside it changes as the
+ * focus moves through the sections; once the focus goes into a screen, the menu folds to its
+ * icons and the screen takes the space. Focus follows one model, the same as the YouTube app's:
  *
  * - The menu and the screen are two focus areas. Focus leaves the screen only by its left edge,
  *   into the menu; up, down and right at the screen's edges keep it where it is.
  * - Focus entering the menu, by pressing left or Back, lands straight on the open section's item,
  *   natively, so no other item is ever focused on the way.
- * - Focus entering the screen from the menu goes back to where it was last time, or to the
- *   screen's first control the first time.
+ * - Focus entering the screen from the menu, by pressing right or OK on the open section's item,
+ *   goes back to where it was last time, or to the screen's first control the first time.
  * - Moving up and down the menu opens each section, as on Google TV. Settings sits at the bottom
  *   and opens when pressed.
- * - Back from the screen goes to the menu, on the open section. Back from the menu goes to Home,
- *   and Back on Home leaves the app.
+ * - Back from the screen first lets the screen step back within itself (see
+ *   useTvScreenBackHandler), then goes to the menu, on the open section. Back from the menu goes
+ *   to Home, and Back on Home leaves the app.
  */
 export function MainTabsLayout() {
+  const [hasMenuFocus, setHasMenuFocus] = useState(false);
+  const screenBackHandlerRef = useRef<TvScreenBackHandler | null>(null);
+  const openScreenAreaRef = useRef<TvFocusableView | null>(null);
+
   return (
-    <>
+    <TvMainTabsFocusProvider
+      hasMenuFocus={hasMenuFocus}
+      screenBackHandlerRef={screenBackHandlerRef}
+      openScreenAreaRef={openScreenAreaRef}
+    >
       <Tabs
-        tabBar={(props) => <TvSideMenu {...props} />}
+        tabBar={(props) => (
+          <TvSideMenu
+            {...props}
+            isUnfolded={hasMenuFocus}
+            onMenuFocusChange={setHasMenuFocus}
+            screenBackHandlerRef={screenBackHandlerRef}
+            openScreenAreaRef={openScreenAreaRef}
+          />
+        )}
         screenLayout={({ children }) => <TvScreenFocusArea>{children}</TvScreenFocusArea>}
         // Back is handled by the menu, which knows where the focus is.
         backBehavior="none"
@@ -61,32 +95,57 @@ export function MainTabsLayout() {
         ))}
       </Tabs>
       <TvWebViewPrewarmer />
-    </>
+    </TvMainTabsFocusProvider>
   );
 }
 
 /** A section's screen as one focus area: see MainTabsLayout. */
 function TvScreenFocusArea({ children }: { children: React.ReactNode }) {
+  const registerOpenScreenArea = useOpenScreenAreaRegistration();
+
   return (
-    <TVFocusGuideView autoFocus trapFocusUp trapFocusDown trapFocusRight style={styles.screenArea}>
+    <TvFocusGuide
+      ref={registerOpenScreenArea}
+      autoFocus
+      trapFocusUp
+      trapFocusDown
+      trapFocusRight
+      style={styles.screenArea}
+    >
       {children}
-    </TVFocusGuideView>
+    </TvFocusGuide>
   );
 }
 
-type FocusableView = ComponentRef<typeof View> & { requestTVFocus?: () => void };
-
 const HOME_ROUTE_NAME = 'index';
+
+type TvSideMenuProps = BottomTabBarProps & {
+  /** True while the menu has the focus: it then shows its labels, beside the screen. */
+  isUnfolded: boolean;
+  onMenuFocusChange: (hasMenuFocus: boolean) => void;
+  screenBackHandlerRef: React.RefObject<TvScreenBackHandler | null>;
+  openScreenAreaRef: React.RefObject<TvFocusableView | null>;
+};
 
 /**
  * The side menu, one focus area (see MainTabsLayout). The menu guide's destination is always the
  * open section's item, so focus entering the menu lands there. A focus moving between items
  * while the menu already has the focus opens the item's section.
  *
+ * The menu sits beside the screens, never over them: unfolded while it has the focus, folded to
+ * its icons while the focus is in a screen.
+ *
  * Items are keyed by route name, not route key: the tab navigator gives a section a new key the
  * first time it opens, and a new React key remounted the focused item, dropping the focus.
  */
-function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
+function TvSideMenu({
+  state,
+  navigateToTab,
+  isUnfolded,
+  onMenuFocusChange,
+  screenBackHandlerRef,
+  openScreenAreaRef,
+}: TvSideMenuProps) {
   const areTabsOnScreen = useIsFocused();
   const hasMenuFocusRef = useRef(false);
   const openRouteName = state.routes[state.index]?.name;
@@ -100,13 +159,13 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
 
   // The items' views, kept in state so that the menu re-aims once they exist. The ref callbacks
   // are stable, so React calls them only when an item mounts or unmounts.
-  const [itemViews, setItemViews] = useState<Partial<Record<string, FocusableView>>>({});
+  const [itemViews, setItemViews] = useState<Partial<Record<string, TvFocusableView>>>({});
   const itemRefCallbacks = useMemo(
     () =>
       Object.fromEntries(
         TV_MENU_ITEMS.map(({ routeName }) => [
           routeName,
-          (view: FocusableView | null) =>
+          (view: TvFocusableView | null) =>
             setItemViews((views) =>
               views[routeName] === (view ?? undefined)
                 ? views
@@ -117,6 +176,15 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
     [],
   );
   const openItemView = shownOpenRouteName ? itemViews[shownOpenRouteName] : undefined;
+  const menuDestinations = useMemo(() => (openItemView ? [openItemView] : []), [openItemView]);
+
+  const setHasMenuFocus = useCallback(
+    (hasMenuFocus: boolean) => {
+      hasMenuFocusRef.current = hasMenuFocus;
+      onMenuFocusChange(hasMenuFocus);
+    },
+    [onMenuFocusChange],
+  );
 
   useEffect(() => {
     if (!areTabsOnScreen) {
@@ -125,7 +193,11 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
 
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (!hasMenuFocusRef.current) {
-        // From the screen: to the menu, on the open section.
+        // From the screen: first a step back within it, then to the menu, on the open section.
+        if (screenBackHandlerRef.current?.()) {
+          return true;
+        }
+
         openItemView?.requestTVFocus?.();
         return true;
       }
@@ -141,7 +213,7 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
     });
 
     return () => subscription.remove();
-  }, [areTabsOnScreen, itemViews, openItemView, shownOpenRouteName]);
+  }, [areTabsOnScreen, itemViews, openItemView, screenBackHandlerRef, shownOpenRouteName]);
 
   function handleItemFocus(routeName: string, routeKey: string) {
     if (!areTabsOnScreen || routeName === shownOpenRouteName) {
@@ -154,27 +226,36 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
     }
   }
 
+  function handleItemPress(routeName: string, routeKey: string) {
+    if (routeName === shownOpenRouteName) {
+      // OK on the open section goes back into it, like pressing right.
+      openScreenAreaRef.current?.requestTVFocus?.();
+      return;
+    }
+
+    setMenuMove(undefined);
+    navigateToTab(routeKey);
+  }
+
   return (
     // Up from Home and down from Settings keep the focus in the menu.
     // Focus entering the menu, from the screen or by Back, lands on the open section's item.
-    <TVFocusGuideView
-      destinations={openItemView ? [openItemView] : undefined}
+    <TvFocusGuide
+      destinations={menuDestinations}
       trapFocusUp
       trapFocusDown
-      onFocusEnter={() => {
-        hasMenuFocusRef.current = true;
-      }}
-      onFocusLeave={() => {
-        hasMenuFocusRef.current = false;
-      }}
-      style={styles.menu}
+      onFocusEnter={() => setHasMenuFocus(true)}
+      onFocusLeave={() => setHasMenuFocus(false)}
+      style={[styles.menu, isUnfolded && styles.unfoldedMenu]}
       accessibilityRole="tablist"
     >
       <View style={styles.brand}>
         <Image source={VIDBENTO_LOGO} style={styles.logo} />
-        <Text style={styles.appName} accessibilityLabel="VidBento">
-          Vid<Text style={styles.appNameAccent}>Bento</Text>
-        </Text>
+        {isUnfolded ? (
+          <Text style={styles.appName} accessibilityLabel="VidBento">
+            Vid<Text style={styles.appNameAccent}>Bento</Text>
+          </Text>
+        ) : null}
       </View>
       {state.routes.map((route) => {
         const item = TV_MENU_ITEMS.find((menuItem) => menuItem.routeName === route.name);
@@ -195,12 +276,10 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
             hasTVPreferredFocus={isOpen}
             ref={itemRefCallbacks[route.name]}
             onFocus={() => handleItemFocus(route.name, route.key)}
-            onPress={() => {
-              setMenuMove(undefined);
-              navigateToTab(route.key);
-            }}
+            onPress={() => handleItemPress(route.name, route.key)}
             style={({ focused }) => [
               styles.item,
+              !isUnfolded && styles.foldedItem,
               isOpen && styles.openItem,
               focused && styles.focusedItem,
             ]}
@@ -214,16 +293,22 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
 
               return (
                 <>
-                  <MaterialCommunityIcons name={item.iconName} size={22} color={contentColor} />
-                  <Text style={[styles.itemLabel, { color: contentColor }]}>{item.title}</Text>
+                  <MaterialCommunityIcons
+                    name={item.iconName}
+                    size={TV_MENU_ICON_SIZE}
+                    color={contentColor}
+                  />
+                  {isUnfolded ? (
+                    <Text style={[styles.itemLabel, { color: contentColor }]}>{item.title}</Text>
+                  ) : null}
                 </>
               );
             }}
           </Pressable>
         );
       })}
-      <TvSettingsMenuItem />
-    </TVFocusGuideView>
+      <TvSettingsMenuItem isUnfolded={isUnfolded} />
+    </TvFocusGuide>
   );
 }
 
@@ -231,21 +316,32 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
  * Opens Settings over the sections, like a channel, so Back returns to the open section. Unlike
  * the sections it only opens when pressed: settings are visited, not browsed past.
  */
-function TvSettingsMenuItem() {
+function TvSettingsMenuItem({ isUnfolded }: { isUnfolded: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Settings"
       onPress={() => router.push('/settings')}
-      style={({ focused }) => [styles.item, styles.settingsItem, focused && styles.focusedItem]}
+      style={({ focused }) => [
+        styles.item,
+        !isUnfolded && styles.foldedItem,
+        styles.settingsItem,
+        focused && styles.focusedItem,
+      ]}
     >
       {({ focused }) => {
         const contentColor = focused ? colors.onAccent : colors.textSecondary;
 
         return (
           <>
-            <MaterialCommunityIcons name="cog-outline" size={22} color={contentColor} />
-            <Text style={[styles.itemLabel, { color: contentColor }]}>Settings</Text>
+            <MaterialCommunityIcons
+              name="cog-outline"
+              size={TV_MENU_ICON_SIZE}
+              color={contentColor}
+            />
+            {isUnfolded ? (
+              <Text style={[styles.itemLabel, { color: contentColor }]}>Settings</Text>
+            ) : null}
           </>
         );
       }}
@@ -256,7 +352,6 @@ function TvSettingsMenuItem() {
 const VIDBENTO_LOGO = require('../../../assets/vidbento-logo.png');
 
 const MENU_ITEM_GAP = tvSpacing.small + 4;
-const MENU_ITEM_PADDING_HORIZONTAL = tvSpacing.medium;
 
 const styles = StyleSheet.create({
   scene: {
@@ -266,26 +361,29 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   menu: {
-    width: 176,
+    width: TV_FOLDED_MENU_WIDTH,
     gap: tvSpacing.small,
     paddingTop: tvSpacing.screenVertical,
-    paddingLeft: tvSpacing.large,
-    paddingRight: tvSpacing.medium,
+    paddingLeft: TV_MENU_PADDING_LEFT,
+    paddingRight: TV_MENU_PADDING_RIGHT,
     backgroundColor: colors.background,
     borderRightWidth: StyleSheet.hairlineWidth,
     borderRightColor: colors.surfaceBorder,
+  },
+  unfoldedMenu: {
+    width: TV_UNFOLDED_MENU_WIDTH,
   },
   /** Lines up with the items' content (icon, then label), not with their pill edges. */
   brand: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: MENU_ITEM_GAP,
-    paddingHorizontal: MENU_ITEM_PADDING_HORIZONTAL,
+    paddingHorizontal: TV_MENU_ITEM_PADDING_HORIZONTAL,
     marginBottom: tvSpacing.medium,
   },
   logo: {
-    width: 22,
-    height: 22,
+    width: TV_MENU_ICON_SIZE,
+    height: TV_MENU_ICON_SIZE,
   },
   appName: {
     color: colors.textPrimary,
@@ -299,9 +397,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: MENU_ITEM_GAP,
-    paddingHorizontal: MENU_ITEM_PADDING_HORIZONTAL,
+    paddingHorizontal: TV_MENU_ITEM_PADDING_HORIZONTAL,
     paddingVertical: tvSpacing.small + 2,
     borderRadius: 999,
+  },
+  foldedItem: {
+    width: TV_MENU_FOLDED_ITEM_SIZE,
+    height: TV_MENU_FOLDED_ITEM_SIZE,
+    paddingVertical: 0,
+    justifyContent: 'center',
+    borderRadius: 12,
   },
   openItem: {
     backgroundColor: colors.selectionBackground,

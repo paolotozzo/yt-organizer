@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, Tabs, useIsFocused } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { useRef, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, TVFocusGuideView, View } from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
@@ -67,6 +67,13 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
   const isFocusMovingWithinMenuRef = useRef(false);
   const itemViewsRef = useRef(new Map<string, FocusableView>());
   const openRouteName = state.routes[state.index]?.name;
+  // The tab navigator updates its state a few frames after navigateToTab. Until then the item the
+  // focus just left would still render as the open section, a visible flash on the TV. So a move
+  // within the menu marks its target open at once, in the same render as the focus change.
+  // The move stops counting once the navigator's open section changes from where it started.
+  const [menuMove, setMenuMove] = useState<{ from?: string; to: string }>();
+  const shownOpenRouteName =
+    menuMove && menuMove.from === openRouteName ? menuMove.to : openRouteName;
 
   function markFocusLeftMenuItem() {
     isFocusMovingWithinMenuRef.current = true;
@@ -85,6 +92,7 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
     }
 
     if (hasMovedWithinMenu) {
+      setMenuMove({ from: openRouteName, to: routeName });
       navigateToTab(routeKey);
     } else if (routeName !== openRouteName && openRouteName) {
       itemViewsRef.current.get(openRouteName)?.requestTVFocus?.();
@@ -95,14 +103,14 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
     // Up from Home and down from the last item keep the focus in the menu.
     <TVFocusGuideView trapFocusUp trapFocusDown style={styles.menu} accessibilityRole="tablist">
       <Text style={styles.appName}>VidBento</Text>
-      {state.routes.map((route, routeIndex) => {
+      {state.routes.map((route) => {
         const item = TV_MENU_ITEMS.find((menuItem) => menuItem.routeName === route.name);
 
         if (!item) {
           return null;
         }
 
-        const isOpen = routeIndex === state.index;
+        const isOpen = route.name === shownOpenRouteName;
 
         return (
           <Pressable
@@ -119,7 +127,10 @@ function TvSideMenu({ state, navigateToTab }: BottomTabBarProps) {
             }}
             onFocus={() => handleItemFocus(route.name, route.key)}
             onBlur={markFocusLeftMenuItem}
-            onPress={() => navigateToTab(route.key)}
+            onPress={() => {
+              setMenuMove(undefined);
+              navigateToTab(route.key);
+            }}
             style={({ focused }) => [
               styles.item,
               isOpen && styles.openItem,

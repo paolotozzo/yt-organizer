@@ -4,7 +4,7 @@ import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'rea
 
 import type { IconName } from '@/components/IconButton';
 import { colors } from '@/theme/colors';
-import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { tvControl, tvFocus } from '@/theme/tvTheme';
 
 type TvTextFieldProps = {
   value: string;
@@ -38,7 +38,11 @@ export function TvTextField({
   return (
     <View style={[styles.field, isFocused && styles.focusedField, style]}>
       {iconName ? (
-        <MaterialCommunityIcons name={iconName} size={20} color={colors.textSecondary} />
+        <MaterialCommunityIcons
+          name={iconName}
+          size={tvControl.iconSize}
+          color={colors.textSecondary}
+        />
       ) : null}
       <TextInput
         value={value}
@@ -63,8 +67,9 @@ const styles = StyleSheet.create({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: tvSpacing.small,
-    paddingHorizontal: tvSpacing.medium,
+    gap: tvControl.gap,
+    height: tvControl.height,
+    paddingHorizontal: tvControl.paddingHorizontal,
     borderRadius: 999,
     borderWidth: tvFocus.borderWidth,
     borderColor: 'transparent',
@@ -75,8 +80,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    paddingVertical: tvSpacing.small,
+    paddingVertical: 0,
     color: colors.textPrimary,
-    fontSize: tvFontSizes.body + 1,
+    fontSize: tvControl.fontSize,
   },
 });

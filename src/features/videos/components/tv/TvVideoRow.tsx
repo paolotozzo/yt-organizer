@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
@@ -15,17 +15,22 @@ type TvVideoRowProps = {
   now: number;
   /** Plays a video with the rest of the row as "Up next". */
   onPlay: (videoId: string, queue: QueuedVideo[]) => void;
+  /** Buttons shown after the title, such as Play all. */
+  actions?: ReactNode;
 };
 
 /** A titled, horizontally scrolling row of videos, the building block of the TV screens. */
-export function TvVideoRow({ title, videos, now, onPlay }: TvVideoRowProps) {
+export function TvVideoRow({ title, videos, now, onPlay, actions }: TvVideoRowProps) {
   const playFromRow = useCallback((videoId: string) => onPlay(videoId, videos), [onPlay, videos]);
 
   return (
     <View style={styles.row}>
-      <Text style={styles.title} numberOfLines={1}>
-        {title}
-      </Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
+        {actions}
+      </View>
       <FlatList
         horizontal
         data={videos}
@@ -65,8 +70,15 @@ const styles = StyleSheet.create({
   row: {
     gap: tvSpacing.small,
   },
-  title: {
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tvSpacing.small,
     paddingHorizontal: tvSpacing.large,
+  },
+  title: {
+    flexShrink: 1,
+    marginRight: tvSpacing.small,
     color: colors.textPrimary,
     fontSize: tvFontSizes.title,
     fontWeight: '700',

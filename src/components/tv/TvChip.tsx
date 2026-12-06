@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors } from '@/theme/colors';
-import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { tvControl, tvFocus } from '@/theme/tvTheme';
 
 type TvChipProps = {
   label: string;
@@ -52,8 +52,9 @@ export function TvChip({
 
 const styles = StyleSheet.create({
   chip: {
-    paddingHorizontal: tvSpacing.medium,
-    paddingVertical: tvSpacing.small,
+    justifyContent: 'center',
+    height: tvControl.height,
+    paddingHorizontal: tvControl.paddingHorizontal,
     borderRadius: 999,
     backgroundColor: colors.surface,
   },
@@ -66,8 +67,8 @@ const styles = StyleSheet.create({
   },
   label: {
     color: colors.textSecondary,
-    fontSize: tvFontSizes.body,
-    fontWeight: '700',
+    fontSize: tvControl.fontSize,
+    fontWeight: tvControl.fontWeight,
   },
   selectedLabel: {
     color: colors.accent,

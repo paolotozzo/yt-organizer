@@ -75,6 +75,14 @@ function TodayBriefingView() {
     }
   }, [firstUnwatchedItem, planVideos, playVideo]);
 
+  // The queue's own actions sit with its title, apart from the time and Shorts settings above.
+  const queueActions = (
+    <>
+      {firstUnwatchedItem ? <TvButton label="Play all" iconName="play" onPress={playAll} /> : null}
+      <TvButton label="New list" iconName="shuffle-variant" onPress={briefing.createNewPlan} />
+    </>
+  );
+
   const header = (
     <View style={styles.headerSections}>
       <View style={styles.header}>
@@ -106,10 +114,6 @@ function TodayBriefingView() {
             ))}
             <View style={styles.controlsGap} />
             <TvHideShortsChip />
-            {firstUnwatchedItem ? (
-              <TvButton label="Play all" iconName="play" onPress={playAll} />
-            ) : null}
-            <TvButton label="New list" iconName="shuffle-variant" onPress={briefing.createNewPlan} />
           </View>
 
           {briefing.isPlanReady && planVideos.length > 0 ? (
@@ -118,13 +122,17 @@ function TodayBriefingView() {
               videos={planVideos}
               now={now}
               onPlay={playVideo}
+              actions={queueActions}
             />
           ) : (
-            <Text style={styles.message}>
-              {briefing.isPlanReady
-                ? 'No unplayed videos from this week fit your time. Pick a longer time.'
-                : 'Preparing your queue…'}
-            </Text>
+            <View style={styles.queueMessage}>
+              <Text style={styles.message}>
+                {briefing.isPlanReady
+                  ? 'No unplayed videos from this week fit your time. Pick a longer time.'
+                  : 'Preparing your queue…'}
+              </Text>
+              {queueActions}
+            </View>
           )}
         </>
       )}
@@ -219,9 +227,16 @@ const styles = StyleSheet.create({
   controlsGap: {
     flex: 1,
   },
+  queueMessage: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tvSpacing.small,
+    paddingRight: tvSpacing.large,
+  },
   message: {
     paddingHorizontal: tvSpacing.large,
     color: colors.textSecondary,
+    flexShrink: 1,
     fontSize: tvFontSizes.title,
   },
 });

@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } 
 
 import type { IconName } from '@/components/IconButton';
 import { colors } from '@/theme/colors';
-import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { tvControl, tvFocus } from '@/theme/tvTheme';
 
 type TvButtonProps = {
   label: string;
@@ -53,7 +53,7 @@ export function TvButton({
   );
 }
 
-const ICON_SIZE = 20;
+const ICON_SIZE = tvControl.iconSize;
 
 const styles = StyleSheet.create({
   icon: {
@@ -66,9 +66,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: tvSpacing.small,
-    paddingHorizontal: tvSpacing.large,
-    paddingVertical: tvSpacing.small + 2,
+    gap: tvControl.gap,
+    height: tvControl.height,
+    paddingHorizontal: tvControl.paddingHorizontal,
     borderRadius: 999,
     backgroundColor: colors.surface,
   },
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     transform: [{ scale: tvFocus.scale }],
   },
   label: {
-    fontSize: tvFontSizes.title,
-    fontWeight: '700',
+    fontSize: tvControl.fontSize,
+    fontWeight: tvControl.fontWeight,
   },
 });

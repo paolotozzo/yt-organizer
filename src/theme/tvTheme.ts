@@ -21,6 +21,20 @@ export const tvFontSizes = {
   display: 40,
 } as const;
 
+/**
+ * One size for every button, chip and field in a screen's controls, so a toolbar reads as one
+ * row. What a control does shows in its shape and fill (an icon for an action, a tinted fill for
+ * a selected chip), never in a bigger font.
+ */
+export const tvControl = {
+  height: 36,
+  paddingHorizontal: 16,
+  gap: 8,
+  fontSize: 15,
+  fontWeight: '600',
+  iconSize: 18,
+} as const;
+
 /** How the focused item is marked: an accent outline and a slight zoom. */
 export const tvFocus = {
   borderColor: colors.accent,

@@ -2,9 +2,9 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors } from '@/theme/colors';
-import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { tvControl, tvFocus } from '@/theme/tvTheme';
 
-const ICON_SIZE = 22;
+const ICON_SIZE = tvControl.iconSize + 4;
 
 type TvToggleChipProps = {
   label: string;
@@ -54,9 +54,9 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: tvSpacing.small,
-    paddingHorizontal: tvSpacing.medium,
-    paddingVertical: tvSpacing.small - 2,
+    gap: tvControl.gap,
+    height: tvControl.height,
+    paddingHorizontal: tvControl.paddingHorizontal,
     borderRadius: 999,
     borderWidth: 2,
     borderColor: 'transparent',
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     transform: [{ scale: tvFocus.scale }],
   },
   label: {
-    fontSize: tvFontSizes.body,
-    fontWeight: '700',
+    fontSize: tvControl.fontSize,
+    fontWeight: tvControl.fontWeight,
   },
 });

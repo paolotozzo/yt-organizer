@@ -44,6 +44,7 @@ import { buildVideoUrl } from '@/features/videos/channelVideo';
 import { SaveVideoSheet } from '@/features/videos/components/SaveVideoSheet';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
 
 const TOP_BAR_AVATAR_SIZE = 32;
 const MAX_UP_NEXT_VIDEOS = 10;
@@ -85,6 +86,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
   useSaveWatchProgressOnBlur();
   const [playbackError, setPlaybackError] = useState<PlaybackError | null>(null);
   const [isSaveSheetVisible, setIsSaveSheetVisible] = useState(false);
+  const detailsBottomPadding = useNavigationBarClearance(spacing.extraLarge);
   const [playbackPosition, setPlaybackPosition] = useState<PlaybackPosition | null>(null);
   const windowSize = useWindowDimensions();
   const isLandscape = windowSize.width > windowSize.height;
@@ -240,7 +242,9 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
       ) : null}
 
       {isLandscape ? null : (
-        <ScrollView contentContainerStyle={styles.details}>
+        <ScrollView
+          contentContainerStyle={[styles.details, { paddingBottom: detailsBottomPadding }]}
+        >
           <VideoSummary video={video} now={now} />
           <VideoChapterList
             chapters={chapters}
@@ -358,7 +362,6 @@ const styles = StyleSheet.create({
   details: {
     gap: spacing.medium,
     padding: spacing.medium,
-    paddingBottom: spacing.extraLarge,
   },
   actions: {
     flexDirection: 'row',

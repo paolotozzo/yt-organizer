@@ -21,6 +21,7 @@ import { formatVideoCount } from '@/features/videos/components/SaveTargetOption'
 import { VideoCard, type VideoCardAction } from '@/features/videos/components/VideoCard';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
 
 /** One of the user's lists: its videos, newest saved first, plus rename and delete. */
 export default function SavedListScreen() {
@@ -44,6 +45,7 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
   const { renameList, deleteList, removeVideoFromList } = useSavedVideoLists();
   const [isRenameSheetVisible, setIsRenameSheetVisible] = useState(false);
   const now = useCurrentTime();
+  const listBottomPadding = useNavigationBarClearance(spacing.extraLarge);
 
   const { playVideo } = useWatchQueue();
   const openVideo = useCallback(
@@ -101,7 +103,7 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
             action={removeAction}
           />
         )}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={{ paddingBottom: listBottomPadding }}
         ListEmptyComponent={
           <Text style={styles.emptyHint}>
             Nothing saved here yet. Open a channel and tap the save button beside a video.
@@ -131,9 +133,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
-  },
-  listContent: {
-    paddingBottom: spacing.extraLarge,
   },
   emptyHint: {
     color: colors.textSecondary,

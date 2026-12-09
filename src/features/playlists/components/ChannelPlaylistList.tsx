@@ -1,7 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useCallback, type ReactElement } from 'react';
-import { StyleSheet } from 'react-native';
 
 import { AccentRefreshControl } from '@/components/AccentRefreshControl';
 import { ListStatus } from '@/components/ListStatus';
@@ -9,6 +8,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import type { ChannelPlaylist } from '@/features/playlists/channelPlaylist';
 import { useChannelPlaylists } from '@/features/playlists/useChannelPlaylists';
 import { spacing } from '@/theme/colors';
+import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
 
 import { ChannelPlaylistRow } from './ChannelPlaylistRow';
 
@@ -23,6 +23,7 @@ export function ChannelPlaylistList({ channelId, header }: ChannelPlaylistListPr
   const { session, getAccessToken } = useAuth();
   const playlists = useChannelPlaylists(session?.user.id ?? '', channelId, getAccessToken);
   const { state } = playlists;
+  const listBottomPadding = useNavigationBarClearance(spacing.extraLarge);
 
   const openPlaylist = useCallback(
     (playlist: ChannelPlaylist) =>
@@ -44,7 +45,7 @@ export function ChannelPlaylistList({ channelId, header }: ChannelPlaylistListPr
       // The header grows once the channel details and banner arrive; keeping the visible
       // item in place would then scroll the banner out of view on first load.
       maintainVisibleContentPosition={{ disabled: true }}
-      contentContainerStyle={styles.listContent}
+      contentContainerStyle={{ paddingBottom: listBottomPadding }}
       refreshControl={
         <AccentRefreshControl refreshing={playlists.isRefreshing} onRefresh={playlists.refresh} />
       }
@@ -66,9 +67,3 @@ export function ChannelPlaylistList({ channelId, header }: ChannelPlaylistListPr
 }
 
 const NO_PLAYLISTS: ChannelPlaylist[] = [];
-
-const styles = StyleSheet.create({
-  listContent: {
-    paddingBottom: spacing.extraLarge,
-  },
-});

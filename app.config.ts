@@ -113,6 +113,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['expo-screen-orientation', { initialOrientation: 'PORTRAIT_UP' }],
     // The YouTube cache outgrew AsyncStorage's 6 MB default on Android with hundreds of channels.
     ['./plugins/withAsyncStorageDatabaseSize', { sizeInMegabytes: 50 }],
+    // Light navigation buttons on the dark app, instead of Android's white contrast strip.
+    './plugins/withDarkAndroidNavigationBar',
     // Generates the Android TV / Apple TV native projects when EXPO_TV=1, and has no effect otherwise.
     ['@react-native-tvos/config-tv', { androidTVBanner: './assets/android-tv-banner.png' }],
     [

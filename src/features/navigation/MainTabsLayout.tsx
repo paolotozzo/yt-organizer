@@ -5,6 +5,8 @@ import { StyleSheet } from 'react-native';
 import type { IconName } from '@/components/IconButton';
 import { colors } from '@/theme/colors';
 
+import { usePhoneTabBarSafeAreaStyle } from './usePhoneTabBarSafeAreaStyle';
+
 /**
  * The bottom navigation: Home (the organized inbox), Topics (each topic's newest videos),
  * Today (a random viewing plan and the newest videos of each topic) and Your list (videos to
@@ -12,12 +14,14 @@ import { colors } from '@/theme/colors';
  * cover the bar.
  */
 export function MainTabsLayout() {
+  const tabBarSafeAreaStyle = usePhoneTabBarSafeAreaStyle();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         sceneStyle: styles.scene,
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: [styles.tabBar, tabBarSafeAreaStyle],
         tabBarLabelStyle: styles.tabLabel,
         tabBarActiveTintColor: ACTIVE_TAB_COLOR,
         tabBarInactiveTintColor: INACTIVE_TAB_COLOR,

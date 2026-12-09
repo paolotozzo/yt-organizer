@@ -1,6 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
-import { StyleSheet } from 'react-native';
 
 import { AccentRefreshControl } from '@/components/AccentRefreshControl';
 import { ListStatus, LoadMoreFooter } from '@/components/ListStatus';
@@ -12,6 +11,7 @@ import { VideoCard, type VideoCardAction } from '@/features/videos/components/Vi
 import type { PagedVideos } from '@/features/videos/usePagedVideos';
 import { spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
 
 type PagedVideoListProps<Video extends ChannelVideo> = {
   pagedVideos: PagedVideos<Video>;
@@ -36,6 +36,7 @@ export function PagedVideoList<Video extends ChannelVideo>({
   const loadedVideos = state.status === 'loaded' ? state.value.videos : null;
   const now = useCurrentTime();
   const [videoToSave, setVideoToSave] = useState<Video | null>(null);
+  const listBottomPadding = useNavigationBarClearance(spacing.extraLarge);
 
   const { playVideo } = useWatchQueue();
   const openVideo = useCallback(
@@ -77,7 +78,7 @@ export function PagedVideoList<Video extends ChannelVideo>({
         maintainVisibleContentPosition={{ disabled: true }}
         onEndReached={pagedVideos.loadMore}
         onEndReachedThreshold={0.5}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={{ paddingBottom: listBottomPadding }}
         refreshControl={
           <AccentRefreshControl
             refreshing={pagedVideos.isRefreshing}
@@ -126,9 +127,3 @@ function toQueuedVideo(video: ChannelVideo, channel: VideoChannel): QueuedVideo 
     channelThumbnailUrl: channel.thumbnailUrl,
   };
 }
-
-const styles = StyleSheet.create({
-  listContent: {
-    paddingBottom: spacing.extraLarge,
-  },
-});

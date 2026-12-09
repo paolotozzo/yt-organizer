@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccentSwitch } from '@/components/AccentSwitch';
 import { Avatar } from '@/components/Avatar';
@@ -9,6 +9,7 @@ import { ScreenTopBar } from '@/components/ScreenTopBar';
 import type { AuthenticatedUser } from '@/features/auth/authSession';
 import { colors, spacing } from '@/theme/colors';
 import { openWebPage } from '@/utils/openWebPage';
+import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
 
 import { RowChevron } from '../components/RowChevron';
 import { SettingsRow } from '../components/SettingsRow';
@@ -25,13 +26,13 @@ const ACCOUNT_AVATAR_SIZE = 56;
  */
 export function SettingsScreen() {
   const settings = useSettingsScreen();
-  const { bottom } = useSafeAreaInsets();
+  const contentBottomPadding = useNavigationBarClearance(spacing.extraLarge);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScreenTopBar title="Settings" />
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: bottom + spacing.extraLarge }]}
+        contentContainerStyle={[styles.content, { paddingBottom: contentBottomPadding }]}
       >
         {settings.user ? <AccountSummary user={settings.user} /> : null}
 

@@ -1,17 +1,18 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
 import { colors, spacing } from '@/theme/colors';
 import { openWebPage } from '@/utils/openWebPage';
+import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
 
 import { RowChevron } from '../components/RowChevron';
 import { OPEN_SOURCE_PACKAGES, type OpenSourcePackage } from '../openSourcePackages';
 
 /** Every open-source package the app is built from, with its license; tapping opens its page. */
 export function OpenSourceLicensesScreen() {
-  const { bottom } = useSafeAreaInsets();
+  const listBottomPadding = useNavigationBarClearance(spacing.large);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
@@ -30,7 +31,7 @@ export function OpenSourceLicensesScreen() {
             VidBento is built with these open-source packages. Thank you to their authors.
           </Text>
         }
-        contentContainerStyle={{ paddingBottom: bottom + spacing.large }}
+        contentContainerStyle={{ paddingBottom: listBottomPadding }}
       />
       <NavigationBarScrim />
     </SafeAreaView>

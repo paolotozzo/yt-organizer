@@ -28,6 +28,21 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/build-out"
 mkdir -p "$OUT"
 
+# Runs a step again when the connection to the build Mac drops (ssh exits with 255, rsync with
+# 12, 30 or 35); Gradle and rsync then continue from what was already done. Other failures stop.
+with_reconnect() {
+  local attempt status
+  for attempt in 1 2 3 4 5; do
+    status=0
+    "$@" || status=$?
+    case "$status" in
+      255|12|30|35) echo "==> Connection to $HOST dropped (attempt $attempt)" >&2; sleep 5 ;;
+      *) return "$status" ;;
+    esac
+  done
+  return "$status"
+}
+
 sync_project() {
   echo "==> Syncing project to $HOST"
   ssh "$HOST" "mkdir -p $REMOTE_DIR"
@@ -86,8 +101,9 @@ EOF
 fetch_apk() {
   local target="$1" apk="$OUT/vidbento-$1-release.apk"
   echo "==> Fetching the $target APK"
-  scp -q "$HOST:$REMOTE_DIR/android/app/build/outputs/apk/release/app-release.apk" "$apk"
-  echo "APK: $apk"
+  rsync -a --partial --timeout=30 \
+    "$HOST:$REMOTE_DIR/android/app/build/outputs/apk/release/app-release.apk" "$apk" &&
+    echo "APK: $apk"
 }
 
 fetch_ios_app() {
@@ -114,14 +130,14 @@ should_install() {
 # A device that can't be reached must not stop the next target's build, so it is only noted here.
 NOT_INSTALLED=()
 
-sync_project
+with_reconnect sync_project
 for build_target in "${TARGETS[@]}"; do
-  build_on_host "$build_target"
+  with_reconnect build_on_host "$build_target"
   if [ "$build_target" = ios ]; then
     fetch_ios_app
     if should_install; then install_ios_app; fi
   else
-    fetch_apk "$build_target"
+    with_reconnect fetch_apk "$build_target"
     if should_install && ! "$ROOT/scripts/install-android.sh" "$build_target"; then
       NOT_INSTALLED+=("$build_target")
     fi

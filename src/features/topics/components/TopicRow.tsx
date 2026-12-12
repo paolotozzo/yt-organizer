@@ -7,13 +7,16 @@ import type { TopicFolder } from '@/features/folders/folderLibrary';
 import { formatTimeAgo } from '@/features/sorting/formatRelativeTime';
 import { colors, spacing } from '@/theme/colors';
 
-import type { TopicSummary } from '../topicFeed';
+import type { TopicVideo } from '../topicFeed';
 import { StackedThumbnail } from './StackedThumbnail';
 
 type TopicRowProps = {
   folder: TopicFolder;
   channelCount: number;
-  summary: TopicSummary;
+  /** Its thumbnail stands for the topic; null while the topic has no suitable video. */
+  coverVideo: TopicVideo | null;
+  /** Uploads from the last week the user hasn't watched. */
+  recentUnwatchedCount: number;
   now: number;
   onPress: (folderId: string) => void;
   onOpenMenu: (folderId: string) => void;
@@ -22,18 +25,19 @@ type TopicRowProps = {
 const THUMBNAIL_WIDTH = 168;
 
 /**
- * A topic on the Topics tab: the thumbnail of its newest upload stacked like a pile of
+ * A topic on the Topics tab: the thumbnail of its newest video stacked like a pile of
  * videos, its name, and how many channels and unwatched recent uploads it has.
  */
 export const TopicRow = memo(function TopicRow({
   folder,
   channelCount,
-  summary,
+  coverVideo,
+  recentUnwatchedCount,
   now,
   onPress,
   onOpenMenu,
 }: TopicRowProps) {
-  const details = describeTopicDetails(channelCount, summary, now);
+  const details = describeTopicDetails(channelCount, recentUnwatchedCount, coverVideo, now);
 
   return (
     <Pressable
@@ -45,7 +49,7 @@ export const TopicRow = memo(function TopicRow({
       style={({ pressed }) => [styles.row, pressed && styles.pressedRow]}
     >
       <StackedThumbnail
-        imageUrl={summary.latestVideo?.thumbnailUrl ?? null}
+        imageUrl={coverVideo?.thumbnailUrl ?? null}
         badgeIconName="folder-play-outline"
         width={THUMBNAIL_WIDTH}
       />
@@ -59,7 +63,7 @@ export const TopicRow = memo(function TopicRow({
           </Text>
         </View>
         <Text
-          style={[styles.details, summary.recentUnwatchedCount > 0 && styles.newDetails]}
+          style={[styles.details, recentUnwatchedCount > 0 && styles.newDetails]}
           numberOfLines={2}
         >
           {details}
@@ -75,16 +79,19 @@ export const TopicRow = memo(function TopicRow({
 });
 
 /** "12 channels · 3 new this week", or "12 channels · 2 days ago" when nothing is new. */
-function describeTopicDetails(channelCount: number, summary: TopicSummary, now: number): string {
+function describeTopicDetails(
+  channelCount: number,
+  recentUnwatchedCount: number,
+  coverVideo: TopicVideo | null,
+  now: number,
+): string {
   const channels = channelCount === 1 ? '1 channel' : `${channelCount} channels`;
 
-  if (summary.recentUnwatchedCount > 0) {
-    return `${channels} · ${summary.recentUnwatchedCount} new this week`;
+  if (recentUnwatchedCount > 0) {
+    return `${channels} · ${recentUnwatchedCount} new this week`;
   }
 
-  return summary.latestVideo
-    ? `${channels} · ${formatTimeAgo(summary.latestVideo.publishedAt, now)}`
-    : channels;
+  return coverVideo ? `${channels} · ${formatTimeAgo(coverVideo.publishedAt, now)}` : channels;
 }
 
 const styles = StyleSheet.create({

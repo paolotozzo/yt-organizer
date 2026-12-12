@@ -5,7 +5,7 @@ import { isVideoWatched } from '@/features/player/watchProgress';
 import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { useShortsFilter } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import { mergeChannelVideos, summarizeTopicFeed } from '@/features/topics/topicFeed';
+import { countRecentUnwatched, mergeChannelVideos } from '@/features/topics/topicFeed';
 import {
   useChannelFeedVideos,
   type ChannelFeedVideos,
@@ -51,7 +51,7 @@ export function useLatestUploads(
       videos: shownVideos
         .slice(0, MAX_LATEST_UPLOADS)
         .map((video) => toQueuedVideo(video, channelsById.get(video.channelId), video.channelId)),
-      newThisWeekCount: summarizeTopicFeed(shownVideos, now, isWatched).recentUnwatchedCount,
+      newThisWeekCount: countRecentUnwatched(shownVideos, now, isWatched),
     };
   }, [channelsById, getProgress, mergedVideos, now, withoutShorts]);
 

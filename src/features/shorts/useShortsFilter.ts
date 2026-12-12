@@ -5,9 +5,9 @@ import { useVideoLengths } from '@/features/videos/useVideoLengths';
 import type { VideoLengthAndShape } from '@/features/videos/videoLengthsApi';
 
 import { useHideShortsSetting } from './HideShortsProvider';
-import { classifyShort, type ShortsCandidate } from './shortsClassifier';
+import { classifyShort, type ShortsCandidate, type ShortsVerdict } from './shortsClassifier';
 
-const NO_VIDEO_IDS: readonly string[] = [];
+const NO_VIDEOS: readonly ChannelVideo[] = [];
 
 export type ShortsFilter = {
   isHidingShorts: boolean;
@@ -31,13 +31,9 @@ export type ShortsFilter = {
  */
 export function useShortsFilter(videos: readonly ChannelVideo[]): ShortsFilter {
   const { isHidingShorts, isLoaded, setIsHidingShorts } = useHideShortsSetting();
-  const videoIdsWithoutLength = useMemo(
-    () => (isHidingShorts ? findVideoIdsWithoutLength(videos) : NO_VIDEO_IDS),
-    [isHidingShorts, videos],
+  const { classifyVideo, isCheckingLengths } = useShortsVerdicts(
+    isHidingShorts ? videos : NO_VIDEOS,
   );
-  const { lengthsByVideoId, isSettled: areLengthsSettled } = useVideoLengths(videoIdsWithoutLength);
-
-  const isCheckingLengths = isHidingShorts && !areLengthsSettled;
 
   const withoutShorts = useCallback(
     <Video extends ChannelVideo>(videosToFilter: readonly Video[]): Video[] => {
@@ -46,16 +42,11 @@ export function useShortsFilter(videos: readonly ChannelVideo[]): ShortsFilter {
       }
 
       return videosToFilter.filter((video) => {
-        const verdict = classifyShort({
-          title: video.title,
-          description: video.description,
-          ...findLengthAndShape(video, lengthsByVideoId),
-        });
-
+        const verdict = classifyVideo(video);
         return verdict === 'regular' || (verdict === 'unknown' && !isCheckingLengths);
       });
     },
-    [isCheckingLengths, isHidingShorts, lengthsByVideoId],
+    [classifyVideo, isCheckingLengths, isHidingShorts],
   );
 
   return {
@@ -63,8 +54,33 @@ export function useShortsFilter(videos: readonly ChannelVideo[]): ShortsFilter {
     setIsHidingShorts,
     withoutShorts,
     isCheckingLengths,
-    isSettled: isLoaded && areLengthsSettled,
+    isSettled: isLoaded && !isCheckingLengths,
   };
+}
+
+type ShortsVerdicts = {
+  /** Tells whether one of the videos is a Short, as far as is known now. */
+  classifyVideo: (video: ChannelVideo) => ShortsVerdict;
+  /** True while lengths are still being looked up. */
+  isCheckingLengths: boolean;
+};
+
+/** Tells Shorts apart whatever the Hide Shorts setting, looking up the lengths it needs. */
+export function useShortsVerdicts(videos: readonly ChannelVideo[]): ShortsVerdicts {
+  const videoIdsWithoutLength = useMemo(() => findVideoIdsWithoutLength(videos), [videos]);
+  const { lengthsByVideoId, isSettled } = useVideoLengths(videoIdsWithoutLength);
+
+  const classifyVideo = useCallback(
+    (video: ChannelVideo) =>
+      classifyShort({
+        title: video.title,
+        description: video.description,
+        ...findLengthAndShape(video, lengthsByVideoId),
+      }),
+    [lengthsByVideoId],
+  );
+
+  return { classifyVideo, isCheckingLengths: !isSettled };
 }
 
 /**

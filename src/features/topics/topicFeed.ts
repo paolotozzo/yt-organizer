@@ -1,3 +1,4 @@
+import type { ShortsVerdict } from '@/features/shorts/shortsClassifier';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 
 import type { ChannelVideosByChannelId } from './channelFeedStore';
@@ -48,23 +49,30 @@ export function filterTopicFeed(
   );
 }
 
-export type TopicSummary = {
-  /** The newest upload, whose thumbnail stands for the topic; null before any feed loads. */
-  latestVideo: TopicVideo | null;
-  /** Uploads from the last week the user hasn't watched. */
-  recentUnwatchedCount: number;
-};
-
-/** What the Topics list shows about a topic, from its merged feed (newest first). */
-export function summarizeTopicFeed(
+/** How many uploads from the last week the user hasn't watched. */
+export function countRecentUnwatched(
   videos: readonly TopicVideo[],
   now: number,
   isWatched: (videoId: string) => boolean,
-): TopicSummary {
-  const recentUnwatchedCount = videos.filter(
+): number {
+  return videos.filter(
     (video) =>
       now - video.publishedAt <= RECENT_UPLOAD_AGE_MILLISECONDS && !isWatched(video.videoId),
   ).length;
+}
 
-  return { latestVideo: videos[0] ?? null, recentUnwatchedCount };
+/**
+ * The video whose thumbnail stands for a topic: the newest in its feed that isn't a Short. One
+ * that can't be told apart yet only counts when the feed has no regular video, and not while
+ * `isCheckingLengths`, so a Short never stands in for a moment.
+ */
+export function findTopicCoverVideo(
+  videos: readonly TopicVideo[],
+  classifyVideo: (video: TopicVideo) => ShortsVerdict,
+  isCheckingLengths: boolean,
+): TopicVideo | null {
+  const findNewest = (verdict: ShortsVerdict) =>
+    videos.find((video) => classifyVideo(video) === verdict) ?? null;
+
+  return findNewest('regular') ?? (isCheckingLengths ? null : findNewest('unknown'));
 }

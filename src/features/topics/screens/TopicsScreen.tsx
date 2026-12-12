@@ -15,12 +15,14 @@ import { FolderActionsSheet } from '@/features/inbox/components/FolderActionsShe
 import { NewTopicSheet } from '@/features/inbox/components/NewTopicSheet';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { isVideoWatched } from '@/features/player/watchProgress';
+import { useShortsVerdicts } from '@/features/shorts/useShortsFilter';
 import { TopicRow } from '@/features/topics/components/TopicRow';
 import { getChannelIdsInAnyTopic, getTopicChannels } from '@/features/topics/topicChannels';
 import {
+  countRecentUnwatched,
+  findTopicCoverVideo,
   mergeChannelVideos,
-  summarizeTopicFeed,
-  type TopicSummary,
+  type TopicVideo,
 } from '@/features/topics/topicFeed';
 import { useChannelFeedVideos } from '@/features/topics/useChannelFeedVideos';
 import { colors, spacing } from '@/theme/colors';
@@ -29,12 +31,14 @@ import { useCurrentTime } from '@/utils/useCurrentTime';
 type TopicListItem = {
   folder: TopicFolder;
   channelCount: number;
-  summary: TopicSummary;
+  coverVideo: TopicVideo | null;
+  recentUnwatchedCount: number;
 };
 
 /**
- * The Topics tab: one row per topic with the thumbnail of its newest upload. Tapping a topic
- * opens the newest videos of all its channels. Uploads come from the free RSS feeds.
+ * The Topics tab: one row per topic with the thumbnail of its newest video that isn't a Short.
+ * Tapping a topic opens the newest videos of all its channels. Uploads come from the free RSS
+ * feeds, in the same order as in the topic.
  */
 export function TopicsScreen() {
   const inbox = useChannelInbox();
@@ -63,6 +67,11 @@ function TopicList() {
   );
   const feeds = useChannelFeedVideos(channelIdsInTopics);
   const { videosByChannelId } = feeds;
+  const allVideos = useMemo(
+    () => mergeChannelVideos(channelIdsInTopics, videosByChannelId),
+    [channelIdsInTopics, videosByChannelId],
+  );
+  const { classifyVideo, isCheckingLengths } = useShortsVerdicts(allVideos);
 
   const topicListItems = useMemo<TopicListItem[]>(() => {
     const channelCountByFolderId = countChannelsPerFolder(library, subscribedChannels);
@@ -77,10 +86,19 @@ function TopicList() {
       return {
         folder,
         channelCount: channelCountByFolderId.get(folder.id) ?? 0,
-        summary: summarizeTopicFeed(videos, now, isWatched),
+        coverVideo: findTopicCoverVideo(videos, classifyVideo, isCheckingLengths),
+        recentUnwatchedCount: countRecentUnwatched(videos, now, isWatched),
       };
     });
-  }, [getProgress, library, now, subscribedChannels, videosByChannelId]);
+  }, [
+    classifyVideo,
+    getProgress,
+    isCheckingLengths,
+    library,
+    now,
+    subscribedChannels,
+    videosByChannelId,
+  ]);
 
   const openTopic = useCallback(
     (folderId: string) => router.push({ pathname: '/topic/[folderId]', params: { folderId } }),
@@ -110,7 +128,8 @@ function TopicList() {
           <TopicRow
             folder={item.folder}
             channelCount={item.channelCount}
-            summary={item.summary}
+            coverVideo={item.coverVideo}
+            recentUnwatchedCount={item.recentUnwatchedCount}
             now={now}
             onPress={openTopic}
             onOpenMenu={setFolderIdForActions}

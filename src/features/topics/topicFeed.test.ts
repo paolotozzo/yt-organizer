@@ -1,12 +1,14 @@
 import { describe, expect, it } from '@jest/globals';
 
+import type { ShortsVerdict } from '@/features/shorts/shortsClassifier';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 
 import {
+  countRecentUnwatched,
+  findTopicCoverVideo,
   RECENT_UPLOAD_AGE_MILLISECONDS,
   filterTopicFeed,
   mergeChannelVideos,
-  summarizeTopicFeed,
   type TopicVideo,
 } from './topicFeed';
 
@@ -28,8 +30,6 @@ function buildVideo(videoId: string, hoursAgo: number): ChannelVideo {
 function videoIdsOf(videos: readonly TopicVideo[]): string[] {
   return videos.map((video) => video.videoId);
 }
-
-const neverWatched = () => false;
 
 describe('mergeChannelVideos', () => {
   it('merges the channels into one list, newest first, tagged with their channel', () => {
@@ -86,29 +86,44 @@ describe('filterTopicFeed', () => {
   });
 });
 
-describe('summarizeTopicFeed', () => {
-  it('uses the newest video and counts unwatched uploads from the last week', () => {
+describe('countRecentUnwatched', () => {
+  it('counts unwatched uploads from the last week', () => {
     const lastWeekInHours = RECENT_UPLOAD_AGE_MILLISECONDS / HOUR;
-    const feed = mergeChannelVideos(
-      ['tech'],
-      new Map([
-        [
-          'tech',
-          [buildVideo('new', 1), buildVideo('seen', 2), buildVideo('old', lastWeekInHours + 1)],
-        ],
-      ]),
+    const videos = [buildVideo('new', 1), buildVideo('seen', 2), buildVideo('old', lastWeekInHours + 1)];
+    const feed = mergeChannelVideos(['tech'], new Map([['tech', videos]]));
+
+    expect(countRecentUnwatched(feed, NOW, (videoId) => videoId === 'seen')).toBe(1);
+  });
+});
+
+describe('findTopicCoverVideo', () => {
+  const feed = mergeChannelVideos(
+    ['tech'],
+    new Map([['tech', [buildVideo('first', 1), buildVideo('second', 2), buildVideo('third', 3)]]]),
+  );
+
+  function findCoverId(verdicts: ShortsVerdict[], isCheckingLengths = false) {
+    const verdictByVideoId = new Map(feed.map((video, index) => [video.videoId, verdicts[index]]));
+    const cover = findTopicCoverVideo(
+      feed,
+      (video) => verdictByVideoId.get(video.videoId) ?? 'unknown',
+      isCheckingLengths,
     );
+    return cover?.videoId ?? null;
+  }
 
-    const summary = summarizeTopicFeed(feed, NOW, (videoId) => videoId === 'seen');
-
-    expect(summary.latestVideo?.videoId).toBe('new');
-    expect(summary.recentUnwatchedCount).toBe(1);
+  it('is the newest video that is not a Short', () => {
+    expect(findCoverId(['regular', 'regular', 'regular'])).toBe('first');
+    expect(findCoverId(['short', 'regular', 'regular'])).toBe('second');
+    expect(findCoverId(['unknown', 'short', 'regular'])).toBe('third');
   });
 
-  it('has no latest video before any feed loads', () => {
-    expect(summarizeTopicFeed([], NOW, neverWatched)).toEqual({
-      latestVideo: null,
-      recentUnwatchedCount: 0,
-    });
+  it('is never a Short, even when the topic has nothing else', () => {
+    expect(findCoverId(['short', 'short', 'short'])).toBeNull();
+  });
+
+  it('is a video that cannot be told apart only once there is nothing left to wait for', () => {
+    expect(findCoverId(['short', 'unknown', 'unknown'], true)).toBeNull();
+    expect(findCoverId(['short', 'unknown', 'unknown'])).toBe('second');
   });
 });

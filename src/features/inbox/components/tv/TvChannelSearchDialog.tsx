@@ -41,7 +41,7 @@ type TvChannelSearchDialogProps = {
  * Picks what the channel browser lists: keywords, and any number of topics (none means all).
  * Two columns, each its own focus area: the keywords field and the buttons on the left, the
  * topics as one checklist on the right, so Up and Down always move one row and Left and Right
- * switch columns. Nothing applies until Show channels; Back closes the dialog and keeps the
+ * switch columns. Nothing applies until Search; Back closes the dialog and keeps the
  * list as it was. Mounted only while open, so each opening starts from the list's filter.
  */
 export function TvChannelSearchDialog({
@@ -85,13 +85,10 @@ export function TvChannelSearchDialog({
             iconName="magnify"
             style={styles.stretched}
           />
-          <TvButton
-            label="Show channels"
-            iconName="check"
-            onPress={apply}
-            style={styles.columnButton}
-          />
-          <TvButton label="Clear" iconName="close" onPress={clear} style={styles.columnButton} />
+          <View style={styles.buttonRow}>
+            <TvButton label="Search" iconName="magnify" onPress={apply} style={styles.button} />
+            <TvButton label="Clear" iconName="close" onPress={clear} style={styles.button} />
+          </View>
         </TvFocusGuide>
 
         <TvFocusGuide autoFocus style={styles.topicsColumn}>
@@ -136,14 +133,16 @@ const styles = StyleSheet.create({
   stretched: {
     alignSelf: 'stretch',
   },
+  /** Side by side under the search field, starting at its left edge. */
+  buttonRow: {
+    flexDirection: 'row',
+    gap: tvSpacing.small,
+  },
   /**
-   * Full width and left-aligned, with the search field's border width, so the icons of the
-   * field and both buttons line up. The faint outline keeps them looking like buttons while
-   * unfocused, when their fill matches the dialog.
+   * With the search field's border width, so the field's icon and Search's line up. The faint
+   * outline keeps them looking like buttons while unfocused, when their fill matches the dialog.
    */
-  columnButton: {
-    alignSelf: 'stretch',
-    justifyContent: 'flex-start',
+  button: {
     borderWidth: tvFocus.borderWidth,
     borderColor: colors.surfaceBorder,
   },

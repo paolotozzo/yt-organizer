@@ -1,6 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { FilterPill } from '@/components/FilterPill';
+import { FilterPillRow } from '@/components/FilterPillRow';
 import { formatMinutes } from '@/features/videos/videoFormatting';
 import { spacing } from '@/theme/colors';
 
@@ -10,10 +11,10 @@ type BudgetPickerProps = {
   onSelect: (minutes: number) => void;
 };
 
-/** How much time the user wants to spend today, as a row of pills. */
+/** How much time the user wants to spend today, as one sideways-scrolling row of pills. */
 export function BudgetPicker({ choicesMinutes, selectedMinutes, onSelect }: BudgetPickerProps) {
   return (
-    <View style={styles.row} accessibilityRole="tablist" accessibilityLabel="Time for today">
+    <FilterPillRow accessibilityLabel="Time for today" style={styles.bleedToCardEdges}>
       {choicesMinutes.map((minutes) => (
         <FilterPill
           key={minutes}
@@ -22,14 +23,14 @@ export function BudgetPicker({ choicesMinutes, selectedMinutes, onSelect }: Budg
           onPress={() => onSelect(minutes)}
         />
       ))}
-    </View>
+    </FilterPillRow>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.small,
+  // The picker sits in a card padded by spacing.medium: scroll under that padding so pills
+  // slide out at the card's edge instead of being cut off inside it.
+  bleedToCardEdges: {
+    marginHorizontal: -spacing.medium,
   },
 });

@@ -1,8 +1,9 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FILTER_PILL_HEIGHT, FilterPill } from '@/components/FilterPill';
+import { FilterPillRow } from '@/components/FilterPillRow';
 import type { TopicFolder } from '@/features/folders/folderLibrary';
 import {
   ALL_CHANNELS_FILTER,
@@ -38,12 +39,7 @@ export function TopicPills({
 }: TopicPillsProps) {
   return (
     <View style={styles.container}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-        keyboardShouldPersistTaps="handled"
-      >
+      <FilterPillRow accessibilityLabel="Topics" contentContainerStyle={styles.rowClearOfButton}>
         <FilterPill
           label="All"
           isSelected={isSameChannelFilter(selectedFilter, ALL_CHANNELS_FILTER)}
@@ -71,7 +67,7 @@ export function TopicPills({
             onPress={() => onSelect(UNASSIGNED_FILTER)}
           />
         ) : null}
-      </ScrollView>
+      </FilterPillRow>
       <View style={styles.fixedActions}>
         {/* Pills fade out as they scroll under the button instead of being cut off. */}
         <LinearGradient
@@ -105,9 +101,7 @@ const styles = StyleSheet.create({
     // The fixed button is positioned against this box, over the scrolling pills.
     position: 'relative',
   },
-  row: {
-    gap: spacing.small,
-    paddingLeft: spacing.medium,
+  rowClearOfButton: {
     // Lets the last pill scroll fully clear of the fixed button.
     paddingRight: FILTER_PILL_HEIGHT + FADE_WIDTH + spacing.medium,
   },

@@ -1,9 +1,7 @@
-import { ScrollView, StyleSheet } from 'react-native';
-
 import { Avatar } from '@/components/Avatar';
 import { FilterPill } from '@/components/FilterPill';
+import { FilterPillRow } from '@/components/FilterPillRow';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import { spacing } from '@/theme/colors';
 
 type ChannelFilterPillsProps = {
   channels: readonly SubscribedChannel[];
@@ -21,11 +19,7 @@ export function ChannelFilterPills({
   onSelect,
 }: ChannelFilterPillsProps) {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}
-    >
+    <FilterPillRow accessibilityLabel="Channels">
       <FilterPill label="All" isSelected={selectedChannelId === null} onPress={() => onSelect(null)} />
       {channels.map((channel) => (
         <FilterPill
@@ -38,13 +32,6 @@ export function ChannelFilterPills({
           onPress={() => onSelect(channel.channelId)}
         />
       ))}
-    </ScrollView>
+    </FilterPillRow>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    gap: spacing.small,
-    paddingHorizontal: spacing.medium,
-  },
-});

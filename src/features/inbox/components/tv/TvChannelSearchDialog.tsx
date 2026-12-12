@@ -13,7 +13,7 @@ import {
   type ChannelBrowserFilter,
 } from '@/features/inbox/channelBrowser/channelBrowserFilter';
 import { colors } from '@/theme/colors';
-import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 /** The "All channels" row, which clears the chosen topics. */
 const ALL_TOPICS_KEY = 'all';
@@ -136,9 +136,16 @@ const styles = StyleSheet.create({
   stretched: {
     alignSelf: 'stretch',
   },
+  /**
+   * Full width and left-aligned, with the search field's border width, so the icons of the
+   * field and both buttons line up. The faint outline keeps them looking like buttons while
+   * unfocused, when their fill matches the dialog.
+   */
   columnButton: {
     alignSelf: 'stretch',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
+    borderWidth: tvFocus.borderWidth,
+    borderColor: colors.surfaceBorder,
   },
   topicsColumn: {
     flex: 1,

@@ -10,7 +10,7 @@ import {
 } from 'react';
 
 import { forgetUncheckedTopicChannels } from '@/features/folders/topicChannelRetention';
-import { useOnNetworkReconnect } from '@/features/network/networkStatus';
+import { useOnBackOnline } from '@/features/network/networkStatus';
 import {
   deleteUserData,
   readRememberedSignedInUser,
@@ -141,7 +141,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   // A launch without network keeps the session from the device; renew it with Google once the
   // network is back, which also catches access revoked in the meantime.
-  useOnNetworkReconnect(() => {
+  useOnBackOnline(() => {
     checkGoogleAccessRevoked().then((isRevoked) => {
       if (isRevoked) {
         handleAccessRevoked();

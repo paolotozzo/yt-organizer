@@ -131,8 +131,36 @@ describe('resilientFetch', () => {
     expect(fetchImplementation).toHaveBeenCalledTimes(2);
   });
 
-  it("does not retry when the caller's own signal aborted", async () => {
+  it('reports how every try ended', async () => {
+    const onAttemptResult = jest.fn();
+    const fetchImplementation = jest
+      .fn<FetchFunction>()
+      .mockRejectedValueOnce(new TypeError('Network request failed'))
+      .mockImplementationOnce(stalledFetch)
+      .mockResolvedValueOnce(response(404));
+
+    await resilientFetch(
+      URL_UNDER_TEST,
+      {},
+      {
+        fetchImplementation,
+        onAttemptResult,
+        wait: noWait,
+        timeoutMs: 10,
+        retryDelaysMs: [2_000, 6_000],
+      },
+    );
+
+    expect(onAttemptResult.mock.calls).toEqual([
+      [{ outcome: 'noConnection' }],
+      [{ outcome: 'timedOut' }],
+      [{ outcome: 'answered', status: 404 }],
+    ]);
+  });
+
+  it("does not retry or report when the caller's own signal aborted", async () => {
     const controller = new AbortController();
+    const onAttemptResult = jest.fn();
     const fetchImplementation = jest.fn<FetchFunction>((url, init) => {
       const pending = stalledFetch(url, init);
       controller.abort();
@@ -143,9 +171,10 @@ describe('resilientFetch', () => {
       resilientFetch(
         URL_UNDER_TEST,
         { signal: controller.signal },
-        { fetchImplementation, wait: noWait },
+        { fetchImplementation, onAttemptResult, wait: noWait },
       ),
     ).rejects.toMatchObject({ name: 'AbortError' });
     expect(fetchImplementation).toHaveBeenCalledTimes(1);
+    expect(onAttemptResult).not.toHaveBeenCalled();
   });
 });

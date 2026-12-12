@@ -1,5 +1,5 @@
+import { monitoredFetch } from '@/features/network/monitoredFetch';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
-import { resilientFetch } from '@/utils/resilientFetch';
 
 /**
  * YouTube publishes a public Atom feed of each channel's 15 newest uploads. It needs no
@@ -164,7 +164,7 @@ async function fetchChannelUploadsFeed(
   let response: Response;
 
   try {
-    response = await resilientFetch(
+    response = await monitoredFetch(
       buildChannelUploadsFeedUrl(channelId),
       { headers: { Accept: 'application/atom+xml' } },
       { retryDelaysMs },

@@ -1,5 +1,6 @@
 import { reportError } from '@/features/diagnostics/errorReporting';
-import { RequestTimeoutError, resilientFetch } from '@/utils/resilientFetch';
+import { monitoredFetch } from '@/features/network/monitoredFetch';
+import { RequestTimeoutError } from '@/utils/resilientFetch';
 
 import { QUOTA_UNIT_COSTS } from './quotaBudget';
 import { quotaUnitsUsedToday, trySpendQuotaUnits } from './quotaBudgetTracker';
@@ -99,7 +100,7 @@ async function requestYoutubeResource<ResponseBody>(
   }
 
   try {
-    response = await resilientFetch(
+    response = await monitoredFetch(
       url,
       {
         method: write?.method ?? 'GET',

@@ -8,6 +8,7 @@ import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { reportUncaughtErrors } from '@/features/diagnostics/errorReporting';
 import { OfflineBanner } from '@/features/network/OfflineBanner';
+import { useSystemNetworkSignal } from '@/features/network/networkStatus';
 import { SaveFailureAlert } from '@/features/userData/SaveFailureAlert';
 import { runStartupCacheCleanup } from '@/features/youtube/startupCacheCleanup';
 import { colors, navigationTheme } from '@/theme/colors';
@@ -22,6 +23,7 @@ export default function RootLayout() {
   useEffect(() => {
     runStartupCacheCleanup();
   }, []);
+  useSystemNetworkSignal();
 
   return (
     <GestureHandlerRootView style={styles.root}>

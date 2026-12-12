@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 
-import { useOnNetworkReconnect } from '@/features/network/networkStatus';
+import { useOnBackOnline } from '@/features/network/networkStatus';
 
 import { ChannelFeedStore } from './channelFeedStore';
 import { createChannelFeedSources } from './channelFeedVideosLoader';
@@ -20,7 +20,7 @@ export function ChannelFeedsProvider({ userId, children }: ChannelFeedsProviderP
   const [store] = useState(() => new ChannelFeedStore(createChannelFeedSources(userId)));
 
   useEffect(() => () => store.dispose(), [store]);
-  useOnNetworkReconnect(() => store.retryFailedFeeds());
+  useOnBackOnline(() => store.retryFailedFeeds());
 
   return (
     <ChannelFeedStoreContext.Provider value={store}>{children}</ChannelFeedStoreContext.Provider>

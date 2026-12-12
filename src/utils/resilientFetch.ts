@@ -25,6 +25,12 @@ export class RequestTimeoutError extends Error {
 
 export type FetchFunction = (url: string, init: RequestInit) => Promise<Response>;
 
+/** How one try ended: any HTTP answer, even an error, counts as answered. */
+export type AttemptResult =
+  | { outcome: 'answered'; status: number }
+  | { outcome: 'noConnection' }
+  | { outcome: 'timedOut' };
+
 export type ResilientFetchOptions = {
   timeoutMs?: number;
   /**
@@ -37,6 +43,8 @@ export type ResilientFetchOptions = {
    * random jitter on top. Defaults to one retry after about a second.
    */
   retryDelaysMs?: readonly number[];
+  /** Called after every try, retries included, except one the caller aborted. */
+  onAttemptResult?: (result: AttemptResult) => void;
   /** Replaceable in tests. */
   wait?: (milliseconds: number) => Promise<void>;
   fetchImplementation?: FetchFunction;
@@ -76,7 +84,11 @@ export function isTemporaryServerFailure(httpStatus: number): boolean {
 async function fetchWithTimeout(
   url: string,
   init: RequestInit,
-  { timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS, fetchImplementation = fetch }: ResilientFetchOptions,
+  {
+    timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+    fetchImplementation = fetch,
+    onAttemptResult,
+  }: ResilientFetchOptions,
 ): Promise<Response> {
   const controller = new AbortController();
   let timedOut = false;
@@ -87,8 +99,14 @@ async function fetchWithTimeout(
   const stopForwardingAbort = forwardAbort(init.signal, controller);
 
   try {
-    return await fetchImplementation(url, { ...init, signal: controller.signal });
+    const response = await fetchImplementation(url, { ...init, signal: controller.signal });
+    onAttemptResult?.({ outcome: 'answered', status: response.status });
+    return response;
   } catch (error) {
+    if (!init.signal?.aborted) {
+      onAttemptResult?.({ outcome: timedOut ? 'timedOut' : 'noConnection' });
+    }
+
     throw timedOut ? new RequestTimeoutError(url) : error;
   } finally {
     clearTimeout(timer);

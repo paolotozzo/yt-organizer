@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+import { connectivityMonitor } from '@/features/network/connectivityMonitor';
 
 import { GoogleAccessRevokedError } from './authSession';
 import {
@@ -42,6 +44,9 @@ beforeEach(() => {
   fetchMock.mockReset();
   globalThis.fetch = fetchMock as unknown as typeof fetch;
 });
+
+// Failed requests start a timer in the app's connectivity monitor.
+afterEach(() => connectivityMonitor.startAfresh());
 
 describe('restorePreviousGoogleSession', () => {
   it('reports revoked access and forgets the tokens when Google answers invalid_grant', async () => {

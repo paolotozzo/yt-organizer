@@ -1,4 +1,4 @@
-import { resilientFetch } from '@/utils/resilientFetch';
+import { monitoredFetch } from '@/features/network/monitoredFetch';
 
 import type { DeviceCodePrompt } from '../authSession';
 
@@ -206,7 +206,7 @@ export async function revokeGoogleToken(token: string): Promise<void> {
 }
 
 export async function fetchGoogleUserProfile(accessToken: string): Promise<GoogleUserProfile> {
-  const response = await resilientFetch(USER_INFO_ENDPOINT, {
+  const response = await monitoredFetch(USER_INFO_ENDPOINT, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
 
@@ -257,7 +257,7 @@ function postForm(
   fields: Record<string, string>,
   signal?: AbortSignal,
 ): Promise<Response> {
-  return resilientFetch(url, {
+  return monitoredFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: encodeFormFields(fields),

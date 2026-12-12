@@ -32,7 +32,7 @@ const MIN_FEED_FALLBACKS = 3;
 export class UploadFeedsUnavailableError extends Error {
   constructor() {
     super(
-      "Latest upload sort is incomplete: YouTube's upload feeds are busy. Pull down to try again in a minute.",
+      "Latest upload sort is incomplete: YouTube's upload feeds are busy. Trying again soon.",
     );
     this.name = 'UploadFeedsUnavailableError';
   }
@@ -131,6 +131,46 @@ async function fetchLatestUploadTimeFromApi(
 
     throw error;
   }
+}
+
+export type LatestUploadsFeedCheckResult = {
+  freshChecks: LatestUploadCache;
+  /** Channels whose feed failed; they keep their previous check. */
+  failedChannelIds: string[];
+};
+
+/**
+ * Checks the latest upload of every given channel from the free feeds only, one try each, so
+ * checks that run on their own never spend quota. Failed channels are for a later check.
+ */
+export async function checkLatestUploadsFromFeeds(
+  channelIds: readonly string[],
+  onProgress: (checkedCount: number) => void,
+  fetchFromFeed: LatestUploadSources['fetchFromFeed'] = fetchLatestUploadTimeOnce,
+): Promise<LatestUploadsFeedCheckResult> {
+  const freshChecks: LatestUploadCache = {};
+  const failedChannelIds: string[] = [];
+
+  await mapWithConcurrency(
+    channelIds,
+    CONCURRENT_REQUEST_LIMIT,
+    async (channelId) => {
+      try {
+        const latestUploadAt = await fetchFromFeed(channelId);
+        freshChecks[channelId] = { checkedAt: Date.now(), latestUploadAt };
+      } catch (error) {
+        failedChannelIds.push(channelId);
+        console.warn(`Could not check the latest upload of channel ${channelId}`, error);
+      }
+    },
+    onProgress,
+  );
+
+  return { freshChecks, failedChannelIds };
+}
+
+async function fetchLatestUploadTimeOnce(channelId: string): Promise<number | null> {
+  return (await fetchLatestUploadFromFeed(channelId, { retryDelaysMs: [] }))?.publishedAt ?? null;
 }
 
 export type LatestUploadsCheckResult = {

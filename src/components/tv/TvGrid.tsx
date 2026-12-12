@@ -13,7 +13,6 @@ const TOP_GAP = tvSpacing.screenVertical;
 
 type TvGridProps<Item> = {
   items: readonly Item[];
-  keyExtractor: (item: Item) => string;
   /** Renders one item at the given width, which fills its column. */
   renderItem: (item: Item, index: number, itemWidth: number) => ReactElement;
   columns: number;
@@ -33,17 +32,17 @@ const END_REACHED_SCREENS = 2;
  * A grid for the remote, the one every TV grid of videos or playlists is built on. Its columns
  * share the measured width, so it fills the space on any screen size.
  *
- * Rows are keyed by their position, never by the items in them. A FlatList with `numColumns`
- * keys each row by its items' keys, so a last row that the next page fills up became a new row:
- * React remounted it, the focused item in it was gone, and Android handed the focus to the
- * first control on the screen (the side menu). Here a growing row keeps its items mounted.
+ * Rows and the items in them are keyed by their position, never by the items themselves. With
+ * keys from the items, a last row that the next page fills up, or a new video added at the top
+ * while the grid is open, makes React remount the cells: the focused one is gone, and Android
+ * hands the focus to the first control on the screen (the side menu). Here the cells stay
+ * mounted and the focus stays in its place.
  *
  * Off-screen rows stay attached, so one press always reaches the next row, and the focused row
  * snaps to the top natively, in one smooth move per press.
  */
 export function TvGrid<Item>({
   items,
-  keyExtractor,
   renderItem,
   columns,
   horizontalPadding,
@@ -83,7 +82,7 @@ export function TvGrid<Item>({
           renderItem={({ item: rowItems, index: rowIndex }) => (
             <View scrollSnapAlign="start" style={styles.row}>
               {rowItems.map((item, columnIndex) => (
-                <View key={keyExtractor(item)} style={{ width: itemWidth }}>
+                <View key={`column-${columnIndex}`} style={{ width: itemWidth }}>
                   {renderItem(item, rowIndex * columns + columnIndex, itemWidth)}
                 </View>
               ))}

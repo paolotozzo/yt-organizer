@@ -14,6 +14,10 @@ import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueuePro
 import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
 import { SHORTS_CHECK_MESSAGE } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
+import {
+  describeCheckProgress,
+  describeUncheckedChannels,
+} from '@/features/topics/feedCheckMessages';
 import type { TopicVideo } from '@/features/topics/topicFeed';
 import { DailyPlanCard } from '@/features/today/components/DailyPlanCard';
 import { PlanVideoRow } from '@/features/today/components/PlanVideoRow';
@@ -295,15 +299,14 @@ function toQueuedVideo(video: TopicVideo, channel: SubscribedChannel | undefined
 
 function describeBriefingStatus({ feeds, isCheckingForShorts }: TodayBriefing): string {
   if (feeds.checkProgress) {
-    const { checkedCount, totalCount } = feeds.checkProgress;
-    return `Checking new uploads… ${checkedCount} of ${totalCount} channels`;
+    return describeCheckProgress(feeds.checkProgress);
   }
 
   if (isCheckingForShorts) {
     return SHORTS_CHECK_MESSAGE;
   }
 
-  return 'Made from this week’s uploads in your topics';
+  return describeUncheckedChannels(feeds) ?? 'Made from this week’s uploads in your topics';
 }
 
 const styles = StyleSheet.create({

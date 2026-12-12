@@ -73,7 +73,6 @@ export function TvPagedVideoGrid<Video extends ChannelVideo>({
   return (
     <TvGrid
       items={queue}
-      keyExtractor={(video) => video.videoId}
       columns={TV_VIDEO_GRID_COLUMNS}
       horizontalPadding={horizontalPadding}
       renderItem={(video, index, itemWidth) => (

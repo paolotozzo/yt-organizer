@@ -1,14 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import type { ChannelVideo } from '@/features/videos/channelVideo';
-import { youtubeCacheMaxAge } from '@/features/youtube/youtubeCachePolicy';
+import { useOnScreenReturn } from '@/utils/useOnScreenReturn';
 
-import {
-  fetchChannelFeeds,
-  findChannelsWithStaleFeeds,
-  readCachedChannelFeeds,
-  type ChannelVideosByChannelId,
-} from './channelFeedVideosLoader';
+import { useChannelFeedStore } from './ChannelFeedsProvider';
+import type { ChannelFeedSnapshot, ChannelVideosByChannelId } from './channelFeedStore';
 
 export type FeedCheckProgress = {
   checkedCount: number;
@@ -16,128 +11,97 @@ export type FeedCheckProgress = {
 };
 
 export type ChannelFeedVideos = {
+  /** The videos of every channel any screen has asked for, not only of these channels. */
   videosByChannelId: ChannelVideosByChannelId;
   /** False until the cached feeds have been read, so screens don't flash an empty state. */
   hasReadCache: boolean;
   /**
-   * True once the videos are those of the channels asked for now. Right after the channels
-   * change, the previous channels' videos are still shown until the new cached feeds are read.
+   * True once the videos include those of the channels asked for now. Right after the channels
+   * change, the added ones are missing until their cached feeds are read.
    */
   hasReadRequestedChannels: boolean;
-  /** Set while feeds are being fetched from YouTube, null otherwise. */
+  /** Set while feeds are being fetched from YouTube, null otherwise and during retries. */
   checkProgress: FeedCheckProgress | null;
-  /** Channels whose feed failed in the last check and have no cached videos to show. */
+  /** Channels whose last check failed. They may still show older videos. */
+  uncheckedChannelCount: number;
+  /** Those of them without even older videos to show. */
   unavailableChannelCount: number;
   isRefreshing: boolean;
   /** Pull to refresh: reads every channel's feed again, ignoring the cache. */
   refresh: () => Promise<void>;
 };
 
-const NO_VIDEOS_BY_CHANNEL: ChannelVideosByChannelId = new Map<string, ChannelVideo[]>();
-
 /**
- * The recent uploads of several channels, from their free RSS feeds (no API quota). Cached
- * feeds show at once; only feeds older than the maximum age are fetched again, in parallel.
+ * The recent uploads of several channels, from their free RSS feeds (no API quota), shared with
+ * the other screens. Cached feeds show at once; those older than the maximum age are fetched
+ * again when the screen opens and each time the person comes back to it, and failed ones are
+ * retried on their own (see ChannelFeedStore).
  */
-export function useChannelFeedVideos(
-  userId: string,
-  channelIds: readonly string[],
-): ChannelFeedVideos {
+export function useChannelFeedVideos(channelIds: readonly string[]): ChannelFeedVideos {
+  const store = useChannelFeedStore();
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const stableChannelIds = useStableChannelIds(channelIds);
-  const [videosByChannelId, setVideosByChannelId] = useState(NO_VIDEOS_BY_CHANNEL);
   const [hasReadCache, setHasReadCache] = useState(false);
-  const [readChannelIds, setReadChannelIds] = useState<readonly string[] | null>(null);
-  const [checkProgress, setCheckProgress] = useState<FeedCheckProgress | null>(null);
-  const [unavailableChannelCount, setUnavailableChannelCount] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  // Only the newest load may update the state; an older one finishing late is ignored.
-  const latestLoadIdRef = useRef(0);
 
-  const loadFeeds = useCallback(
-    async (forceRefresh: boolean) => {
-      const loadId = latestLoadIdRef.current + 1;
-      latestLoadIdRef.current = loadId;
-      const isCurrentLoad = () => latestLoadIdRef.current === loadId;
-
-      const cachedFeeds = await readCachedChannelFeeds(userId, stableChannelIds);
-      const cachedVideos = new Map(
-        [...cachedFeeds].map(([channelId, entry]) => [channelId, entry.value]),
-      );
-
-      if (!isCurrentLoad()) {
-        return;
-      }
-
-      setVideosByChannelId(cachedVideos);
-      setHasReadCache(true);
-      setReadChannelIds(stableChannelIds);
-
-      const channelIdsToFetch = forceRefresh
-        ? stableChannelIds
-        : findChannelsWithStaleFeeds(
-            cachedFeeds,
-            stableChannelIds,
-            Date.now(),
-            youtubeCacheMaxAge.channelFeedVideos,
-          );
-
-      if (channelIdsToFetch.length === 0) {
-        setUnavailableChannelCount(0);
-        return;
-      }
-
-      const totalCount = channelIdsToFetch.length;
-      setCheckProgress({ checkedCount: 0, totalCount });
-
-      const { videosByChannelId: fetchedVideos, failedChannelIds } = await fetchChannelFeeds(
-        userId,
-        channelIdsToFetch,
-        (checkedCount) => {
-          if (isCurrentLoad()) {
-            setCheckProgress({ checkedCount, totalCount });
-          }
-        },
-      );
-
-      if (!isCurrentLoad()) {
-        return;
-      }
-
-      setVideosByChannelId(new Map([...cachedVideos, ...fetchedVideos]));
-      setUnavailableChannelCount(
-        failedChannelIds.filter((channelId) => !cachedVideos.has(channelId)).length,
-      );
-      setCheckProgress(null);
-    },
-    [stableChannelIds, userId],
-  );
-
-  useEffect(() => {
-    async function loadOnOpen() {
-      await loadFeeds(false);
-    }
-
-    loadOnOpen();
-  }, [loadFeeds]);
+  useEffect(() => store.watch(stableChannelIds), [stableChannelIds, store]);
+  useOnScreenReturn(() => store.checkStaleFeeds(stableChannelIds));
 
   const refresh = useCallback(async () => {
     setIsRefreshing(true);
 
     try {
-      await loadFeeds(true);
+      await store.refresh(stableChannelIds);
     } finally {
       setIsRefreshing(false);
     }
-  }, [loadFeeds]);
+  }, [stableChannelIds, store]);
+
+  const status = useMemo(
+    () => describeFeedsOfChannels(snapshot, stableChannelIds),
+    [snapshot, stableChannelIds],
+  );
+
+  if (status.hasReadRequestedChannels && !hasReadCache) {
+    setHasReadCache(true);
+  }
 
   return {
-    videosByChannelId,
-    hasReadCache,
-    hasReadRequestedChannels: readChannelIds === stableChannelIds,
-    checkProgress,
-    unavailableChannelCount,
+    ...status,
+    videosByChannelId: snapshot.videosByChannelId,
+    hasReadCache: hasReadCache || status.hasReadRequestedChannels,
     isRefreshing,
     refresh,
+  };
+}
+
+type FeedsStatus = Pick<
+  ChannelFeedVideos,
+  'hasReadRequestedChannels' | 'checkProgress' | 'uncheckedChannelCount' | 'unavailableChannelCount'
+>;
+
+/** What the shared feeds say about these channels only. */
+export function describeFeedsOfChannels(
+  snapshot: ChannelFeedSnapshot,
+  channelIds: readonly string[],
+): FeedsStatus {
+  const countIn = (channelIdSet: ReadonlySet<string>) =>
+    channelIds.filter((channelId) => channelIdSet.has(channelId)).length;
+  const totalCount = countIn(snapshot.checkingChannelIds);
+  const checkedCount = countIn(snapshot.checkedChannelIds);
+  const failedChannelIds = channelIds.filter((channelId) =>
+    snapshot.failedChannelIds.has(channelId),
+  );
+
+  return {
+    hasReadRequestedChannels: channelIds.every((channelId) =>
+      snapshot.readChannelIds.has(channelId),
+    ),
+    checkProgress: checkedCount < totalCount ? { checkedCount, totalCount } : null,
+    uncheckedChannelCount: failedChannelIds.length,
+    unavailableChannelCount: failedChannelIds.filter(
+      (channelId) => !snapshot.videosByChannelId.has(channelId),
+    ).length,
   };
 }
 

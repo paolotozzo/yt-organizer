@@ -24,11 +24,23 @@ import {
   updateLatestUploadCache,
   type LatestUploadCache,
 } from './latestUploadCache';
-import { checkLatestUploads, type LatestUploadsCheckResult } from './latestUploadsApi';
+import {
+  checkLatestUploads,
+  checkLatestUploadsFromFeeds,
+  UploadFeedsUnavailableError,
+  type LatestUploadsCheckResult,
+} from './latestUploadsApi';
 import { loadSortOrder, saveSortOrder } from './sortingStorage';
 
 const DEFAULT_SORT_ORDER: ChannelSortOrder = 'relevance';
 
+/** Pauses before each new check of the channels whose feed failed; the last one repeats. */
+const INCOMPLETE_CHECK_RETRY_DELAYS_MILLISECONDS: readonly number[] = [
+  60_000, 180_000, 600_000, 1_800_000,
+];
+
+/** Coming back to a channel list rechecks the sort data at most this often. */
+const MINIMUM_RECHECK_INTERVAL_MILLISECONDS = 60_000;
 
 export type SortProgress =
   | { status: 'idle' }
@@ -49,6 +61,11 @@ export type ChannelSorting = {
    * forgets every latest upload already checked (after the cache was cleared).
    */
   refreshSortData: (options?: { discardCachedData?: boolean }) => void;
+  /**
+   * Reloads what the current order needs if it is past its maximum age, or if its last load
+   * failed. Latest uploads are then checked through the free feeds only.
+   */
+  recheckStaleSortData: () => void;
 };
 
 type RankByChannelIdByOrder = ChannelSortData['rankByChannelIdByOrder'];
@@ -71,21 +88,42 @@ export function useChannelSorting(
   const [latestUploadMaxAge, setLatestUploadMaxAge] = useState<number>(
     youtubeCacheMaxAge.latestUploads,
   );
+  /** After a failure nothing is loaded until a retry, a recheck, a refresh or another order. */
+  const [isPausedAfterFailure, setIsPausedAfterFailure] = useState(false);
+  const [recheckCount, setRecheckCount] = useState(0);
   const isLoadingSortDataRef = useRef(false);
+  /**
+   * Whether the next upload check may ask the Data API for channels whose feed fails. Only the
+   * first check and those the person asks for may; the ones that run on their own cost nothing.
+   */
+  const mayCheckSpendQuotaRef = useRef(true);
+  /** Loaded rankings whose age is to be compared again, because the person came back. */
+  const rankingsToRecheckRef = useRef(new Set<RankedSortOrder>());
+  const lastRecheckAtRef = useRef(0);
   /** Rankings to fetch from YouTube even if cached, set by a pull to refresh. */
   const rankingsToRefetchRef = useRef(new Set<RankedSortOrder>());
 
   useStoredSortPreferences(userId, setSortOrderState, setLatestUploadCache);
 
+  const resumeWithFreeChecks = useCallback(() => {
+    mayCheckSpendQuotaRef.current = false;
+    setIsPausedAfterFailure(false);
+    setRecheckCount((count) => count + 1);
+  }, []);
+  const { scheduleRetry, cancelRetry } = useIncompleteCheckRetry(resumeWithFreeChecks);
+
   const setSortOrder = useCallback(
     (nextSortOrder: ChannelSortOrder) => {
+      cancelRetry();
+      mayCheckSpendQuotaRef.current = true;
       setSortOrderState(nextSortOrder);
       setErrorMessage(null);
+      setIsPausedAfterFailure(false);
       saveSortOrder(userId, nextSortOrder).catch((error: unknown) =>
         reportSaveFailure('sort order', error),
       );
     },
-    [userId],
+    [cancelRetry, userId],
   );
 
   useEffect(() => {
@@ -97,7 +135,7 @@ export function useChannelSorting(
       !arePreferencesRestored ||
       subscribedChannels.length === 0 ||
       isLoadingSortDataRef.current ||
-      errorMessage
+      isPausedAfterFailure
     ) {
       return;
     }
@@ -106,11 +144,16 @@ export function useChannelSorting(
       isLoadingSortDataRef.current = true;
 
       try {
-        if (isRankedSortOrder(sortOrder) && !rankByChannelIdByOrder[sortOrder]) {
+        const needsRanking =
+          isRankedSortOrder(sortOrder) &&
+          (!rankByChannelIdByOrder[sortOrder] || rankingsToRecheckRef.current.delete(sortOrder));
+
+        if (needsRanking) {
           setProgress({ status: 'loadingRanking' });
           const forceRefresh = rankingsToRefetchRef.current.delete(sortOrder);
           const rankByChannelId = await loadRanking(userId, getAccessToken, sortOrder, forceRefresh);
           setRankByChannelIdByOrder((current) => ({ ...current, [sortOrder]: rankByChannelId }));
+          setErrorMessage(null);
         }
 
         if (sortOrder === 'latestUpload') {
@@ -122,18 +165,37 @@ export function useChannelSorting(
           );
 
           if (channelIdsToCheck.length > 0) {
-            const updatedCache = await refreshLatestUploads(
-              getAccessToken,
-              latestUploadCache,
-              channelIdsToCheck,
-              subscribedChannels,
+            const maySpendQuota = mayCheckSpendQuotaRef.current;
+            mayCheckSpendQuotaRef.current = false;
+            const checkUploads = maySpendQuota
+              ? (onProgress: CheckProgressListener) =>
+                  checkUploadsWithApiFallback(
+                    getAccessToken,
+                    latestUploadCache,
+                    channelIdsToCheck,
+                    onProgress,
+                  )
+              : (onProgress: CheckProgressListener) =>
+                  checkUploadsForFree(channelIdsToCheck, onProgress);
+            const { checks, stoppedBecause } = await refreshLatestUploads(
+              checkUploads,
+              channelIdsToCheck.length,
               setProgress,
             );
-            setLatestUploadCache(updatedCache.cache);
-            writeCachedEntry(userId, youtubeCacheEntryNames.latestUploads, updatedCache.cache);
+            const updatedCache = updateLatestUploadCache(
+              latestUploadCache,
+              checks,
+              new Set(subscribedChannels.map((channel) => channel.channelId)),
+            );
+            setLatestUploadCache(updatedCache);
+            writeCachedEntry(userId, youtubeCacheEntryNames.latestUploads, updatedCache);
+            setErrorMessage(stoppedBecause?.message ?? null);
+            setIsPausedAfterFailure(stoppedBecause !== null);
 
-            if (updatedCache.stoppedBecause) {
-              setErrorMessage(updatedCache.stoppedBecause.message);
+            if (stoppedBecause instanceof UploadFeedsUnavailableError) {
+              scheduleRetry();
+            } else {
+              cancelRetry();
             }
           }
 
@@ -141,6 +203,7 @@ export function useChannelSorting(
         }
       } catch (error) {
         setErrorMessage(describeError(error));
+        setIsPausedAfterFailure(true);
         console.warn('Could not load the data to sort channels', error);
       } finally {
         isLoadingSortDataRef.current = false;
@@ -151,20 +214,26 @@ export function useChannelSorting(
     loadSortData();
   }, [
     progress.status,
-    errorMessage,
+    cancelRetry,
     getAccessToken,
+    isPausedAfterFailure,
     latestUploadCache,
     latestUploadMaxAge,
     rankByChannelIdByOrder,
+    recheckCount,
+    scheduleRetry,
     sortOrder,
     subscribedChannels,
     userId,
   ]);
 
   const refreshSortData = useCallback((options?: { discardCachedData?: boolean }) => {
+    cancelRetry();
+    mayCheckSpendQuotaRef.current = true;
     rankingsToRefetchRef.current = new Set(['relevance', 'unread']);
     setRankByChannelIdByOrder({});
     setErrorMessage(null);
+    setIsPausedAfterFailure(false);
 
     if (options?.discardCachedData) {
       setLatestUploadCache({});
@@ -172,7 +241,19 @@ export function useChannelSorting(
     } else {
       setLatestUploadMaxAge(youtubeCacheMaxAge.latestUploadsOnRefresh);
     }
-  }, []);
+  }, [cancelRetry]);
+
+  const recheckStaleSortData = useCallback(() => {
+    const now = Date.now();
+
+    if (now - lastRecheckAtRef.current < MINIMUM_RECHECK_INTERVAL_MILLISECONDS) {
+      return;
+    }
+
+    lastRecheckAtRef.current = now;
+    rankingsToRecheckRef.current = new Set(['relevance', 'unread']);
+    resumeWithFreeChecks();
+  }, [resumeWithFreeChecks]);
 
   const latestUploadAtByChannelId = useMemo(
     () =>
@@ -203,6 +284,7 @@ export function useChannelSorting(
       progress,
       errorMessage,
       refreshSortData,
+      recheckStaleSortData,
     }),
     [
       sortOrder,
@@ -212,6 +294,7 @@ export function useChannelSorting(
       progress,
       errorMessage,
       refreshSortData,
+      recheckStaleSortData,
     ],
   );
 }
@@ -280,31 +363,89 @@ function isStringList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
+type CheckProgressListener = (checkedCount: number) => void;
+
+type UploadChecks = {
+  checks: LatestUploadCache;
+  stoppedBecause: LatestUploadsCheckResult['stoppedBecause'];
+};
+
 async function refreshLatestUploads(
+  checkUploads: (onProgress: CheckProgressListener) => Promise<UploadChecks>,
+  totalCount: number,
+  onProgress: (progress: SortProgress) => void,
+): Promise<UploadChecks> {
+  onProgress({ status: 'checkingUploads', checkedCount: 0, totalCount });
+  return checkUploads((checkedCount) =>
+    onProgress({ status: 'checkingUploads', checkedCount, totalCount }),
+  );
+}
+
+/** The thorough check: a few channels whose feed fails are asked from the Data API. */
+async function checkUploadsWithApiFallback(
   getAccessToken: () => Promise<string>,
   currentCache: LatestUploadCache,
   channelIdsToCheck: string[],
-  subscribedChannels: SubscribedChannel[],
-  onProgress: (progress: SortProgress) => void,
-): Promise<{ cache: LatestUploadCache; stoppedBecause: LatestUploadsCheckResult['stoppedBecause'] }> {
-  const totalCount = channelIdsToCheck.length;
-  onProgress({ status: 'checkingUploads', checkedCount: 0, totalCount });
-
-  const accessToken = await getAccessToken();
+  onProgress: CheckProgressListener,
+): Promise<UploadChecks> {
   const { freshChecks, stoppedBecause } = await checkLatestUploads(
-    accessToken,
+    await getAccessToken(),
     channelIdsToCheck,
-    (checkedCount) => onProgress({ status: 'checkingUploads', checkedCount, totalCount }),
+    onProgress,
   );
-  const subscribedChannelIds = new Set(subscribedChannels.map((channel) => channel.channelId));
   const checks = stoppedBecause
     ? freshChecks
     : { ...markAsChecked(currentCache, channelIdsToCheck), ...freshChecks };
 
+  return { checks, stoppedBecause };
+}
+
+/** The check that runs on its own, from the free feeds; it is incomplete while any feed fails. */
+async function checkUploadsForFree(
+  channelIdsToCheck: string[],
+  onProgress: CheckProgressListener,
+): Promise<UploadChecks> {
+  const { freshChecks, failedChannelIds } = await checkLatestUploadsFromFeeds(
+    channelIdsToCheck,
+    onProgress,
+  );
+
   return {
-    cache: updateLatestUploadCache(currentCache, checks, subscribedChannelIds),
-    stoppedBecause,
+    checks: freshChecks,
+    stoppedBecause: failedChannelIds.length > 0 ? new UploadFeedsUnavailableError() : null,
   };
+}
+
+/** Runs `onRetry` some time after each incomplete check, ever later while they keep failing. */
+function useIncompleteCheckRetry(onRetry: () => void) {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryCountRef = useRef(0);
+
+  const clearTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const scheduleRetry = useCallback(() => {
+    clearTimer();
+    const delayIndex = Math.min(
+      retryCountRef.current,
+      INCOMPLETE_CHECK_RETRY_DELAYS_MILLISECONDS.length - 1,
+    );
+    retryCountRef.current += 1;
+    timerRef.current = setTimeout(onRetry, INCOMPLETE_CHECK_RETRY_DELAYS_MILLISECONDS[delayIndex]);
+  }, [clearTimer, onRetry]);
+
+  const cancelRetry = useCallback(() => {
+    clearTimer();
+    retryCountRef.current = 0;
+  }, [clearTimer]);
+
+  useEffect(() => clearTimer, [clearTimer]);
+
+  return { scheduleRetry, cancelRetry };
 }
 
 /**

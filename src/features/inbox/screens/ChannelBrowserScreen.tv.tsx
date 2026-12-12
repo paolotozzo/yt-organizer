@@ -50,10 +50,14 @@ import { TV_FOLDED_MENU_WIDTH } from '@/features/navigation/tvSideMenuSizes';
 import { useWatchQueue } from '@/features/player/WatchQueueProvider';
 import { SHORTS_CHECK_MESSAGE } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import type { FeedCheckProgress } from '@/features/topics/useChannelFeedVideos';
+import {
+  describeCheckProgress,
+  describeUncheckedChannels,
+} from '@/features/topics/feedCheckMessages';
 import { colors } from '@/theme/colors';
 import { tvSpacing } from '@/theme/tvTheme';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useOnScreenReturn } from '@/utils/useOnScreenReturn';
 import { useSettledValue } from '@/utils/useSettledValue';
 import { useStableCallback } from '@/utils/useStableCallback';
 
@@ -89,6 +93,7 @@ const SLIDE_MILLISECONDS = 200;
  */
 export function ChannelBrowserScreen() {
   const inbox = useChannelInbox();
+  useOnScreenReturn(inbox.recheckStaleSubscriptions);
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
     return <StatusView status="loading" message="Loading your subscriptions…" />;
@@ -450,8 +455,7 @@ function describeLatestUploadsPanel(
   const subtitle = describeLatestUploadsSubtitle(
     channelCount,
     isLatestUploadsCurrent ? latestUploads.newThisWeekCount : 0,
-    latestUploads.checkProgress,
-    latestUploads.isCheckingLengths,
+    latestUploads,
   );
 
   if (!isLatestUploadsCurrent || !latestUploads.hasReadCache) {
@@ -554,23 +558,25 @@ function describeLatestUploadsTitle(topicsName: string | null): string {
   return topicsName ? `Latest in ${topicsName}` : 'Latest uploads';
 }
 
-/** "From 6 channels · 4 new this week", or the progress of the feed check. */
+/** "From 6 channels · 4 new this week", with any channels not checked, or the check's progress. */
 function describeLatestUploadsSubtitle(
   channelCount: number,
   newThisWeekCount: number,
-  checkProgress: FeedCheckProgress | null,
-  isCheckingLengths: boolean,
+  latestUploads: TvLatestUploads,
 ): string {
-  if (checkProgress) {
-    return `Checking new uploads… ${checkProgress.checkedCount} of ${checkProgress.totalCount} channels`;
+  if (latestUploads.checkProgress) {
+    return describeCheckProgress(latestUploads.checkProgress);
   }
 
-  if (isCheckingLengths) {
+  if (latestUploads.isCheckingLengths) {
     return SHORTS_CHECK_MESSAGE;
   }
 
   const channels = channelCount === 1 ? 'From 1 channel' : `From ${channelCount} channels`;
-  return newThisWeekCount > 0 ? `${channels} · ${newThisWeekCount} new this week` : channels;
+  const newThisWeek = newThisWeekCount > 0 ? `${newThisWeekCount} new this week` : null;
+  return [channels, newThisWeek, describeUncheckedChannels(latestUploads)]
+    .filter((part) => part !== null)
+    .join(' · ');
 }
 
 const styles = StyleSheet.create({

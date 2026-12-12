@@ -7,7 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AccentRefreshControl } from '@/components/AccentRefreshControl';
 import { ListStatus } from '@/components/ListStatus';
 import { StatusView } from '@/components/StatusView';
-import { useAuth } from '@/features/auth/AuthProvider';
 import { findFolder, type TopicFolder } from '@/features/folders/folderLibrary';
 import { countChannelsPerFolder } from '@/features/folders/folderViews';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
@@ -16,13 +15,20 @@ import { NewTopicSheet } from '@/features/inbox/components/NewTopicSheet';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { isVideoWatched } from '@/features/player/watchProgress';
 import { TopicRow } from '@/features/topics/components/TopicRow';
+import {
+  describeCheckProgress,
+  describeUncheckedChannels,
+} from '@/features/topics/feedCheckMessages';
 import { getChannelIdsInAnyTopic, getTopicChannels } from '@/features/topics/topicChannels';
 import {
   mergeChannelVideos,
   summarizeTopicFeed,
   type TopicSummary,
 } from '@/features/topics/topicFeed';
-import { useChannelFeedVideos, type FeedCheckProgress } from '@/features/topics/useChannelFeedVideos';
+import {
+  useChannelFeedVideos,
+  type ChannelFeedVideos,
+} from '@/features/topics/useChannelFeedVideos';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 
@@ -51,7 +57,6 @@ export function TopicsScreen() {
 }
 
 function TopicList() {
-  const { session } = useAuth();
   const { library, subscribedChannels } = useChannelInbox();
   const { getProgress } = useWatchProgress();
   const [folderIdForActions, setFolderIdForActions] = useState<string | null>(null);
@@ -62,7 +67,7 @@ function TopicList() {
     () => getChannelIdsInAnyTopic(library, subscribedChannels),
     [library, subscribedChannels],
   );
-  const feeds = useChannelFeedVideos(session?.user.id ?? '', channelIdsInTopics);
+  const feeds = useChannelFeedVideos(channelIdsInTopics);
   const { videosByChannelId } = feeds;
 
   const topicListItems = useMemo<TopicListItem[]>(() => {
@@ -94,7 +99,7 @@ function TopicList() {
         <Text style={styles.title} accessibilityRole="header">
           Topics
         </Text>
-        <Text style={styles.subtitle}>{describeFeedCheck(feeds.checkProgress, feeds.unavailableChannelCount)}</Text>
+        <Text style={styles.subtitle}>{describeFeedCheck(feeds)}</Text>
       </View>
 
       <FlashList
@@ -136,21 +141,14 @@ function TopicList() {
   );
 }
 
-function describeFeedCheck(
-  checkProgress: FeedCheckProgress | null,
-  unavailableChannelCount: number,
-): string {
-  if (checkProgress) {
-    return `Checking new uploads… ${checkProgress.checkedCount} of ${checkProgress.totalCount} channels`;
+function describeFeedCheck(feeds: ChannelFeedVideos): string {
+  if (feeds.checkProgress) {
+    return describeCheckProgress(feeds.checkProgress);
   }
 
-  if (unavailableChannelCount > 0) {
-    return unavailableChannelCount === 1
-      ? "1 channel's uploads couldn't be loaded. Pull down to retry."
-      : `${unavailableChannelCount} channels' uploads couldn't be loaded. Pull down to retry.`;
-  }
-
-  return 'The newest videos of each topic, from all its channels';
+  return (
+    describeUncheckedChannels(feeds) ?? 'The newest videos of each topic, from all its channels'
+  );
 }
 
 const styles = StyleSheet.create({

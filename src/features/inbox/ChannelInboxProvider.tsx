@@ -17,9 +17,11 @@ import {
   type SubscribedChannelsState,
 } from '@/features/subscriptions/useSubscribedChannels';
 import { isSubscribedChannelList } from '@/features/subscriptions/subscribedChannel';
+import { useChannelFeedStore } from '@/features/topics/ChannelFeedsProvider';
 import { youtubeCacheEntryNames } from '@/features/youtube/youtubeCachePolicy';
 import { clearCachedYoutubeData, readCachedEntry } from '@/features/youtube/youtubeDataCache';
 import { generateLocalId } from '@/utils/generateLocalId';
+import { useOnScreenReturn } from '@/utils/useOnScreenReturn';
 
 import { useUnusedChannelFeedCleanup } from './useUnusedChannelFeedCleanup';
 
@@ -38,6 +40,8 @@ type ChannelInboxContextValue = {
   isRefreshing: boolean;
   /** Pull to refresh: asks YouTube again instead of using cached data. */
   refreshSubscriptions: () => Promise<void>;
+  /** Reloads the subscriptions and their sort data where past their maximum age. */
+  recheckStaleSubscriptions: () => void;
   /** Deletes all cached YouTube data (never the folders) and reloads it. */
   clearCachedDataAndReload: () => Promise<void>;
   isLibraryLoaded: boolean;
@@ -78,19 +82,29 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
   const channelsInApiOrder =
     subscriptions.state.status === 'loaded' ? subscriptions.state.channels : NO_CHANNELS;
   const sorting = useChannelSorting(userId, getAccessToken, channelsInApiOrder);
-  const { refresh: refreshChannelList } = subscriptions;
-  const { refreshSortData } = sorting;
+  const { refresh: refreshChannelList, recheckIfStale: recheckChannelList } = subscriptions;
+  const { refreshSortData, recheckStaleSortData } = sorting;
+  const channelFeedStore = useChannelFeedStore();
 
   const refreshSubscriptions = useCallback(async () => {
     refreshSortData();
     await refreshChannelList();
   }, [refreshChannelList, refreshSortData]);
 
+  const recheckStaleSubscriptions = useCallback(() => {
+    recheckChannelList();
+    recheckStaleSortData();
+  }, [recheckChannelList, recheckStaleSortData]);
+
+  // Here for the app coming back to the foreground; the channel lists also ask when they open.
+  useOnScreenReturn(recheckStaleSubscriptions);
+
   const clearCachedDataAndReload = useCallback(async () => {
     await clearCachedYoutubeData(userId);
+    channelFeedStore.reload();
     refreshSortData({ discardCachedData: true });
     await refreshChannelList();
-  }, [refreshChannelList, refreshSortData, userId]);
+  }, [channelFeedStore, refreshChannelList, refreshSortData, userId]);
 
   useUnusedChannelFeedCleanup(userId, library, isLibraryLoaded);
 
@@ -162,6 +176,7 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
       latestUploadAtByChannelId: sorting.latestUploadAtByChannelId,
       isRefreshing: subscriptions.isRefreshing,
       refreshSubscriptions,
+      recheckStaleSubscriptions,
       clearCachedDataAndReload,
       isLibraryLoaded,
       library,
@@ -173,6 +188,7 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
       subscriptions.state,
       subscriptions.isRefreshing,
       refreshSubscriptions,
+      recheckStaleSubscriptions,
       clearCachedDataAndReload,
       sorting,
       isLibraryLoaded,

@@ -16,13 +16,20 @@ import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle'
 import { SHORTS_CHECK_MESSAGE, useShortsFilter } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { ChannelFilterPills } from '@/features/topics/components/ChannelFilterPills';
+import {
+  describeCheckProgress,
+  describeUncheckedChannels,
+} from '@/features/topics/feedCheckMessages';
 import { getTopicChannels } from '@/features/topics/topicChannels';
 import {
   filterTopicFeed,
   mergeChannelVideos,
   type TopicVideo,
 } from '@/features/topics/topicFeed';
-import { useChannelFeedVideos, type ChannelFeedVideos } from '@/features/topics/useChannelFeedVideos';
+import {
+  useChannelFeedVideos,
+  type ChannelFeedVideos,
+} from '@/features/topics/useChannelFeedVideos';
 import { PagedVideoList } from '@/features/videos/components/PagedVideoList';
 import type { PagedVideos } from '@/features/videos/usePagedVideos';
 import { colors, spacing } from '@/theme/colors';
@@ -64,7 +71,7 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
     [folder, library, subscribedChannels],
   );
   const channelIds = useMemo(() => channels.map((channel) => channel.channelId), [channels]);
-  const feeds = useChannelFeedVideos(session?.user.id ?? '', channelIds);
+  const feeds = useChannelFeedVideos(channelIds);
   // A channel taken out of the topic while it was selected falls back to "All".
   const channelFilter = channelIds.includes(selectedChannelId ?? '') ? selectedChannelId : null;
 
@@ -90,7 +97,7 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
   const pagedVideos = useTopicFeedAsPagedVideos(
     feeds,
     visibleVideos,
-    channelIds.length,
+    channelIds,
     isCheckingLengths,
   );
   const getVideoChannel = useVideoChannelLookup(channels);
@@ -114,7 +121,7 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
         emptyMessage={describeEmptyFeed(channels.length, hideWatched.value, isHidingShorts)}
         header={
           <View style={styles.toolbar}>
-            <Text style={styles.toolbarText} numberOfLines={1}>
+            <Text style={styles.toolbarText} numberOfLines={2}>
               {describeFeedStatus(visibleVideos.length, feeds, isCheckingLengths)}
             </Text>
             <View style={styles.toggles}>
@@ -142,11 +149,12 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
 function useTopicFeedAsPagedVideos(
   feeds: ChannelFeedVideos,
   visibleVideos: TopicVideo[],
-  channelCount: number,
+  channelIds: readonly string[],
   isCheckingLengths: boolean,
 ): PagedVideos<TopicVideo> {
   const { hasReadCache, checkProgress, unavailableChannelCount, isRefreshing, refresh } = feeds;
-  const hasNoVideosYet = feeds.videosByChannelId.size === 0;
+  const channelCount = channelIds.length;
+  const hasNoVideosYet = !channelIds.some((channelId) => feeds.videosByChannelId.has(channelId));
 
   return useMemo<PagedVideos<TopicVideo>>(() => {
     const isWaitingForFirstVideos =
@@ -215,7 +223,7 @@ function describeFeedStatus(
   isCheckingLengths: boolean,
 ): string {
   if (feeds.checkProgress) {
-    return `Checking ${feeds.checkProgress.checkedCount} of ${feeds.checkProgress.totalCount} channels…`;
+    return describeCheckProgress(feeds.checkProgress);
   }
 
   if (isCheckingLengths) {
@@ -223,9 +231,8 @@ function describeFeedStatus(
   }
 
   const videos = videoCount === 1 ? '1 video' : `${videoCount} videos`;
-  return feeds.unavailableChannelCount > 0
-    ? `${videos} · ${feeds.unavailableChannelCount} unavailable`
-    : videos;
+  const uncheckedNote = describeUncheckedChannels(feeds);
+  return uncheckedNote ? `${videos} · ${uncheckedNote}` : videos;
 }
 
 function describeEmptyFeed(

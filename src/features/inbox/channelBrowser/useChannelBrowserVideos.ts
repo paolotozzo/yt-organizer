@@ -25,6 +25,8 @@ export type TvLatestUploads = {
   /** False until the cached feeds of the channels asked for have been read. */
   hasReadCache: boolean;
   checkProgress: FeedCheckProgress | null;
+  /** Channels whose last check failed, so their newest uploads may be missing. */
+  uncheckedChannelCount: number;
   /** True while Hide Shorts holds back videos whose length is still being looked up. */
   isCheckingLengths: boolean;
 };
@@ -40,7 +42,7 @@ export function useLatestUploads(
   now: number,
 ): TvLatestUploads {
   const { getProgress } = useWatchProgress();
-  const feeds = useChannelFeedVideos(userId, channelIds);
+  const feeds = useChannelFeedVideos(channelIds);
   const { videosByChannelId } = feeds;
   const mergedVideos = useMemo(
     () => mergeChannelVideos(channelIds, videosByChannelId),
@@ -65,6 +67,7 @@ export function useLatestUploads(
     newThisWeekCount,
     hasReadCache: feeds.hasReadRequestedChannels,
     checkProgress: feeds.checkProgress,
+    uncheckedChannelCount: feeds.uncheckedChannelCount,
     isCheckingLengths,
   };
 }
@@ -84,7 +87,7 @@ export function useChannelPreview(
 ): TvChannelPreview {
   const channelId = channel?.channelId ?? null;
   const channelIds = useMemo(() => (channelId ? [channelId] : NO_CHANNEL_IDS), [channelId]);
-  const feeds = useChannelFeedVideos(userId, channelIds);
+  const feeds = useChannelFeedVideos(channelIds);
   // No videos are passed, so no lengths are looked up (see above).
   const { withoutShorts } = useShortsFilter(userId, NO_VIDEOS);
   const feedVideos =

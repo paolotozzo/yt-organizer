@@ -49,7 +49,6 @@ export function TvChannelPlaylistGrid({
   return (
     <TvGrid
       items={state.value}
-      keyExtractor={(playlist) => playlist.playlistId}
       columns={TV_VIDEO_GRID_COLUMNS}
       horizontalPadding={horizontalPadding}
       renderItem={(playlist, _, itemWidth) => (

@@ -1,6 +1,6 @@
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 
-import type { ChannelVideosByChannelId } from './channelFeedVideosLoader';
+import type { ChannelVideosByChannelId } from './channelFeedStore';
 
 /** A video in a topic's feed, which mixes the uploads of all the topic's channels. */
 export type TopicVideo = ChannelVideo & { channelId: string };

@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 
 import {
   checkLatestUploads,
+  checkLatestUploadsFromFeeds,
   FeedFallbackBreaker,
   UploadFeedsUnavailableError,
   type LatestUploadSources,
@@ -79,5 +80,21 @@ describe('checkLatestUploads', () => {
     expect(fetchFromApi).toHaveBeenCalledTimes(40);
     expect(result.stoppedBecause).toBeInstanceOf(UploadFeedsUnavailableError);
     expect(result.stoppedBecause?.message).toMatch(/^Latest upload sort is incomplete/);
+  });
+});
+
+describe('checkLatestUploadsFromFeeds', () => {
+  it('reports the channels whose feed failed and keeps the other checks', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { sources } = buildSources(new Set(['UC1']));
+
+    const result = await checkLatestUploadsFromFeeds(
+      ['UC0', 'UC1', 'UC2'],
+      () => {},
+      sources.fetchFromFeed,
+    );
+
+    expect(Object.keys(result.freshChecks).sort()).toEqual(['UC0', 'UC2']);
+    expect(result.failedChannelIds).toEqual(['UC1']);
   });
 });

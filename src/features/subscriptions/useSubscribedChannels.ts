@@ -16,6 +16,8 @@ type UseSubscribedChannelsResult = {
   isRefreshing: boolean;
   /** Fetches the list from YouTube, ignoring the cache. */
   refresh: () => Promise<void>;
+  /** Fetches the list when the one shown is past its maximum age. Free while it is recent. */
+  recheckIfStale: () => void;
 };
 
 /**
@@ -31,7 +33,7 @@ export function useSubscribedChannels(
     [getAccessToken],
   );
 
-  const { state, isRefreshing, refresh } = useCachedYoutubeResource({
+  const { state, isRefreshing, refresh, recheckIfStale } = useCachedYoutubeResource({
     userId,
     entryName: youtubeCacheEntryNames.subscriptions,
     maxAgeMilliseconds: youtubeCacheMaxAge.subscriptions,
@@ -45,5 +47,5 @@ export function useSubscribedChannels(
     [state],
   );
 
-  return { state: subscriptionsState, isRefreshing, refresh };
+  return { state: subscriptionsState, isRefreshing, refresh, recheckIfStale };
 }

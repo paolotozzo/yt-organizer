@@ -8,9 +8,16 @@ import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueuePro
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
 import { SHORTS_CHECK_MESSAGE, useShortsFilter } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
+import {
+  describeCheckProgress,
+  describeUncheckedChannels,
+} from '@/features/topics/feedCheckMessages';
 import { getChannelIdsInAnyTopic, getTopicChannels } from '@/features/topics/topicChannels';
 import { mergeChannelVideos, type TopicVideo } from '@/features/topics/topicFeed';
-import { useChannelFeedVideos, type FeedCheckProgress } from '@/features/topics/useChannelFeedVideos';
+import {
+  useChannelFeedVideos,
+  type ChannelFeedVideos,
+} from '@/features/topics/useChannelFeedVideos';
 import {
   TvVideoRowList,
   type TvVideoRowData,
@@ -48,7 +55,7 @@ function TopicRows() {
     [library, subscribedChannels],
   );
   const userId = session?.user.id ?? '';
-  const feeds = useChannelFeedVideos(userId, channelIdsInTopics);
+  const feeds = useChannelFeedVideos(channelIdsInTopics);
   const { videosByChannelId } = feeds;
   const allVideos = useMemo(
     () => mergeChannelVideos(channelIdsInTopics, videosByChannelId),
@@ -93,7 +100,7 @@ function TopicRows() {
                 Topics
               </Text>
               <Text style={styles.subtitle}>
-                {describeFeedCheck(feeds.checkProgress, isCheckingLengths)}
+                {describeFeedCheck(feeds, isCheckingLengths)}
               </Text>
             </View>
             <TvHideShortsChip />
@@ -126,15 +133,16 @@ function toQueuedVideo(
   };
 }
 
-function describeFeedCheck(
-  checkProgress: FeedCheckProgress | null,
-  isCheckingLengths: boolean,
-): string {
-  if (checkProgress) {
-    return `Checking new uploads… ${checkProgress.checkedCount} of ${checkProgress.totalCount} channels`;
+function describeFeedCheck(feeds: ChannelFeedVideos, isCheckingLengths: boolean): string {
+  if (feeds.checkProgress) {
+    return describeCheckProgress(feeds.checkProgress);
   }
 
-  return isCheckingLengths ? SHORTS_CHECK_MESSAGE : 'The newest videos of each topic';
+  if (isCheckingLengths) {
+    return SHORTS_CHECK_MESSAGE;
+  }
+
+  return describeUncheckedChannels(feeds) ?? 'The newest videos of each topic';
 }
 
 const styles = StyleSheet.create({

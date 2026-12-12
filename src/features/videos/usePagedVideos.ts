@@ -8,6 +8,7 @@ import {
 
 import { shortenPageDescriptionsForCache } from './cachedVideoDescription';
 import type { ChannelVideo, VideosPage } from './channelVideo';
+import { mergeNewerFirstPage } from './mergeNewerFirstPage';
 
 type PagedVideosOptions<Video extends ChannelVideo> = {
   userId: string;
@@ -65,6 +66,7 @@ export function usePagedVideos<Video extends ChannelVideo>({
     fallbackErrorMessage: 'Could not load the videos. Pull down to try again.',
     isCachedValueStillCurrent,
     prepareForCache: shortenPageDescriptionsForCache,
+    mergeNewerValue: mergeNewerFirstPage,
   });
 
   const nextPageToken = state.status === 'loaded' ? state.value.nextPageToken : null;

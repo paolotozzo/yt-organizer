@@ -35,6 +35,7 @@ import { useChannelSelection } from '@/features/inbox/useChannelSelection';
 import { useGestureHint } from '@/features/inbox/useGestureHint';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useOnScreenReturn } from '@/utils/useOnScreenReturn';
 
 /** A row of the channel list; pinned channels only exist inside a folder. */
 type ChannelListItem = {
@@ -51,6 +52,7 @@ const SELECTION_BAR_CLEARANCE = 120;
  */
 export function InboxScreen() {
   const inbox = useChannelInbox();
+  useOnScreenReturn(inbox.recheckStaleSubscriptions);
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
     return (

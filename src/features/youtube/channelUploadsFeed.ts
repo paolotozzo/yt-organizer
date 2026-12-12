@@ -17,6 +17,11 @@ export function buildChannelUploadsFeedUrl(channelId: string): string {
  */
 const FEED_RETRY_DELAYS_MS: readonly number[] = [2_000, 6_000];
 
+export type FeedRequestOptions = {
+  /** Pauses before each retry of a failed request; none for a single try. */
+  retryDelaysMs?: readonly number[];
+};
+
 /** The newest video in a channel's uploads feed. */
 export type FeedUpload = {
   videoId: string;
@@ -134,26 +139,35 @@ export class ChannelUploadsFeedError extends Error {
  * The channel's newest upload according to its feed. A channel without uploads has no feed
  * (404), which counts as no upload.
  */
-export async function fetchLatestUploadFromFeed(channelId: string): Promise<FeedUpload | null> {
-  const feedXml = await fetchChannelUploadsFeed(channelId);
+export async function fetchLatestUploadFromFeed(
+  channelId: string,
+  options?: FeedRequestOptions,
+): Promise<FeedUpload | null> {
+  const feedXml = await fetchChannelUploadsFeed(channelId, options);
   return feedXml === null ? null : findLatestUpload(feedXml);
 }
 
 /** The channel's 15 newest uploads, newest first; empty for a channel without uploads. */
-export async function fetchVideosFromFeed(channelId: string): Promise<ChannelVideo[]> {
-  const feedXml = await fetchChannelUploadsFeed(channelId);
+export async function fetchVideosFromFeed(
+  channelId: string,
+  options?: FeedRequestOptions,
+): Promise<ChannelVideo[]> {
+  const feedXml = await fetchChannelUploadsFeed(channelId, options);
   return feedXml === null ? [] : parseFeedVideos(feedXml);
 }
 
 /** The feed's XML, or null when the channel has no feed because it never uploaded (404). */
-async function fetchChannelUploadsFeed(channelId: string): Promise<string | null> {
+async function fetchChannelUploadsFeed(
+  channelId: string,
+  { retryDelaysMs = FEED_RETRY_DELAYS_MS }: FeedRequestOptions = {},
+): Promise<string | null> {
   let response: Response;
 
   try {
     response = await resilientFetch(
       buildChannelUploadsFeedUrl(channelId),
       { headers: { Accept: 'application/atom+xml' } },
-      { retryDelaysMs: FEED_RETRY_DELAYS_MS },
+      { retryDelaysMs },
     );
   } catch (error) {
     throw new ChannelUploadsFeedError('Could not reach the uploads feed.', { cause: error });

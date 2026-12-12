@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
@@ -71,7 +71,7 @@ export function useTodayBriefing(): TodayBriefing {
     () => getChannelIdsInAnyTopic(library, subscribedChannels),
     [library, subscribedChannels],
   );
-  const feeds = useChannelFeedVideos(userId, channelIds);
+  const feeds = useChannelFeedVideos(channelIds);
 
   const allVideos = useMemo(
     () => mergeChannelVideos(channelIds, feeds.videosByChannelId),
@@ -144,6 +144,13 @@ export function useTodayBriefing(): TodayBriefing {
   const isSavedPlanCurrent =
     savedPlan !== null && isPlanMadeFor(savedPlan, budgetMinutes, isHidingShorts);
 
+  // Later checks, when coming back to the app, leave the plan on screen.
+  const [hasDataBeenReady, setHasDataBeenReady] = useState(false);
+
+  if (isDataReady && !hasDataBeenReady) {
+    setHasDataBeenReady(true);
+  }
+
   useEffect(() => {
     if (!isDataReady) {
       return;
@@ -187,7 +194,7 @@ export function useTodayBriefing(): TodayBriefing {
     setBudgetMinutes: budget.setValue,
     createNewPlan,
     isCheckingForShorts: shortsFilter.isCheckingLengths,
-    isPlanReady: isDataReady && isSavedPlanCurrent,
+    isPlanReady: hasDataBeenReady && isSavedPlanCurrent,
   };
 }
 

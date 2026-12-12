@@ -242,7 +242,7 @@ function describeMissingQueue({
 
   return hasPlanVideos
     ? null
-    : 'No unplayed videos from this week fit your time. Pick a longer time.';
+    : 'No unplayed videos from the last two weeks fit your time. Pick a longer time.';
 }
 
 /** "45 min, 15 min watched", with "about" when some lengths are guesses. */

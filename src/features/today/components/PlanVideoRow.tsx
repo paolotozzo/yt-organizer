@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { IconButton } from '@/components/IconButton';
 import { WatchProgressBar } from '@/features/player/components/WatchProgressBar';
 import { formatMinutes } from '@/features/videos/videoFormatting';
 import { colors, spacing } from '@/theme/colors';
@@ -17,18 +18,24 @@ type PlanVideoRowProps = {
   channelTitle: string;
   topicName: string | null;
   onPress: (item: PlanItem) => void;
+  /** Takes the video out of the queue ("Not for me"). */
+  onRemove: (item: PlanItem) => void;
 };
 
 const THUMBNAIL_WIDTH = 128;
 const THUMBNAIL_ASPECT_RATIO = 16 / 9;
 
-/** One planned video: its position and topic, title, channel and length. */
+/**
+ * One planned video: its position and topic, title, channel and length, and a button to take
+ * it out of the queue.
+ */
 export const PlanVideoRow = memo(function PlanVideoRow({
   item,
   rank,
   channelTitle,
   topicName,
   onPress,
+  onRemove,
 }: PlanVideoRowProps) {
   const { video } = item;
   const estimatePrefix = item.isDurationEstimated ? '~' : '';
@@ -79,6 +86,12 @@ export const PlanVideoRow = memo(function PlanVideoRow({
           {details}
         </Text>
       </View>
+
+      <IconButton
+        iconName="close"
+        accessibilityLabel={`Not for me: remove ${video.title} from your queue`}
+        onPress={() => onRemove(item)}
+      />
     </Pressable>
   );
 });

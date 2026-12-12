@@ -3,14 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
-import type { TopicFolder } from '@/features/folders/folderLibrary';
+import { getFolderIdsOfChannel, type TopicFolder } from '@/features/folders/folderLibrary';
 import { useShortsFilter } from '@/features/shorts/useShortsFilter';
 import { getChannelIdsInAnyTopic, getTopicChannels } from '@/features/topics/topicChannels';
-import {
-  mergeChannelVideos,
-  RECENT_UPLOAD_AGE_MILLISECONDS,
-  type TopicVideo,
-} from '@/features/topics/topicFeed';
+import { mergeChannelVideos, type TopicVideo } from '@/features/topics/topicFeed';
 import {
   useChannelFeedVideos,
   type ChannelFeedVideos,
@@ -19,11 +15,18 @@ import { useVideoLengths } from '@/features/videos/useVideoLengths';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 import { usePersistedNumber } from '@/utils/usePersistedNumber';
 
-import { describePlan, pickRandomPlanVideoIds, type DailyPlan } from './dailyPlan';
+import {
+  describePlan,
+  pickPlanVideoIds,
+  QUEUE_UPLOAD_MAX_AGE_MILLISECONDS,
+  type DailyPlan,
+} from './dailyPlan';
+import { isHeldBackFromQueue } from './queueHistory';
+import { useQueueHistory } from './useQueueHistory';
 import { useSavedPlan, type SavedPlan } from './useSavedPlan';
 
 /** Home's subtitle while there is nothing to report. */
-export const BRIEFING_DESCRIPTION = 'Made from this week’s uploads in your topics';
+export const BRIEFING_DESCRIPTION = 'Made from the last two weeks’ uploads in your topics';
 
 /** The budgets offered on the plan card, in minutes. */
 export const DAILY_BUDGET_CHOICES_MINUTES = [15, 30, 60, 90, 120, 150, 180] as const;
@@ -47,8 +50,13 @@ export type TodayBriefing = {
   plan: DailyPlan;
   budgetMinutes: number;
   setBudgetMinutes: (minutes: number) => void;
-  /** Replaces the plan with another random pick; repeats are possible. */
+  /**
+   * Replaces the plan with another pick. Videos of the replaced plan rarely come back, and one
+   * passed over this way several times is held back for a few days.
+   */
   createNewPlan: () => void;
+  /** Takes a video out of the plan for good ("Not for me"). */
+  removeFromPlan: (videoId: string) => void;
   /** True while Hide Shorts holds back new videos whose length is still being looked up. */
   isCheckingForShorts: boolean;
   /** False while there is nothing to pick from yet or the plan is being prepared. */
@@ -69,6 +77,7 @@ export function useTodayBriefing(): TodayBriefing {
   const budget = usePersistedNumber(DAILY_BUDGET_STORAGE_KEY, DEFAULT_DAILY_BUDGET_MINUTES);
   const userId = session?.user.id ?? '';
   const { savedPlan, isLoaded: isSavedPlanLoaded, savePlan } = useSavedPlan(userId);
+  const queueHistory = useQueueHistory(userId);
 
   const channelIds = useMemo(
     () => getChannelIdsInAnyTopic(library, subscribedChannels),
@@ -84,7 +93,7 @@ export function useTodayBriefing(): TodayBriefing {
   const recentVideoIds = useMemo(
     () =>
       allVideos
-        .filter((video) => now - video.publishedAt <= RECENT_UPLOAD_AGE_MILLISECONDS)
+        .filter((video) => now - video.publishedAt <= QUEUE_UPLOAD_MAX_AGE_MILLISECONDS)
         .map((video) => video.videoId),
     [allVideos, now],
   );
@@ -114,21 +123,63 @@ export function useTodayBriefing(): TodayBriefing {
     [feeds.videosByChannelId, library, subscribedChannels, withoutShorts],
   );
 
-  const budgetMinutes = budget.value;
-  const pickPlan = useCallback(
+  const topicIdsByChannelId = useMemo(
     () =>
-      pickRandomPlanVideoIds(videosToShow, {
-        now: Date.now(),
+      new Map(
+        channelIds.map((channelId) => [channelId, getFolderIdsOfChannel(library, channelId)]),
+      ),
+    [channelIds, library],
+  );
+
+  const budgetMinutes = budget.value;
+  const { history, recordPassedOver, recordRemoved } = queueHistory;
+  const pickPlan = useCallback(
+    (previousPlanVideoIds: readonly string[] = []) => {
+      const now = Date.now();
+      return pickPlanVideoIds(videosToShow, {
+        now,
         budgetSeconds: budgetMinutes * 60,
         getProgress,
         durationSecondsByVideoId,
+        topicIdsByChannelId,
+        isHeldBack: (videoId) => isHeldBackFromQueue(history, videoId, now),
+        previousPlanVideoIds: new Set(previousPlanVideoIds),
         random: Math.random,
-      }),
-    [budgetMinutes, durationSecondsByVideoId, getProgress, videosToShow],
+      });
+    },
+    [
+      budgetMinutes,
+      durationSecondsByVideoId,
+      getProgress,
+      history,
+      topicIdsByChannelId,
+      videosToShow,
+    ],
   );
-  const createNewPlan = useCallback(
-    () => savePlan({ videoIds: pickPlan(), budgetMinutes, excludesShorts: isHidingShorts }),
-    [budgetMinutes, isHidingShorts, pickPlan, savePlan],
+  const createNewPlan = useCallback(() => {
+    const previousVideoIds = savedPlan?.videoIds ?? [];
+    const neverPlayedVideoIds = previousVideoIds.filter((videoId) => !getProgress(videoId));
+
+    recordPassedOver(neverPlayedVideoIds);
+    savePlan({
+      videoIds: pickPlan(previousVideoIds),
+      budgetMinutes,
+      excludesShorts: isHidingShorts,
+    });
+  }, [budgetMinutes, getProgress, isHidingShorts, pickPlan, recordPassedOver, savePlan, savedPlan]);
+  const removeFromPlan = useCallback(
+    (videoId: string) => {
+      recordRemoved(videoId);
+
+      if (savedPlan) {
+        savePlan({
+          videoIds: savedPlan.videoIds.filter((plannedVideoId) => plannedVideoId !== videoId),
+          budgetMinutes: savedPlan.budgetMinutes,
+          excludesShorts: savedPlan.excludesShorts,
+        });
+      }
+    },
+    [recordRemoved, savePlan, savedPlan],
   );
 
   // Picking waits for the stored plan, the feeds and the lengths, so a plan is never made
@@ -136,6 +187,7 @@ export function useTodayBriefing(): TodayBriefing {
   // for another; an empty one is retried whenever there may be new videos to pick from.
   const isDataReady =
     isSavedPlanLoaded &&
+    queueHistory.isLoaded &&
     budget.isLoaded &&
     feeds.hasReadCache &&
     feeds.checkProgress === null &&
@@ -193,6 +245,7 @@ export function useTodayBriefing(): TodayBriefing {
     budgetMinutes,
     setBudgetMinutes: budget.setValue,
     createNewPlan,
+    removeFromPlan,
     isCheckingForShorts: shortsFilter.isCheckingLengths,
     isPlanReady: hasDataBeenReady && isSavedPlanCurrent,
   };

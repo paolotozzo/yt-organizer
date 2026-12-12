@@ -6,8 +6,9 @@ import type { TopicVideo } from '@/features/topics/topicFeed';
 import {
   describePlan,
   ESTIMATED_DURATION_SECONDS,
-  pickRandomPlanVideoIds,
-  type RandomPlanContext,
+  MAX_VIDEOS_PER_CHANNEL,
+  pickPlanVideoIds,
+  type PlanPickContext,
 } from './dailyPlan';
 
 const NOW = Date.parse('2026-11-29T18:00:00Z');
@@ -32,15 +33,19 @@ function buildVideo(
   };
 }
 
-/** Math.random stand-in that always picks the last remaining item, so the order reverses. */
+/** Math.random stand-in that always picks the last option (and keeps shuffles in order). */
 const pickLast = () => 0.999;
+const pickFirst = () => 0;
 
-function buildContext(overrides: Partial<RandomPlanContext> = {}): RandomPlanContext {
+function buildContext(overrides: Partial<PlanPickContext> = {}): PlanPickContext {
   return {
     now: NOW,
     budgetSeconds: 30 * MINUTE_SECONDS,
     getProgress: () => undefined,
     durationSecondsByVideoId: new Map(),
+    topicIdsByChannelId: new Map(),
+    isHeldBack: () => false,
+    previousPlanVideoIds: new Set(),
     random: pickLast,
     ...overrides,
   };
@@ -52,46 +57,131 @@ function progressLookup(
   return (videoId) => progressByVideoId[videoId];
 }
 
-describe('pickRandomPlanVideoIds', () => {
-  it('takes videos in random order while they fit, letting the last run a little over', () => {
-    const videoIds = pickRandomPlanVideoIds(
-      [
-        buildVideo('a', { minutes: 10 }),
-        buildVideo('b', { minutes: 40 }),
-        buildVideo('c', { minutes: 22 }),
-        buildVideo('d', { minutes: 2 }),
-      ],
-      buildContext({ budgetSeconds: 15 * MINUTE_SECONDS }),
-    );
+describe('pickPlanVideoIds', () => {
+  it('fills the budget, letting the last video run a little over', () => {
+    const videos = [
+      buildVideo('a', { minutes: 10 }),
+      buildVideo('b', { minutes: 40 }),
+      buildVideo('c', { minutes: 22 }),
+      buildVideo('d', { minutes: 2 }),
+    ];
 
-    // With pickLast the shuffle keeps the original order: a, b, c, d.
-    expect(videoIds).toEqual(['a', 'd']);
+    for (const random of [pickFirst, pickLast]) {
+      const videoIds = pickPlanVideoIds(
+        videos,
+        buildContext({ budgetSeconds: 15 * MINUTE_SECONDS, random }),
+      );
+
+      // 40 and 22 minutes run too far over; 10 and 2 together leave 3 minutes, too little.
+      expect([...videoIds].sort()).toEqual(['a', 'd']);
+    }
   });
 
-  it('gives a different plan for a different random order', () => {
-    const videos = ['a', 'b', 'c', 'd'].map((videoId) => buildVideo(videoId, { minutes: 10 }));
-    const pickFirst = () => 0;
+  it('prefers a video that ends the queue close to the budget', () => {
+    const videos = [buildVideo('b', { minutes: 5 }), buildVideo('c', { minutes: 9 })];
 
-    const firstPlan = pickRandomPlanVideoIds(videos, buildContext({ random: pickLast }));
-    const secondPlan = pickRandomPlanVideoIds(videos, buildContext({ random: pickFirst }));
+    for (const random of [pickFirst, pickLast]) {
+      const videoIds = pickPlanVideoIds(
+        videos,
+        buildContext({ budgetSeconds: 10 * MINUTE_SECONDS, random }),
+      );
+
+      // 9 minutes lands at 9 of 10, where 5 would leave 5 unused and nothing else fits.
+      expect(videoIds).toEqual(['c']);
+    }
+  });
+
+  it('gives a different queue for a different random order', () => {
+    const videos = ['a', 'b', 'c', 'd'].map((videoId) => buildVideo(videoId, { minutes: 10 }));
+
+    const firstPlan = pickPlanVideoIds(videos, buildContext({ random: pickLast }));
+    const secondPlan = pickPlanVideoIds(videos, buildContext({ random: pickFirst }));
 
     expect(firstPlan).not.toEqual(secondPlan);
     expect(secondPlan).toHaveLength(3);
   });
 
-  it('leaves out started, watched, old, live and very short videos', () => {
+  it('takes turns between topics', () => {
+    const videos = [
+      buildVideo('tech-1', { minutes: 5 }),
+      buildVideo('tech-2', { minutes: 5 }),
+      buildVideo('tech-3', { minutes: 5 }),
+      buildVideo('cooking-1', { minutes: 5 }),
+    ];
+    const topicIdsByChannelId = new Map(
+      videos.map((video) => [video.channelId, [video.videoId.split('-')[0]]]),
+    );
+
+    const videoIds = pickPlanVideoIds(
+      videos,
+      buildContext({ budgetSeconds: 10 * MINUTE_SECONDS, topicIdsByChannelId, random: pickFirst }),
+    );
+
+    expect(videoIds).toHaveLength(2);
+    expect(videoIds).toContain('cooking-1');
+  });
+
+  it('gives no channel more than two videos', () => {
+    const busyChannelVideos = ['a', 'b', 'c', 'd'].map((videoId) => ({
+      ...buildVideo(videoId, { minutes: 5 }),
+      channelId: 'busy',
+    }));
+
+    const videoIds = pickPlanVideoIds(busyChannelVideos, buildContext());
+
+    expect(videoIds).toHaveLength(MAX_VIDEOS_PER_CHANNEL);
+  });
+
+  it('picks newer uploads more often', () => {
+    const videos = [
+      { ...buildVideo('new', { hoursAgo: 2 }), channelId: 'same' },
+      { ...buildVideo('old', { hoursAgo: 24 * 12 }), channelId: 'same' },
+    ];
+    // Just past the share of the older one when both weigh the same.
+    const random = () => 0.4;
+
+    const videoIds = pickPlanVideoIds(
+      videos,
+      buildContext({ budgetSeconds: 10 * MINUTE_SECONDS, random }),
+    );
+
+    expect(videoIds).toEqual(['new']);
+  });
+
+  it('rarely brings back the videos of the replaced queue', () => {
+    const videos = [
+      { ...buildVideo('shown-before'), channelId: 'same' },
+      { ...buildVideo('fresh'), channelId: 'same' },
+    ];
+
+    const videoIds = pickPlanVideoIds(
+      videos,
+      buildContext({
+        budgetSeconds: 10 * MINUTE_SECONDS,
+        previousPlanVideoIds: new Set(['shown-before']),
+        random: () => 0.2,
+      }),
+    );
+
+    expect(videoIds).toEqual(['fresh']);
+  });
+
+  it('leaves out started, watched, held back, old, live and very short videos', () => {
     const live: TopicVideo = { ...buildVideo('live'), liveStatus: 'live' };
-    const videoIds = pickRandomPlanVideoIds(
+    const videoIds = pickPlanVideoIds(
       [
         buildVideo('started'),
         buildVideo('watched'),
-        buildVideo('old', { hoursAgo: 24 * 8 }),
+        buildVideo('held-back'),
+        buildVideo('old', { hoursAgo: 24 * 15 }),
         live,
         buildVideo('short', { minutes: null }),
         buildVideo('kept'),
+        buildVideo('kept-from-last-week', { hoursAgo: 24 * 10 }),
       ],
       buildContext({
         durationSecondsByVideoId: new Map([['short', 40]]),
+        isHeldBack: (videoId) => videoId === 'held-back',
         getProgress: progressLookup({
           started: { positionSeconds: 30, durationSeconds: 600, watchedAt: null, updatedAt: NOW },
           watched: { positionSeconds: 600, durationSeconds: 600, watchedAt: NOW, updatedAt: NOW },
@@ -99,7 +189,7 @@ describe('pickRandomPlanVideoIds', () => {
       }),
     );
 
-    expect(videoIds).toEqual(['kept']);
+    expect([...videoIds].sort()).toEqual(['kept', 'kept-from-last-week']);
   });
 });
 

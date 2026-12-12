@@ -41,7 +41,7 @@ const NO_TOPIC_CHANNELS_MESSAGE =
   'Home plans what to watch from the channels in your topics. In Channels, long press channels ' +
   'to file them into a topic.';
 const EMPTY_PLAN_MESSAGE =
-  'No unplayed videos from this week fit your time. Pick a longer time, or pull down to ' +
+  'No unplayed videos from the last two weeks fit your time. Pick a longer time, or pull down to ' +
   'check for new uploads.';
 const NO_TOPIC_VIDEOS_MESSAGE = 'No uploads found yet. Pull down to check again.';
 
@@ -93,6 +93,11 @@ function HomeBriefingView() {
   const playPlanItem = useCallback(
     (item: PlanItem) => playFromList(item.video.videoId, plannedVideos),
     [playFromList, plannedVideos],
+  );
+  const { removeFromPlan } = briefing;
+  const removePlanItem = useCallback(
+    (item: PlanItem) => removeFromPlan(item.video.videoId),
+    [removeFromPlan],
   );
   const firstUnwatchedItem = plan.items.find((item) => !item.isWatched);
 
@@ -162,7 +167,11 @@ function HomeBriefingView() {
               </View>
             </View>
             {briefing.isPlanReady ? (
-              <PlanList items={plan.items} onPressItem={playPlanItem} />
+              <PlanList
+                items={plan.items}
+                onPressItem={playPlanItem}
+                onRemoveItem={removePlanItem}
+              />
             ) : (
               <ListStatus status="loading" />
             )}
@@ -193,9 +202,11 @@ function NoTopicChannelsStatus({ hasTopics }: { hasTopics: boolean }) {
 function PlanList({
   items,
   onPressItem,
+  onRemoveItem,
 }: {
   items: readonly PlanItem[];
   onPressItem: (item: PlanItem) => void;
+  onRemoveItem: (item: PlanItem) => void;
 }) {
   const { library, subscribedChannels } = useChannelInbox();
   const channelsById = useChannelsById(subscribedChannels);
@@ -217,6 +228,7 @@ function PlanList({
       channelTitle={channelsById.get(item.video.channelId)?.title ?? ''}
       topicName={getFolderNamesOfChannel(library, item.video.channelId)[0] ?? null}
       onPress={onPressItem}
+      onRemove={onRemoveItem}
     />
   ));
 }

@@ -13,6 +13,7 @@ export const USER_DATA_STORES = {
   watchProgress: 'watchProgress',
   channelSortOrder: 'channelSortOrder',
   todayPlan: 'today:plan',
+  queueHistory: 'today:queueHistory',
   topicChannelsCheckedAt: 'topicChannelsCheckedAt',
   youtubeQuotaUsage: 'youtubeQuotaUsage',
 } as const;

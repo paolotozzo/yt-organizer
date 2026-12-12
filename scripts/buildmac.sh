@@ -10,7 +10,10 @@
 # device over wireless adb and keeps the app's data. If a device can't be reached, its APK is kept, the
 # next step is printed and the script exits with 2 once every build is done.
 #
-# Options (env): CLEAN=1 forces `expo prebuild --clean`; NO_INSTALL=1 only copies the result back;
+# Options (env): DEV=1 builds the development app instead, which loads its JavaScript from Metro on this
+# Mac (npm run start:phone / start:tv), so changes show in seconds. It replaces the release app on the
+# device, and the other way round, keeping the data; only native changes need a new one.
+# CLEAN=1 forces `expo prebuild --clean`; NO_INSTALL=1 only copies the result back;
 # DEBUGGABLE=1 makes an Android build debuggable so `adb run-as` can read and write its data.
 # Uses this Mac's working tree as-is (uncommitted changes included). node_modules, android/ and ios/
 # live on the build Mac and are never synced back.
@@ -19,8 +22,14 @@ set -euo pipefail
 case "${1:-}" in
   phone|tv|ios) TARGETS=("$1") ;;
   both) TARGETS=(phone tv) ;;
-  *) sed -n '2,16p' "$0"; exit 1 ;;
+  *) sed -n '2,19p' "$0"; exit 1 ;;
 esac
+
+if [ "${DEV:-0}" = 1 ]; then
+  ANDROID_VARIANT=debug GRADLE_TASK=:app:assembleDebug APK_SUFFIX=dev NODE_ENVIRONMENT=development
+else
+  ANDROID_VARIANT=release GRADLE_TASK=:app:assembleRelease APK_SUFFIX=release NODE_ENVIRONMENT=production
+fi
 
 HOST=buildmac
 REMOTE_DIR='~/build/yt-organizer'
@@ -87,9 +96,9 @@ fi
 
 case "$target" in
   tv)
-    cd android && EXPO_TV=1 NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=armeabi-v7a ;;
+    cd android && EXPO_TV=1 NODE_ENV=$NODE_ENVIRONMENT ./gradlew $GRADLE_TASK -PreactNativeArchitectures=armeabi-v7a ;;
   phone)
-    cd android && NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a ;;
+    cd android && NODE_ENV=$NODE_ENVIRONMENT ./gradlew $GRADLE_TASK -PreactNativeArchitectures=arm64-v8a ;;
   ios)
     WS=\$(ls -d ios/*.xcworkspace | head -1); SCHEME=\$(basename "\$WS" .xcworkspace)
     xcodebuild -workspace "\$WS" -scheme "\$SCHEME" -configuration Debug -sdk iphonesimulator \
@@ -99,10 +108,10 @@ EOF
 }
 
 fetch_apk() {
-  local target="$1" apk="$OUT/vidbento-$1-release.apk"
+  local target="$1" apk="$OUT/vidbento-$1-$APK_SUFFIX.apk"
   echo "==> Fetching the $target APK"
   rsync -a --partial --timeout=30 \
-    "$HOST:$REMOTE_DIR/android/app/build/outputs/apk/release/app-release.apk" "$apk" &&
+    "$HOST:$REMOTE_DIR/android/app/build/outputs/apk/$ANDROID_VARIANT/app-$ANDROID_VARIANT.apk" "$apk" &&
     echo "APK: $apk"
 }
 

@@ -150,11 +150,24 @@ app (`@react-native-tvos/config-tv` adds the TV launcher entry and banner at pre
 
   ```sh
   npm run android:tv   # clean TV prebuild, build and install on the connected TV
-  npm run start:tv     # Metro for the TV on port 8082, next to the phone's on 8081
+  npm run start:tv     # Metro for the TV on port 8082
+  npm run start:phone  # Metro for the phone on port 8083, both can run at once
   ```
 
   `android/` holds whichever variant was prebuilt last; `npm run android` prebuilds the phone
   variant again. EAS profiles `development_tv` and `preview_tv` build the TV app in the cloud.
+- **See changes in seconds**: install a development app once, then keep Metro running. It shares its
+  signing key and data with the release app, so either installs over the other.
+
+  ```sh
+  DEV=1 scripts/buildmac.sh phone                     # build on the build Mac, install and open
+  DEV=1 OPEN_ONLY=1 scripts/install-android.sh phone  # open the installed app from Metro again
+  scripts/install-android.sh phone                    # put the last release build back
+  ```
+
+  The development app only works while Metro runs on this Mac, on the same Wi-Fi. Native changes
+  (a new native module, `app.config.ts`, `plugins/`) need a new one. It works on the TV too (`tv`),
+  but a Chromecast HD is 4 to 5 times slower with it, so judge speed and focus on a release build.
 - **Store builds**: `production` (phone) and `production_tv` (TV) both auto-increment the
   versionCode EAS keeps remotely (`appVersionSource: remote`). Phone and TV share the package
   name, so they share that counter and every build gets a versionCode no other build has, which

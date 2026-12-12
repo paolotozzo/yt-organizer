@@ -46,7 +46,8 @@
   },
   "scripts": {
     "start": "expo start",
-    "start:tv": "EXPO_TV=1 expo start --port 8082",
+    "start:phone": "expo start --dev-client --port 8083",
+    "start:tv": "EXPO_TV=1 expo start --dev-client --port 8082",
     "android": "expo prebuild --platform android --clean && expo run:android",
     "android:tv": "EXPO_TV=1 expo prebuild --platform android --clean && EXPO_TV=1 expo run:android --port 8082",
     "ios": "expo run:ios",

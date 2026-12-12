@@ -8,7 +8,10 @@
 #
 # The wireless debugging port changes, so the device is looked up every time: first among the devices adb
 # is already connected to, then among those announced on the network, then at a fallback address.
-# Options (env): PHONE_ADB_ADDRESS / TV_ADB_ADDRESS (ip:port) replace the fallback address.
+# Options (env): DEV=1 installs the development app (build-out/vidbento-*-dev.apk) and opens it connected
+# to Metro on this Mac: port 8083 for the phone, 8082 for the TV. With it, NO_OPEN=1 leaves the app
+# closed, and OPEN_ONLY=1 opens the one already installed.
+# PHONE_ADB_ADDRESS / TV_ADB_ADDRESS (ip:port) replace the fallback address.
 #
 # Exit codes: 0 installed, 1 wrong usage or missing APK or adb, 2 device not reachable or install refused.
 set -euo pipefail
@@ -24,16 +27,19 @@ case "$TARGET" in
   phone)
     DEVICE_LABEL='phone'
     DEVICE_CODENAME=zircon
+    METRO_PORT=8083
     FALLBACK_ADDRESS="${PHONE_ADB_ADDRESS:-192.168.100.66:45181}"
     FALLBACK_VARIABLE=PHONE_ADB_ADDRESS ;;
   tv)
     DEVICE_LABEL='Chromecast'
     DEVICE_CODENAME=boreal
+    METRO_PORT=8082
     FALLBACK_ADDRESS="${TV_ADB_ADDRESS:-192.168.100.11:44527}"
     FALLBACK_VARIABLE=TV_ADB_ADDRESS ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  *) sed -n '2,16p' "$0"; exit 1 ;;
 esac
-APK="$ROOT/build-out/vidbento-$TARGET-release.apk"
+if [ "${DEV:-0}" = 1 ]; then APK_SUFFIX=dev; else APK_SUFFIX=release; fi
+APK="$ROOT/build-out/vidbento-$TARGET-$APK_SUFFIX.apk"
 
 # Every adb call goes through here: no stdin, so it can't eat a caller's loop input, and a time limit,
 # so a sleeping device can't hang the script.
@@ -140,11 +146,27 @@ install_apk() {
   grep -q '^Success' <<<"$output"
 }
 
-if [ ! -f "$APK" ]; then echo "No APK at $APK. Build it with: scripts/buildmac.sh $TARGET" >&2; exit 1; fi
+# The development app opens on a list of servers; this link takes it straight to Metro on this Mac.
+open_dev_app() {
+  local serial="$1" host
+  host="$(ipconfig getifaddr "$(route -n get default | awk '/interface:/ { print $2 }')")"
+  echo "==> Opening the app from Metro at http://$host:$METRO_PORT"
+  run_adb -s "$serial" shell am start -a android.intent.action.VIEW \
+    -d "ytorganizer://expo-development-client/?url=http%3A%2F%2F$host%3A$METRO_PORT" com.paolotozzo.ytorganizer
+}
+
+OPENS_DEV_APP=0
+if [ "${DEV:-0}" = 1 ] && [ "${NO_OPEN:-0}" != 1 ]; then OPENS_DEV_APP=1; fi
+
+if [ ! -f "$APK" ]; then echo "No APK at $APK. Build it with: $([ "$APK_SUFFIX" = dev ] && echo "DEV=1 ")scripts/buildmac.sh $TARGET" >&2; exit 1; fi
 if ! command -v adb >/dev/null; then echo "adb is not installed on this Mac. The APK is at $APK" >&2; exit 1; fi
 
 echo "==> Looking for the $DEVICE_LABEL"
 if ! DEVICE_SERIAL="$(find_device)"; then print_unreachable_help; exit 2; fi
 
+if [ "$OPENS_DEV_APP" = 1 ] && [ "${OPEN_ONLY:-0}" = 1 ]; then open_dev_app "$DEVICE_SERIAL"; exit 0; fi
+
 echo "==> Installing on the $DEVICE_LABEL ($DEVICE_SERIAL)"
 if ! install_apk "$DEVICE_SERIAL"; then print_install_failed_help; exit 2; fi
+
+if [ "$OPENS_DEV_APP" = 1 ]; then open_dev_app "$DEVICE_SERIAL"; fi

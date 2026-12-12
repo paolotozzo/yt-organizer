@@ -8,7 +8,7 @@ import { useStableChannelIds } from '@/features/topics/useStableChannelIds';
 
 /**
  * Loads the uploads feeds of every channel in a topic as soon as the topics and subscriptions
- * are known, so they are already there, or on their way, when Topics or Today opens.
+ * are known, so they are already there, or on their way, when Topics or Home opens.
  */
 export function useTopicFeedPreload(
   library: FolderLibrary,

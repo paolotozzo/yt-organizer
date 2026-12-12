@@ -8,8 +8,8 @@ import { colors } from '@/theme/colors';
 import { usePhoneTabBarSafeAreaStyle } from './usePhoneTabBarSafeAreaStyle';
 
 /**
- * The bottom navigation: Home (the organized inbox), Topics (each topic's newest videos),
- * Today (a random viewing plan and the newest videos of each topic) and Your list (videos to
+ * The bottom navigation, with the same sections as the TV's side menu: Home (what to watch now),
+ * Channels (the organized inbox), Topics (each topic's newest videos) and Your list (videos to
  * continue and the saved lists). Screens opened from any tab, such as a channel or the player,
  * cover the bar.
  */
@@ -25,7 +25,7 @@ export function MainTabsLayout() {
         tabBarLabelStyle: styles.tabLabel,
         tabBarActiveTintColor: ACTIVE_TAB_COLOR,
         tabBarInactiveTintColor: INACTIVE_TAB_COLOR,
-        // The search keyboard on Home would otherwise push the bar up above it.
+        // The search keyboard on Channels would otherwise push the bar up above it.
         tabBarHideOnKeyboard: true,
       }}
     >
@@ -37,17 +37,17 @@ export function MainTabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="channel-browser"
+        options={{
+          title: 'Channels',
+          tabBarIcon: renderTabIcon('account-box-multiple', 'account-box-multiple-outline'),
+        }}
+      />
+      <Tabs.Screen
         name="topics"
         options={{
           title: 'Topics',
           tabBarIcon: renderTabIcon('folder-play', 'folder-play-outline'),
-        }}
-      />
-      <Tabs.Screen
-        name="today"
-        options={{
-          title: 'Today',
-          tabBarIcon: renderTabIcon('calendar-today', 'calendar-today-outline'),
         }}
       />
       <Tabs.Screen
@@ -57,8 +57,6 @@ export function MainTabsLayout() {
           tabBarIcon: renderTabIcon('bookmark-multiple', 'bookmark-multiple-outline'),
         }}
       />
-      {/* The TV's channel browser: on the phone, Home is the channel inbox already. */}
-      <Tabs.Screen name="channel-browser" options={{ href: null }} />
     </Tabs>
   );
 }

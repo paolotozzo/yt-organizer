@@ -4,8 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { IconButton } from '@/components/IconButton';
 import { WatchProgressBar } from '@/features/player/components/WatchProgressBar';
+import { describeUnfinishedVideo } from '@/features/player/describeUnfinishedVideo';
 import type { UnfinishedVideo } from '@/features/player/watchProgress';
-import { formatMinutes } from '@/features/videos/videoFormatting';
 import { colors, spacing } from '@/theme/colors';
 
 type UnfinishedVideoRowProps = {
@@ -26,11 +26,8 @@ export const UnfinishedVideoRow = memo(function UnfinishedVideoRow({
   onPress,
   onRemove,
 }: UnfinishedVideoRowProps) {
-  const { video, progress } = unfinishedVideo;
-  const remainingSeconds = Math.max(0, progress.durationSeconds - progress.positionSeconds);
-  const details = [video.channelTitle, `${formatMinutes(remainingSeconds)} left`]
-    .filter(Boolean)
-    .join(' · ');
+  const { video } = unfinishedVideo;
+  const details = describeUnfinishedVideo(unfinishedVideo);
 
   return (
     <Pressable

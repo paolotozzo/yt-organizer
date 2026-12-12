@@ -10,13 +10,14 @@ the user's own channel, and it never posts, comments, subscribes or deletes anyt
 
 The app has four tabs, plus a player and a settings screen.
 
-- **Home.** The user's YouTube subscriptions, filed under topics they create (a channel can be
+- **Home.** Where the app opens: videos to continue, a random viewing plan for a chosen amount of
+  time, made from this week's unplayed uploads in the user's topics, and the latest videos per
+  topic.
+- **Channels.** The user's YouTube subscriptions, filed under topics they create (a channel can be
   in several topics, like Gmail labels). Search by name, sort by relevance, unread, latest
   upload or A to Z, pin topics and channels, and drag topics to reorder them. Channels with no
   topic stay under "Unassigned". A channel's page has Videos, Shorts and Playlists tabs.
 - **Topics.** Each topic as one feed: the newest uploads of all its channels, newest first.
-- **Today.** A random viewing plan for a chosen amount of time, made from this week's unplayed
-  uploads in the user's topics, and the latest videos per topic.
 - **Your list.** Continue watching (videos started in the app and not finished, for 30 days)
   and lists the user keeps in the app, such as Watch later. Saving a video can also add it to
   one of the user's YouTube playlists.
@@ -212,14 +213,15 @@ TV versions of screens sit next to the phone ones as `*.tv.tsx` (see Run on Goog
 ```
 src/
   app/                    Expo Router routes; each file re-exports a screen
-    (inbox)/(tabs)/       Home, Topics, Today and Your list
+    (inbox)/(tabs)/       Home, Channels, Topics and Your list
     (inbox)/              Channel, topic, playlist, list, watch and settings screens
   components/             Shared UI components (tv/ for the TV ones)
   config/                 Runtime access to app config values
   features/auth/          Google sign-in (phone and TV device flow), session, YouTube scopes
   features/subscriptions/ The user's subscriptions from the YouTube Data API
   features/folders/       Topic library rules (pure, unit tested) and storage
-  features/inbox/         Home: channels under topics, search and selection
+  features/home/          Home: videos to continue, the daily plan and the latest per topic
+  features/inbox/         Channels: channels under topics, search and selection
   features/sorting/       Channel sort orders and latest-upload checks
   features/channels/      A channel's page: profile and Videos, Shorts, Playlists tabs
   features/topics/        Topic feeds built from the channels' uploads feeds

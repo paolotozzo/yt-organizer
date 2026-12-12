@@ -28,8 +28,8 @@ type NewTopicSheetProps = {
 
 /**
  * Creates a topic in two steps: name it, then pick the channels that belong in it. It is the
- * first-run guide's action and the empty Topics and Today screens' action, so a new account
- * ends up with a topic that has channels, which Topics and Today need to show anything.
+ * first-run guide's action and the empty Topics screen's action, so a new account ends up with a
+ * topic that has channels, which Topics and Home need to show anything.
  */
 export function NewTopicSheet({ isVisible, onClose }: NewTopicSheetProps) {
   const [step, setStep] = useState<NewTopicStep>({ kind: 'naming' });
@@ -113,7 +113,7 @@ function ChannelPickerStep({ folderId, onDone }: { folderId: string; onDone: () 
 
   return (
     <View style={styles.picker}>
-      <Text style={styles.hint}>Pick a few channels to start. You can add more from Home later.</Text>
+      <Text style={styles.hint}>Pick a few channels to start. You can add more from Channels later.</Text>
       <SearchField query={searchQuery} onQueryChange={setSearchQuery} placeholder="Search channels" />
       <FlatList
         data={visibleChannels}

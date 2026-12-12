@@ -228,7 +228,7 @@ function describeEmptyFeed(
   isHidingShorts: boolean,
 ): string {
   if (channelCount === 0) {
-    return 'No channels in this topic yet. On Home, long press channels and tap Topics… to add them.';
+    return 'No channels in this topic yet. In Channels, long press channels and tap Topics… to add them.';
   }
 
   if (isHidingWatched && isHidingShorts) {

@@ -8,8 +8,8 @@ import { colors, spacing } from '@/theme/colors';
 import { NewTopicSheet } from './NewTopicSheet';
 
 /**
- * Shown on Home until the account has a topic: explains what topics are for and leads into
- * creating the first one and picking its channels, which Topics and Today need.
+ * Shown on Channels until the account has a topic: explains what topics are for and leads into
+ * creating the first one and picking its channels, which Topics and Home need.
  */
 export function FirstTopicGuide() {
   const [isNewTopicSheetVisible, setIsNewTopicSheetVisible] = useState(false);
@@ -24,7 +24,7 @@ export function FirstTopicGuide() {
       </View>
       <Text style={styles.body}>
         Group channels into topics like Cooking or Tech. Topics then shows their newest videos
-        together, and Today plans what to watch from them.
+        together, and Home plans what to watch from them.
       </Text>
       <PrimaryButton
         label="Create your first topic"

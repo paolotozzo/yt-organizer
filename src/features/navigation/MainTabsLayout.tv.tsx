@@ -26,10 +26,7 @@ import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 type TvMenuItem = { routeName: string; title: string; iconName: IconName };
 
-/**
- * The phone's four sections, plus Channels: the TV's channel browser. On the phone, Home is the
- * channel inbox; on the TV, Home will be a start page of its own.
- */
+/** The same sections as the phone's tabs. */
 const TV_MENU_ITEMS: readonly TvMenuItem[] = [
   { routeName: 'index', title: 'Home', iconName: 'home-variant' },
   {
@@ -38,7 +35,6 @@ const TV_MENU_ITEMS: readonly TvMenuItem[] = [
     iconName: 'account-box-multiple',
   },
   { routeName: 'topics', title: 'Topics', iconName: 'folder-play' },
-  { routeName: 'today', title: 'Today', iconName: 'calendar-today' },
   { routeName: 'your-list', title: 'Your list', iconName: 'bookmark-multiple' },
 ];
 
@@ -48,6 +44,7 @@ const TV_MENU_ITEMS: readonly TvMenuItem[] = [
  * focus moves through the sections; once the focus goes into a screen, the menu folds to its
  * icons and the screen takes the space. Focus follows one model, the same as the YouTube app's:
  *
+ * - The app starts in Home, on its first video, with the menu folded (see useTvStartFocus).
  * - The menu and the screen are two focus areas. Focus leaves the screen only by its left edge,
  *   into the menu; up, down and right at the screen's edges keep it where it is.
  * - Focus entering the menu, by pressing left or Back, lands straight on the open section's item,
@@ -62,6 +59,8 @@ const TV_MENU_ITEMS: readonly TvMenuItem[] = [
  */
 export function MainTabsLayout() {
   const [hasMenuFocus, setHasMenuFocus] = useState(false);
+  const [isStartFocusPending, setIsStartFocusPending] = useState(true);
+  const endStartFocus = useCallback(() => setIsStartFocusPending(false), []);
   const screenBackHandlerRef = useRef<TvScreenBackHandler | null>(null);
   const openScreenAreaRef = useRef<TvFocusableView | null>(null);
 
@@ -70,13 +69,17 @@ export function MainTabsLayout() {
       hasMenuFocus={hasMenuFocus}
       screenBackHandlerRef={screenBackHandlerRef}
       openScreenAreaRef={openScreenAreaRef}
+      isStartFocusPending={isStartFocusPending}
+      endStartFocus={endStartFocus}
     >
       <Tabs
         tabBar={(props) => (
           <TvSideMenu
             {...props}
-            isUnfolded={hasMenuFocus}
+            hasMenuFocus={hasMenuFocus}
             onMenuFocusChange={setHasMenuFocus}
+            isStartFocusPending={isStartFocusPending}
+            endStartFocus={endStartFocus}
             screenBackHandlerRef={screenBackHandlerRef}
             openScreenAreaRef={openScreenAreaRef}
           />
@@ -120,9 +123,11 @@ function TvScreenFocusArea({ children }: { children: React.ReactNode }) {
 const HOME_ROUTE_NAME = 'index';
 
 type TvSideMenuProps = BottomTabBarProps & {
-  /** True while the menu has the focus: it then shows its labels, beside the screen. */
-  isUnfolded: boolean;
+  hasMenuFocus: boolean;
   onMenuFocusChange: (hasMenuFocus: boolean) => void;
+  /** True from the app's start until the focus goes into Home or is moved (see useTvStartFocus). */
+  isStartFocusPending: boolean;
+  endStartFocus: () => void;
   screenBackHandlerRef: React.RefObject<TvScreenBackHandler | null>;
   openScreenAreaRef: React.RefObject<TvFocusableView | null>;
 };
@@ -133,7 +138,7 @@ type TvSideMenuProps = BottomTabBarProps & {
  * while the menu already has the focus opens the item's section.
  *
  * The menu sits beside the screens, never over them: unfolded while it has the focus, folded to
- * its icons while the focus is in a screen.
+ * its icons while the focus is in a screen, and while the app starts on its way into Home.
  *
  * Items are keyed by route name, not route key: the tab navigator gives a section a new key the
  * first time it opens, and a new React key remounted the focused item, dropping the focus.
@@ -141,14 +146,19 @@ type TvSideMenuProps = BottomTabBarProps & {
 function TvSideMenu({
   state,
   navigateToTab,
-  isUnfolded,
+  hasMenuFocus,
   onMenuFocusChange,
+  isStartFocusPending,
+  endStartFocus,
   screenBackHandlerRef,
   openScreenAreaRef,
 }: TvSideMenuProps) {
   const areTabsOnScreen = useIsFocused();
   const hasMenuFocusRef = useRef(false);
   const openRouteName = state.routes[state.index]?.name;
+  const isStartingInHome = isStartFocusPending && openRouteName === HOME_ROUTE_NAME;
+  /** The menu shows its labels, beside the screen. */
+  const isUnfolded = hasMenuFocus && !isStartingInHome;
   // The tab navigator updates its state a few frames after navigateToTab. Until then the item the
   // focus just left would still render as the open section, a visible flash on the TV. So a move
   // within the menu marks its target open at once, in the same render as the focus change.
@@ -178,13 +188,14 @@ function TvSideMenu({
   const openItemView = shownOpenRouteName ? itemViews[shownOpenRouteName] : undefined;
   const menuDestinations = useMemo(() => (openItemView ? [openItemView] : []), [openItemView]);
 
-  const setHasMenuFocus = useCallback(
-    (hasMenuFocus: boolean) => {
-      hasMenuFocusRef.current = hasMenuFocus;
-      onMenuFocusChange(hasMenuFocus);
-    },
-    [onMenuFocusChange],
-  );
+  function handleMenuFocusChange(isMenuFocused: boolean) {
+    hasMenuFocusRef.current = isMenuFocused;
+    onMenuFocusChange(isMenuFocused);
+
+    if (!isMenuFocused) {
+      endStartFocus();
+    }
+  }
 
   useEffect(() => {
     if (!areTabsOnScreen) {
@@ -221,6 +232,7 @@ function TvSideMenu({
     }
 
     if (hasMenuFocusRef.current) {
+      endStartFocus();
       setMenuMove({ from: openRouteName, to: routeName });
       navigateToTab(routeKey);
     }
@@ -244,8 +256,8 @@ function TvSideMenu({
       destinations={menuDestinations}
       trapFocusUp
       trapFocusDown
-      onFocusEnter={() => setHasMenuFocus(true)}
-      onFocusLeave={() => setHasMenuFocus(false)}
+      onFocusEnter={() => handleMenuFocusChange(true)}
+      onFocusLeave={() => handleMenuFocusChange(false)}
       style={[styles.menu, isUnfolded && styles.unfoldedMenu]}
       accessibilityRole="tablist"
     >

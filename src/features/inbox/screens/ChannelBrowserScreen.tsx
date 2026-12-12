@@ -1,5 +1,5 @@
 /**
- * The channel browser is a TV section (see ChannelBrowserScreen.tv.tsx). The phone hides its tab,
- * since the phone's Home is the channel inbox already.
+ * On the phone, Channels is the organized inbox. The TV has a channel browser of its own (see
+ * ChannelBrowserScreen.tv.tsx).
  */
 export { InboxScreen as ChannelBrowserScreen } from '@/features/inbox/screens/InboxScreen';

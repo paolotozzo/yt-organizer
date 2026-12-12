@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
+import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { tvSpacing } from '@/theme/tvTheme';
 
@@ -20,6 +21,8 @@ type TvVideoRowListProps = {
   header?: ReactElement;
   /** Shown instead of the rows when there are none. */
   emptyContent?: ReactElement;
+  /** Called with the first row's first card, e.g. to send the focus to it. */
+  onFirstCardView?: (view: TvFocusableView | null) => void;
 };
 
 /**
@@ -32,6 +35,7 @@ export function TvVideoRowList({
   onPlay,
   header,
   emptyContent,
+  onFirstCardView,
 }: TvVideoRowListProps) {
   return (
     <FlatList
@@ -43,7 +47,13 @@ export function TvVideoRowList({
         // to the very top, and the first row to the bottom edge, which keeps the list at the top
         // whenever the header and the first row fit on screen together.
         <View {...(index === 0 ? SNAP_ROW_TO_END : SNAP_ROW_TO_START)}>
-          <TvVideoRow title={item.title} videos={item.videos} now={now} onPlay={onPlay} />
+          <TvVideoRow
+            title={item.title}
+            videos={item.videos}
+            now={now}
+            onPlay={onPlay}
+            onFirstCardView={index === 0 ? onFirstCardView : undefined}
+          />
         </View>
       )}
       ListHeaderComponent={header ? <View {...SNAP_TO_TOP}>{header}</View> : undefined}

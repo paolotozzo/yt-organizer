@@ -22,7 +22,7 @@ import { usePersistedNumber } from '@/utils/usePersistedNumber';
 import { describePlan, pickRandomPlanVideoIds, type DailyPlan } from './dailyPlan';
 import { useSavedPlan, type SavedPlan } from './useSavedPlan';
 
-/** The Today screen's subtitle while there is nothing to report. */
+/** Home's subtitle while there is nothing to report. */
 export const BRIEFING_DESCRIPTION = 'Made from this week’s uploads in your topics';
 
 /** The budgets offered on the plan card, in minutes. */
@@ -56,8 +56,8 @@ export type TodayBriefing = {
 };
 
 /**
- * Everything the Today tab shows, computed on the device from the free RSS feeds of the
- * channels in the user's topics, the watch progress the player records, and the topics. Only
+ * The viewing plan and topic feeds Home shows, computed on the device from the free RSS feeds of
+ * the channels in the user's topics, the watch progress the player records, and the topics. Only
  * video lengths come from the Data API (1 quota unit per 50 new videos), for the plan and, while
  * Hide Shorts is on, to tell Shorts apart.
  */

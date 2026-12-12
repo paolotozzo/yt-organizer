@@ -91,6 +91,8 @@ const styles = StyleSheet.create({
   },
   focusedButton: {
     backgroundColor: colors.accent,
+    // Only shows on buttons given a border through `style`, which then blends into the fill.
+    borderColor: colors.accent,
     transform: [{ scale: tvFocus.scale }],
   },
   label: {

@@ -95,21 +95,22 @@ function HomeBriefingView() {
 
   const rows = useMemo<TvVideoRowData[]>(
     () => [
-      ...(unfinishedVideos.length > 0
-        ? [
-            {
-              key: 'continueWatching',
-              title: 'Continue watching',
-              videos: unfinishedVideos.map(({ video }) => video),
-            },
-          ]
-        : []),
+      // The queue comes right under Reshuffle, so a new queue shows where the user is looking.
       ...(isPlanReady && planVideos.length > 0
         ? [
             {
               key: 'queue',
               title: `Your queue · ${describePlanTime(briefing.plan)}`,
               videos: planVideos,
+            },
+          ]
+        : []),
+      ...(unfinishedVideos.length > 0
+        ? [
+            {
+              key: 'continueWatching',
+              title: 'Continue watching',
+              videos: unfinishedVideos.map(({ video }) => video),
             },
           ]
         : []),
@@ -121,8 +122,11 @@ function HomeBriefingView() {
     feeds.hasReadCache && feeds.checkProgress === null && !briefing.isCheckingForShorts;
 
   useTvStartFocus({
-    // Continue watching comes first, so the start waits until the videos in it are known.
-    target: isWatchProgressLoaded ? firstCardView : null,
+    // The queue comes first, then Continue watching, so the start waits until both are known.
+    target:
+      isWatchProgressLoaded && (isPlanReady || briefing.channelCount === 0)
+        ? firstCardView
+        : null,
     hasNothingToFocus:
       isWatchProgressLoaded &&
       rows.length === 0 &&

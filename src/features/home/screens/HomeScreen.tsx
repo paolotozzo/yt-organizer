@@ -99,6 +99,11 @@ function HomeBriefingView() {
     (item: PlanItem) => removeFromPlan(item.video.videoId),
     [removeFromPlan],
   );
+  // Below the queue, so Reshuffle and the queue it changes stay together on screen.
+  const continueWatchingRow =
+    unfinishedVideos.length > 0 ? (
+      <ContinueWatchingRow unfinishedVideos={unfinishedVideos} />
+    ) : null;
   const firstUnwatchedItem = plan.items.find((item) => !item.isWatched);
 
   return (
@@ -128,14 +133,16 @@ function HomeBriefingView() {
           </Text>
         </View>
 
-        {unfinishedVideos.length > 0 ? (
-          <ContinueWatchingRow unfinishedVideos={unfinishedVideos} />
-        ) : null}
-
         {briefing.channelCount === 0 ? (
-          <NoTopicChannelsStatus hasTopics={library.folders.length > 0} />
+          <>
+            <NoTopicChannelsStatus hasTopics={library.folders.length > 0} />
+            {continueWatchingRow}
+          </>
         ) : !feeds.hasReadCache ? (
-          <ListStatus status="loading" />
+          <>
+            <ListStatus status="loading" />
+            {continueWatchingRow}
+          </>
         ) : (
           <>
             <DailyPlanCard
@@ -175,6 +182,8 @@ function HomeBriefingView() {
             ) : (
               <ListStatus status="loading" />
             )}
+
+            {continueWatchingRow}
 
             <LatestByTopicSection
               topicFeeds={briefing.topicFeeds}

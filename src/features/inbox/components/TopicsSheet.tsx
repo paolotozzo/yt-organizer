@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BottomSheet } from '@/components/BottomSheet';
@@ -88,6 +88,8 @@ function TopicChecklist({
   const { library, createFolder, changeFolderMemberships } = useChannelInbox();
   const [initialStates] = useState(() => getTopicCheckStates(library, channelIds));
   const [currentStates, setCurrentStates] = useState(initialStates);
+  const topicsScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const isNewTopicToRevealRef = useRef(false);
 
   function toggleTopic(folderId: string) {
     const initialState = initialStates[folderId] ?? 'unchecked';
@@ -103,10 +105,19 @@ function TopicChecklist({
 
     if (result.isValid && result.folderId) {
       setCurrentStates({ ...currentStates, [result.folderId]: 'checked' });
+      isNewTopicToRevealRef.current = true;
       onCreatingTopicChange(false);
     }
 
     return result;
+  }
+
+  /** A new topic goes last, which a long list would leave out of sight. */
+  function revealNewTopic() {
+    if (isNewTopicToRevealRef.current) {
+      isNewTopicToRevealRef.current = false;
+      topicsScrollRef.current?.scrollToEnd({ animated: false });
+    }
   }
 
   function applyChanges() {
@@ -130,7 +141,18 @@ function TopicChecklist({
 
   return (
     <View style={styles.checklist}>
-      <ScrollView contentContainerStyle={styles.topics}>
+      {/* Above the list, not in it, so it stays in view however long the list is. */}
+      <SheetOption
+        iconName="folder-plus-outline"
+        label="New topic…"
+        tone="accent"
+        onPress={() => onCreatingTopicChange(true)}
+      />
+      <ScrollView
+        ref={topicsScrollRef}
+        onContentSizeChange={revealNewTopic}
+        contentContainerStyle={styles.topics}
+      >
         {library.folders.map((folder) => (
           <TopicOption
             key={folder.id}
@@ -139,12 +161,6 @@ function TopicChecklist({
             onPress={() => toggleTopic(folder.id)}
           />
         ))}
-        <SheetOption
-          iconName="folder-plus-outline"
-          label="New topic…"
-          tone="accent"
-          onPress={() => onCreatingTopicChange(true)}
-        />
       </ScrollView>
       <View style={styles.buttons}>
         <PrimaryButton label="Cancel" variant="outlined" onPress={onCancel} style={styles.button} />
@@ -201,7 +217,7 @@ function TopicOption({ folder, checkState, onPress }: TopicOptionProps) {
 const styles = StyleSheet.create({
   checklist: {
     flexShrink: 1,
-    gap: spacing.medium,
+    gap: spacing.small,
   },
   topics: {
     gap: spacing.extraSmall,

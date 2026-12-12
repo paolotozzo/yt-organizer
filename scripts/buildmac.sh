@@ -1,9 +1,14 @@
 #!/bin/bash
 # Build VidBento on the build Mac (ssh alias "buildmac") and bring the result back here.
 #
-#   scripts/buildmac.sh tv        TV release APK (armeabi-v7a), installs on the Chromecast if adb sees it
-#   scripts/buildmac.sh phone     Phone release APK (arm64-v8a), copied to ./build-out (MIUI: install from Files)
+#   scripts/buildmac.sh phone     Phone release APK (arm64-v8a), installed on the phone
+#   scripts/buildmac.sh tv        TV release APK (armeabi-v7a), installed on the Chromecast
+#   scripts/buildmac.sh both      Phone, then TV
 #   scripts/buildmac.sh ios       iOS simulator Debug .app, installed on this Mac's booted simulator
+#
+# Results land in ./build-out. Android installs go through scripts/install-android.sh, which finds the
+# device over wireless adb and keeps the app's data. If a device can't be reached, its APK is kept, the
+# next step is printed and the script exits with 2 once every build is done.
 #
 # Options (env): CLEAN=1 forces `expo prebuild --clean`; NO_INSTALL=1 only copies the result back;
 # DEBUGGABLE=1 makes an Android build debuggable so `adb run-as` can read and write its data.
@@ -11,8 +16,11 @@
 # live on the build Mac and are never synced back.
 set -euo pipefail
 
-TARGET="${1:-}"
-case "$TARGET" in tv|phone|ios) ;; *) sed -n '2,11p' "$0"; exit 1 ;; esac
+case "${1:-}" in
+  phone|tv|ios) TARGETS=("$1") ;;
+  both) TARGETS=(phone tv) ;;
+  *) sed -n '2,16p' "$0"; exit 1 ;;
+esac
 
 HOST=buildmac
 REMOTE_DIR='~/build/yt-organizer'
@@ -20,15 +28,19 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/build-out"
 mkdir -p "$OUT"
 
-echo "==> Syncing project to $HOST"
-ssh "$HOST" "mkdir -p $REMOTE_DIR"
-rsync -az --delete \
-  --exclude node_modules/ --exclude /android/ --exclude /ios/ --exclude .expo/ \
-  --exclude build-out/ --exclude .git/ --exclude dist/ --exclude .DS_Store --exclude '.buildmac-*' \
-  "$ROOT/" "$HOST:$REMOTE_DIR/"
+sync_project() {
+  echo "==> Syncing project to $HOST"
+  ssh "$HOST" "mkdir -p $REMOTE_DIR"
+  rsync -az --delete \
+    --exclude node_modules/ --exclude /android/ --exclude /ios/ --exclude .expo/ \
+    --exclude build-out/ --exclude .git/ --exclude dist/ --exclude .DS_Store --exclude '.buildmac-*' \
+    "$ROOT/" "$HOST:$REMOTE_DIR/"
+}
 
-echo "==> Building '$TARGET' on $HOST"
-ssh "$HOST" "zsh -l -s" <<EOF
+build_on_host() {
+  local target="$1"
+  echo "==> Building '$target' on $HOST"
+  ssh "$HOST" "zsh -l -s" <<EOF
 set -euo pipefail
 cd $REMOTE_DIR
 export LANG=en_US.UTF-8
@@ -40,10 +52,10 @@ if [ ! -d node_modules ] || [ "\$(cat .buildmac-lock 2>/dev/null)" != "\$LOCK_HA
 fi
 
 # Re-run prebuild when the native config or the variant changes (tv and phone share android/).
-CFG_HASH=\$( (cat app.config.ts package-lock.json; find plugins -type f -exec cat {} + 2>/dev/null; echo $TARGET) | shasum | cut -d' ' -f1)
-PLATFORM=\$([ "$TARGET" = ios ] && echo ios || echo android)
+CFG_HASH=\$( (cat app.config.ts package-lock.json; find plugins -type f -exec cat {} + 2>/dev/null; echo $target) | shasum | cut -d' ' -f1)
+PLATFORM=\$([ "$target" = ios ] && echo ios || echo android)
 if [ "${CLEAN:-0}" = 1 ] || [ ! -d "\$PLATFORM" ] || [ "\$(cat .buildmac-cfg-\$PLATFORM 2>/dev/null)" != "\$CFG_HASH" ]; then
-  if [ "$TARGET" = tv ]; then export EXPO_TV=1; fi
+  if [ "$target" = tv ]; then export EXPO_TV=1; fi
   npx expo prebuild -p \$PLATFORM --clean --no-install
   [ "\$PLATFORM" = ios ] && (cd ios && pod install)
   echo "\$CFG_HASH" > .buildmac-cfg-\$PLATFORM
@@ -58,7 +70,7 @@ if [ "\$PLATFORM" = android ]; then
   fi
 fi
 
-case "$TARGET" in
+case "$target" in
   tv)
     cd android && EXPO_TV=1 NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=armeabi-v7a ;;
   phone)
@@ -69,29 +81,54 @@ case "$TARGET" in
       -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build -quiet build ;;
 esac
 EOF
+}
 
-echo "==> Fetching result"
-case "$TARGET" in
-  tv|phone)
-    APK="$OUT/vidbento-$TARGET-release.apk"
-    scp -q "$HOST:$REMOTE_DIR/android/app/build/outputs/apk/release/app-release.apk" "$APK"
-    echo "APK: $APK"
-    if [ "${NO_INSTALL:-0}" != 1 ] && [ "$TARGET" = tv ] && command -v adb >/dev/null; then
-      adb devices | awk 'NR>1 && $2=="device"{print $1}' | while read -r d; do
-        # </dev/null: adb would otherwise eat the rest of the device list from the loop's stdin.
-        if [ "$(adb -s "$d" shell getprop ro.product.device </dev/null | tr -d '\r')" = boreal ]; then
-          echo "Installing on Chromecast ($d)"; adb -s "$d" install -r "$APK" </dev/null
-        fi
-      done
-    fi ;;
-  ios)
-    rm -rf "$OUT/ios-app"; mkdir -p "$OUT/ios-app"
-    rsync -a "$HOST:$REMOTE_DIR/ios/build/Build/Products/Debug-iphonesimulator/*.app" "$OUT/ios-app/"
-    APP=$(ls -d "$OUT"/ios-app/*.app | head -1)
-    echo "App: $APP"
-    if [ "${NO_INSTALL:-0}" != 1 ] && xcrun simctl list devices booted | grep -q Booted; then
-      xcrun simctl install booted "$APP"
-      xcrun simctl launch booted "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")"
-      echo "Installed and launched on the booted simulator (needs Metro running here: npx expo start)"
-    fi ;;
-esac
+fetch_apk() {
+  local target="$1" apk="$OUT/vidbento-$1-release.apk"
+  echo "==> Fetching the $target APK"
+  scp -q "$HOST:$REMOTE_DIR/android/app/build/outputs/apk/release/app-release.apk" "$apk"
+  echo "APK: $apk"
+}
+
+fetch_ios_app() {
+  echo "==> Fetching the iOS app"
+  rm -rf "$OUT/ios-app"; mkdir -p "$OUT/ios-app"
+  rsync -a "$HOST:$REMOTE_DIR/ios/build/Build/Products/Debug-iphonesimulator/*.app" "$OUT/ios-app/"
+}
+
+install_ios_app() {
+  local app
+  app=$(ls -d "$OUT"/ios-app/*.app | head -1)
+  echo "App: $app"
+  if xcrun simctl list devices booted | grep -q Booted; then
+    xcrun simctl install booted "$app"
+    xcrun simctl launch booted "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"
+    echo "Installed and launched on the booted simulator (needs Metro running here: npx expo start)"
+  fi
+}
+
+should_install() {
+  [ "${NO_INSTALL:-0}" != 1 ]
+}
+
+# A device that can't be reached must not stop the next target's build, so it is only noted here.
+NOT_INSTALLED=()
+
+sync_project
+for build_target in "${TARGETS[@]}"; do
+  build_on_host "$build_target"
+  if [ "$build_target" = ios ]; then
+    fetch_ios_app
+    if should_install; then install_ios_app; fi
+  else
+    fetch_apk "$build_target"
+    if should_install && ! "$ROOT/scripts/install-android.sh" "$build_target"; then
+      NOT_INSTALLED+=("$build_target")
+    fi
+  fi
+done
+
+if [ "${#NOT_INSTALLED[@]}" -gt 0 ]; then
+  echo "==> Built but not installed: ${NOT_INSTALLED[*]} (see the next step above)" >&2
+  exit 2
+fi

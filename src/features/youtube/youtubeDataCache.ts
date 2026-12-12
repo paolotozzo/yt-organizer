@@ -8,12 +8,11 @@ import {
   findOutdatedCacheKeys,
   findUserCacheKeys,
   isCacheEntryExpired,
-  isCacheEntryFresh,
   type CachedEntry,
 } from './youtubeDataCacheKeys';
 
-/** Entries read at once when sweeping, so no read nears Android's 2 MB limit per cursor. */
-const SWEEP_READ_BATCH_SIZE = 10;
+/** Entries read at once, so no read nears Android's 2 MB limit per cursor. */
+const READ_BATCH_SIZE = 10;
 
 /**
  * On-device cache for data fetched from the YouTube API, so the app opens instantly and
@@ -37,13 +36,59 @@ export async function readCachedEntry<Value>(
   entryName: string,
   isValidValue: (value: unknown) => value is Value,
 ): Promise<CachedEntry<Value> | null> {
+  const entries = await readCachedEntries(userId, [entryName], isValidValue);
+  return entries.get(entryName) ?? null;
+}
+
+/**
+ * The usable entries among those named, by name, read in batches: one read per entry is slow
+ * with hundreds of them. An entry that can't be read is left out, like one that isn't there.
+ */
+export async function readCachedEntries<Value>(
+  userId: string,
+  entryNames: readonly string[],
+  isValidValue: (value: unknown) => value is Value,
+): Promise<Map<string, CachedEntry<Value>>> {
+  const entries = new Map<string, CachedEntry<Value>>();
+
+  for (const batch of splitIntoBatches(entryNames, READ_BATCH_SIZE)) {
+    const serializedEntries = await readSerializedEntries(
+      batch.map((entryName) => buildCacheKey(userId, entryName)),
+    );
+
+    batch.forEach((entryName, index) => {
+      const entry = parseCachedEntry(entryName, serializedEntries[index], isValidValue);
+
+      if (entry) {
+        entries.set(entryName, entry);
+      }
+    });
+  }
+
+  return entries;
+}
+
+/** In the order of the keys; nothing for all of them when the device storage fails. */
+async function readSerializedEntries(keys: string[]): Promise<(string | null | undefined)[]> {
   try {
-    const serializedEntry = await AsyncStorage.getItem(buildCacheKey(userId, entryName));
+    const serializedEntryByKey = new Map(await AsyncStorage.multiGet(keys));
+    return keys.map((key) => serializedEntryByKey.get(key));
+  } catch (error) {
+    console.warn('Could not read cached YouTube data', error);
+    return [];
+  }
+}
 
-    if (!serializedEntry) {
-      return null;
-    }
+function parseCachedEntry<Value>(
+  entryName: string,
+  serializedEntry: string | null | undefined,
+  isValidValue: (value: unknown) => value is Value,
+): CachedEntry<Value> | null {
+  if (!serializedEntry) {
+    return null;
+  }
 
+  try {
     const entry: unknown = JSON.parse(serializedEntry);
     // An entry past 30 days must not be used, even before the startup sweep deletes it.
     const isUsable =
@@ -72,38 +117,6 @@ export async function writeCachedEntry<Value>(
   } catch (error) {
     console.warn(`Could not cache YouTube data "${entryName}"`, error);
   }
-}
-
-type LoadThroughCacheOptions<Value> = {
-  userId: string;
-  entryName: string;
-  maxAgeMilliseconds: number;
-  /** Skips the cache and always asks YouTube, e.g. on pull to refresh. */
-  forceRefresh: boolean;
-  isValidValue: (value: unknown) => value is Value;
-  fetchFreshValue: () => Promise<Value>;
-};
-
-/** Returns the cached value while it is fresh, otherwise fetches it and caches the result. */
-export async function loadThroughCache<Value>({
-  userId,
-  entryName,
-  maxAgeMilliseconds,
-  forceRefresh,
-  isValidValue,
-  fetchFreshValue,
-}: LoadThroughCacheOptions<Value>): Promise<Value> {
-  if (!forceRefresh) {
-    const cachedEntry = await readCachedEntry(userId, entryName, isValidValue);
-
-    if (cachedEntry && isCacheEntryFresh(cachedEntry, Date.now(), maxAgeMilliseconds)) {
-      return cachedEntry.value;
-    }
-  }
-
-  const freshValue = await fetchFreshValue();
-  await writeCachedEntry(userId, entryName, freshValue);
-  return freshValue;
 }
 
 /** Every key in the device storage the cache lives in, cached YouTube data or not. */
@@ -138,7 +151,7 @@ export async function deleteExpiredCacheEntries(now: number = Date.now()): Promi
     const cacheKeys = findCurrentCacheKeys(await AsyncStorage.getAllKeys());
     const expiredKeys: string[] = [];
 
-    for (const batch of splitIntoBatches(cacheKeys, SWEEP_READ_BATCH_SIZE)) {
+    for (const batch of splitIntoBatches(cacheKeys, READ_BATCH_SIZE)) {
       for (const [key, serializedEntry] of await AsyncStorage.multiGet(batch)) {
         if (isSerializedEntryExpired(serializedEntry, now)) {
           expiredKeys.push(key);

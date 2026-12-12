@@ -9,9 +9,6 @@ import { classifyShort, type ShortsCandidate } from './shortsClassifier';
 
 const NO_VIDEO_IDS: readonly string[] = [];
 
-/** Shown while new videos wait for their lengths before Hide Shorts lets them through. */
-export const SHORTS_CHECK_MESSAGE = 'Checking new videos for Shorts…';
-
 export type ShortsFilter = {
   isHidingShorts: boolean;
   setIsHidingShorts: (isHidingShorts: boolean) => void;
@@ -32,16 +29,13 @@ export type ShortsFilter = {
  * (50 per quota unit, stored for good) only while Hide Shorts is on. If the lookup fails, the
  * videos it couldn't tell apart are shown rather than lost.
  */
-export function useShortsFilter(userId: string, videos: readonly ChannelVideo[]): ShortsFilter {
+export function useShortsFilter(videos: readonly ChannelVideo[]): ShortsFilter {
   const { isHidingShorts, isLoaded, setIsHidingShorts } = useHideShortsSetting();
   const videoIdsWithoutLength = useMemo(
     () => (isHidingShorts ? findVideoIdsWithoutLength(videos) : NO_VIDEO_IDS),
     [isHidingShorts, videos],
   );
-  const { lengthsByVideoId, isSettled: areLengthsSettled } = useVideoLengths(
-    userId,
-    videoIdsWithoutLength,
-  );
+  const { lengthsByVideoId, isSettled: areLengthsSettled } = useVideoLengths(videoIdsWithoutLength);
 
   const isCheckingLengths = isHidingShorts && !areLengthsSettled;
 

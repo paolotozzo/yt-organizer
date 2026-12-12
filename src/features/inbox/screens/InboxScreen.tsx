@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { NameSheet } from '@/components/NameSheet';
 import { SearchField } from '@/components/SearchField';
 import { StatusView } from '@/components/StatusView';
+import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
 import {
   FOLDER_NAME_FIELD,
   findFolder,
@@ -35,7 +36,6 @@ import { useChannelSelection } from '@/features/inbox/useChannelSelection';
 import { useGestureHint } from '@/features/inbox/useGestureHint';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
-import { useOnScreenReturn } from '@/utils/useOnScreenReturn';
 
 /** A row of the channel list; pinned channels only exist inside a folder. */
 type ChannelListItem = {
@@ -52,7 +52,6 @@ const SELECTION_BAR_CLEARANCE = 120;
  */
 export function InboxScreen() {
   const inbox = useChannelInbox();
-  useOnScreenReturn(inbox.recheckStaleSubscriptions);
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
     return (
@@ -84,6 +83,7 @@ function OrganizedInbox() {
     sortOrder,
     latestUploadAtByChannelId,
     isRefreshing,
+    subscriptionsProblem,
     refreshSubscriptions,
     createFolder,
     removeChannelsFromFolder,
@@ -238,6 +238,11 @@ function OrganizedInbox() {
                 <FirstTopicGuide />
               </View>
             ) : null}
+            <RefreshProblemText
+              problem={subscriptionsProblem}
+              listedThings="channels"
+              style={styles.refreshProblem}
+            />
             <View style={styles.listToolbar}>
               <SortPicker />
               <Text style={styles.channelCount}>
@@ -383,6 +388,10 @@ const styles = StyleSheet.create({
   firstTopicGuide: {
     paddingHorizontal: spacing.small,
     paddingBottom: spacing.medium,
+  },
+  refreshProblem: {
+    paddingHorizontal: spacing.small,
+    paddingTop: 0,
   },
   listToolbar: {
     flexDirection: 'row',

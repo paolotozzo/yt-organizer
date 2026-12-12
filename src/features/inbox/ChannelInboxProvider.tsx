@@ -18,11 +18,14 @@ import {
 } from '@/features/subscriptions/useSubscribedChannels';
 import { isSubscribedChannelList } from '@/features/subscriptions/subscribedChannel';
 import { useChannelFeedStore } from '@/features/topics/ChannelFeedsProvider';
-import { youtubeCacheEntryNames } from '@/features/youtube/youtubeCachePolicy';
+import { useVideoLengthStore } from '@/features/videos/VideoLengthsProvider';
+import { youtubeCacheEntryNames } from '@/features/youtube/freshnessPolicy';
 import { clearCachedYoutubeData, readCachedEntry } from '@/features/youtube/youtubeDataCache';
+import type { YoutubeResourceProblem } from '@/features/youtube/youtubeResource';
+import { useYoutubeResourceStore } from '@/features/youtube/YoutubeResourcesProvider';
 import { generateLocalId } from '@/utils/generateLocalId';
-import { useOnScreenReturn } from '@/utils/useOnScreenReturn';
 
+import { useTopicFeedPreload } from './useTopicFeedPreload';
 import { useUnusedChannelFeedCleanup } from './useUnusedChannelFeedCleanup';
 
 /** Creating or renaming returns the validation, so dialogs can show why a name was refused. */
@@ -38,10 +41,10 @@ type ChannelInboxContextValue = {
   sortErrorMessage: string | null;
   latestUploadAtByChannelId: ReadonlyMap<string, number | null>;
   isRefreshing: boolean;
+  /** Why the subscriptions shown may be out of date, if their last check failed. */
+  subscriptionsProblem: YoutubeResourceProblem | null;
   /** Pull to refresh: asks YouTube again instead of using cached data. */
   refreshSubscriptions: () => Promise<void>;
-  /** Reloads the subscriptions and their sort data where past their maximum age. */
-  recheckStaleSubscriptions: () => void;
   /** Deletes all cached YouTube data (never the folders) and reloads it. */
   clearCachedDataAndReload: () => Promise<void>;
   isLibraryLoaded: boolean;
@@ -77,36 +80,31 @@ const NO_CHANNELS: SubscribedChannel[] = [];
  */
 export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderProps) {
   const { getAccessToken } = useAuth();
-  const subscriptions = useSubscribedChannels(userId, getAccessToken);
+  const subscriptions = useSubscribedChannels(getAccessToken);
   const { library, isLibraryLoaded, dispatch } = usePersistedFolderLibrary(userId);
   const channelsInApiOrder =
     subscriptions.state.status === 'loaded' ? subscriptions.state.channels : NO_CHANNELS;
   const sorting = useChannelSorting(userId, getAccessToken, channelsInApiOrder);
-  const { refresh: refreshChannelList, recheckIfStale: recheckChannelList } = subscriptions;
-  const { refreshSortData, recheckStaleSortData } = sorting;
+  const { refresh: refreshChannelList } = subscriptions;
+  const { refreshSortData } = sorting;
   const channelFeedStore = useChannelFeedStore();
+  const youtubeResourceStore = useYoutubeResourceStore();
+  const videoLengthStore = useVideoLengthStore();
 
   const refreshSubscriptions = useCallback(async () => {
     refreshSortData();
     await refreshChannelList();
   }, [refreshChannelList, refreshSortData]);
 
-  const recheckStaleSubscriptions = useCallback(() => {
-    recheckChannelList();
-    recheckStaleSortData();
-  }, [recheckChannelList, recheckStaleSortData]);
-
-  // Here for the app coming back to the foreground; the channel lists also ask when they open.
-  useOnScreenReturn(recheckStaleSubscriptions);
-
   const clearCachedDataAndReload = useCallback(async () => {
     await clearCachedYoutubeData(userId);
     channelFeedStore.reload();
-    refreshSortData({ discardCachedData: true });
-    await refreshChannelList();
-  }, [channelFeedStore, refreshChannelList, refreshSortData, userId]);
+    videoLengthStore.reload();
+    await youtubeResourceStore.reload();
+  }, [channelFeedStore, userId, videoLengthStore, youtubeResourceStore]);
 
   useUnusedChannelFeedCleanup(userId, library, isLibraryLoaded);
+  useTopicFeedPreload(library, isLibraryLoaded, channelsInApiOrder);
 
   useEffect(() => {
     if (isLibraryLoaded && subscriptions.state.status === 'loaded') {
@@ -175,8 +173,8 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
       sortErrorMessage: sorting.errorMessage,
       latestUploadAtByChannelId: sorting.latestUploadAtByChannelId,
       isRefreshing: subscriptions.isRefreshing,
+      subscriptionsProblem: subscriptions.problem,
       refreshSubscriptions,
-      recheckStaleSubscriptions,
       clearCachedDataAndReload,
       isLibraryLoaded,
       library,
@@ -187,8 +185,8 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
     [
       subscriptions.state,
       subscriptions.isRefreshing,
+      subscriptions.problem,
       refreshSubscriptions,
-      recheckStaleSubscriptions,
       clearCachedDataAndReload,
       sorting,
       isLibraryLoaded,

@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
-import { youtubeCacheEntryNames } from '@/features/youtube/youtubeCachePolicy';
+import { youtubeCacheEntryNames } from '@/features/youtube/freshnessPolicy';
 import { buildCacheKey } from '@/features/youtube/youtubeDataCacheKeys';
 
 import { findUnusedChannelFeedKeys } from './channelFeedVideosLoader';

@@ -5,21 +5,17 @@ import { StatusView } from '@/components/StatusView';
 import { TvButton } from '@/components/tv/TvButton';
 import { type TvChoice, TvChoiceDialog } from '@/components/tv/TvChoiceDialog';
 import { TvFocusRow } from '@/components/tv/TvFocusRow';
+import { describeDataStatus } from '@/features/dataStatus/describeDataStatus';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
-import { SHORTS_CHECK_MESSAGE } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import {
-  describeCheckProgress,
-  describeUncheckedChannels,
-} from '@/features/topics/feedCheckMessages';
 import type { TopicVideo } from '@/features/topics/topicFeed';
 import type { DailyPlan } from '@/features/today/dailyPlan';
 import {
+  BRIEFING_DESCRIPTION,
   DAILY_BUDGET_CHOICES_MINUTES,
   useTodayBriefing,
-  type TodayBriefing,
 } from '@/features/today/useTodayBriefing';
 import { TvVideoRow } from '@/features/videos/components/tv/TvVideoRow';
 import { TvVideoRowList } from '@/features/videos/components/tv/TvVideoRowList';
@@ -87,7 +83,14 @@ function TodayBriefingView() {
           <Text style={styles.title} accessibilityRole="header">
             Today
           </Text>
-          <Text style={styles.subtitle}>{describeBriefingStatus(briefing)}</Text>
+          <Text style={styles.subtitle}>
+            {describeDataStatus({
+              feeds: briefing.feeds,
+              isCheckingForShorts: briefing.isCheckingForShorts,
+              usualText: BRIEFING_DESCRIPTION,
+              now,
+            })}
+          </Text>
         </View>
         <TvHideShortsChip />
       </View>
@@ -172,18 +175,6 @@ function describePlanTime(plan: DailyPlan): string {
   return plan.watchedSeconds > 0
     ? `${planned}, ${formatMinutes(plan.watchedSeconds)} watched`
     : planned;
-}
-
-function describeBriefingStatus({ feeds, isCheckingForShorts }: TodayBriefing): string {
-  if (feeds.checkProgress) {
-    return describeCheckProgress(feeds.checkProgress);
-  }
-
-  if (isCheckingForShorts) {
-    return SHORTS_CHECK_MESSAGE;
-  }
-
-  return describeUncheckedChannels(feeds) ?? 'Made from this week’s uploads in your topics';
 }
 
 const DAILY_TIME_CHOICES: readonly TvChoice<number>[] = DAILY_BUDGET_CHOICES_MINUTES.map(

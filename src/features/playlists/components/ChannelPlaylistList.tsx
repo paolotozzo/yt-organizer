@@ -5,6 +5,7 @@ import { useCallback, type ReactElement } from 'react';
 import { AccentRefreshControl } from '@/components/AccentRefreshControl';
 import { ListStatus } from '@/components/ListStatus';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
 import type { ChannelPlaylist } from '@/features/playlists/channelPlaylist';
 import { useChannelPlaylists } from '@/features/playlists/useChannelPlaylists';
 import { spacing } from '@/theme/colors';
@@ -20,8 +21,8 @@ type ChannelPlaylistListProps = {
 
 /** A channel's Playlists tab. Tapping a playlist opens its videos. */
 export function ChannelPlaylistList({ channelId, header }: ChannelPlaylistListProps) {
-  const { session, getAccessToken } = useAuth();
-  const playlists = useChannelPlaylists(session?.user.id ?? '', channelId, getAccessToken);
+  const { getAccessToken } = useAuth();
+  const playlists = useChannelPlaylists(channelId, getAccessToken);
   const { state } = playlists;
   const listBottomPadding = useNavigationBarClearance(spacing.extraLarge);
 
@@ -41,7 +42,12 @@ export function ChannelPlaylistList({ channelId, header }: ChannelPlaylistListPr
       renderItem={({ item: playlist }) => (
         <ChannelPlaylistRow playlist={playlist} onPress={openPlaylist} />
       )}
-      ListHeaderComponent={header}
+      ListHeaderComponent={
+        <>
+          {header}
+          <RefreshProblemText problem={playlists.problem} listedThings="playlists" />
+        </>
+      }
       // The header grows once the channel details and banner arrive; keeping the visible
       // item in place would then scroll the banner out of view on first load.
       maintainVisibleContentPosition={{ disabled: true }}

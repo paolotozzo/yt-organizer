@@ -34,13 +34,13 @@ import { colors } from '@/theme/colors';
  */
 export function ChannelScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
-  const { session, getAccessToken } = useAuth();
+  const { getAccessToken } = useAuth();
   const { subscribedChannels, library } = useChannelInbox();
   const channel = subscribedChannels.find((candidate) => candidate.channelId === channelId);
   const topicNames = getFolderNamesOfChannel(library, channelId);
   const channelIds = useMemo(() => [channelId], [channelId]);
 
-  const profile = useChannelProfile(session?.user.id ?? '', channelId, getAccessToken);
+  const profile = useChannelProfile(channelId, getAccessToken);
   const displayedProfile =
     profile.state.status === 'loaded'
       ? profile.state.value
@@ -48,7 +48,7 @@ export function ChannelScreen() {
 
   const { selectedTab, openedTabs, selectTab } = useChannelTabSelection();
   // The Videos and Shorts tabs split the same uploads, so loading more serves both.
-  const uploads = useChannelVideos(session?.user.id ?? '', channelId, getAccessToken);
+  const uploads = useChannelVideos(channelId, getAccessToken);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [isTopicsSheetVisible, setIsTopicsSheetVisible] = useState(false);
 

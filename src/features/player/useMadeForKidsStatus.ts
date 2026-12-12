@@ -1,6 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
-import { useAuth } from '@/features/auth/AuthProvider';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { useVideoLengths } from '@/features/videos/useVideoLengths';
 import { VIDEO_IDS_PER_REQUEST } from '@/features/videos/videoLengthsApi';
@@ -17,27 +16,35 @@ export function useMadeForKidsStatus(
   queue: readonly ChannelVideo[],
   queueIndex: number,
 ): boolean | null {
-  const { session } = useAuth();
-  const userId = session?.user.id ?? '';
   const currentVideo = queue[queueIndex];
   const videoIdsToLookUp = useMemo(
     () => findVideoIdsWithoutMadeForKidsStatus(queue, queueIndex),
     [queue, queueIndex],
   );
-  const { lengthsByVideoId, isSettled } = useVideoLengths(userId, videoIdsToLookUp);
+  const { lengthsByVideoId, isSettled } = useVideoLengths(videoIdsToLookUp);
+  const [answer, setAnswer] = useState<MadeForKidsAnswer | null>(null);
 
   if (currentVideo.isMadeForKids !== undefined) {
     return currentVideo.isMadeForKids;
   }
 
-  const lookedUpStatus = lengthsByVideoId.get(currentVideo.videoId)?.isMadeForKids;
-
-  if (lookedUpStatus !== undefined && lookedUpStatus !== null) {
-    return lookedUpStatus;
+  if (answer?.videoId === currentVideo.videoId) {
+    return answer.isMadeForKids;
   }
 
-  return isSettled ? true : null;
+  const lookedUpStatus = lengthsByVideoId.get(currentVideo.videoId)?.isMadeForKids;
+
+  if (typeof lookedUpStatus !== 'boolean' && !isSettled) {
+    return null;
+  }
+
+  const isMadeForKids = lookedUpStatus ?? true;
+  setAnswer({ videoId: currentVideo.videoId, isMadeForKids });
+  return isMadeForKids;
 }
+
+/** Kept for as long as the video plays: a later lookup must not swap its player midway. */
+type MadeForKidsAnswer = { videoId: string; isMadeForKids: boolean };
 
 /** The current video first, then the ones after it, then the ones before, up to one request. */
 function findVideoIdsWithoutMadeForKidsStatus(

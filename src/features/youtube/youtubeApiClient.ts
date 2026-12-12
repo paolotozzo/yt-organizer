@@ -41,6 +41,27 @@ export function isQuotaError(error: unknown): error is YoutubeApiError {
   return error instanceof YoutubeApiError && QUOTA_ERROR_REASONS.has(error.reason ?? '');
 }
 
+const RATE_LIMIT_REASONS: ReadonlySet<string> = new Set([
+  'rateLimitExceeded',
+  'userRateLimitExceeded',
+]);
+const HTTP_TOO_MANY_REQUESTS = 429;
+
+/**
+ * Whether asking again soon can't help: the quota is used up, or YouTube refused the request
+ * itself, e.g. because the sign-in or a permission is missing.
+ */
+export function isBlockingProblem(error: unknown): boolean {
+  if (!(error instanceof YoutubeApiError)) {
+    return false;
+  }
+
+  const { httpStatus = 0, reason = '' } = error;
+  const isRefusal = httpStatus >= 400 && httpStatus < 500;
+  const isRateLimit = httpStatus === HTTP_TOO_MANY_REQUESTS || RATE_LIMIT_REASONS.has(reason);
+  return isQuotaError(error) || (isRefusal && !isRateLimit);
+}
+
 type UnauthorizedResponseListener = (rejectedAccessToken: string) => void;
 
 let unauthorizedResponseListener: UnauthorizedResponseListener | null = null;

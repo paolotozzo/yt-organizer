@@ -58,7 +58,7 @@ export function TvChannelView({
   onFirstVideoView,
   tabsRowAccessory,
 }: TvChannelViewProps) {
-  const { session, getAccessToken } = useAuth();
+  const { getAccessToken } = useAuth();
   const { subscribedChannels, library } = useChannelInbox();
   const channel = subscribedChannels.find((candidate) => candidate.channelId === channelId);
   const title = channel?.title ?? 'Channel';
@@ -67,7 +67,7 @@ export function TvChannelView({
 
   const { selectedTab, openedTabs, selectTab } = useChannelTabSelection();
   // The Videos and Shorts tabs split the same uploads, so loading more serves both.
-  const uploads = useChannelVideos(session?.user.id ?? '', channelId, getAccessToken);
+  const uploads = useChannelVideos(channelId, getAccessToken);
   const videoChannel = useMemo(
     () => ({ channelId, title, thumbnailUrl }),
     [channelId, thumbnailUrl, title],

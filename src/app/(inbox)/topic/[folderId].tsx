@@ -6,20 +6,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LabeledSwitch } from '@/components/LabeledSwitch';
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
-import { useAuth } from '@/features/auth/AuthProvider';
+import { describeDataStatus } from '@/features/dataStatus/describeDataStatus';
 import { findFolder, type TopicFolder } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { isVideoWatched } from '@/features/player/watchProgress';
 import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
 import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
-import { SHORTS_CHECK_MESSAGE, useShortsFilter } from '@/features/shorts/useShortsFilter';
+import { useShortsFilter } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { ChannelFilterPills } from '@/features/topics/components/ChannelFilterPills';
-import {
-  describeCheckProgress,
-  describeUncheckedChannels,
-} from '@/features/topics/feedCheckMessages';
 import { getTopicChannels } from '@/features/topics/topicChannels';
 import {
   filterTopicFeed,
@@ -33,6 +29,7 @@ import {
 import { PagedVideoList } from '@/features/videos/components/PagedVideoList';
 import type { PagedVideos } from '@/features/videos/usePagedVideos';
 import { colors, spacing } from '@/theme/colors';
+import { useCurrentTime } from '@/utils/useCurrentTime';
 import { usePersistedBoolean } from '@/utils/usePersistedBoolean';
 
 const HIDE_WATCHED_STORAGE_KEY = 'topicFeed:hideWatched';
@@ -60,10 +57,10 @@ export default function TopicFeedScreen() {
 }
 
 function TopicFeed({ folder }: { folder: TopicFolder }) {
-  const { session } = useAuth();
   const { library, subscribedChannels } = useChannelInbox();
   const { getProgress } = useWatchProgress();
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
+  const now = useCurrentTime();
   const hideWatched = usePersistedBoolean(HIDE_WATCHED_STORAGE_KEY, false);
 
   const channels = useMemo(
@@ -79,10 +76,7 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
     () => mergeChannelVideos(channelIds, feeds.videosByChannelId),
     [channelIds, feeds.videosByChannelId],
   );
-  const { withoutShorts, isHidingShorts, isCheckingLengths } = useShortsFilter(
-    session?.user.id ?? '',
-    allVideos,
-  );
+  const { withoutShorts, isHidingShorts, isCheckingLengths } = useShortsFilter(allVideos);
   const visibleVideos = useMemo(
     () =>
       withoutShorts(
@@ -122,7 +116,12 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
         header={
           <View style={styles.toolbar}>
             <Text style={styles.toolbarText} numberOfLines={2}>
-              {describeFeedStatus(visibleVideos.length, feeds, isCheckingLengths)}
+              {describeDataStatus({
+                feeds,
+                isCheckingForShorts: isCheckingLengths,
+                usualText: describeVideoCount(visibleVideos.length),
+                now,
+              })}
             </Text>
             <View style={styles.toggles}>
               <HideShortsToggle />
@@ -173,6 +172,8 @@ function useTopicFeedAsPagedVideos(
             }
           : { status: 'loaded', value: { videos: visibleVideos, nextPageToken: null } },
       isRefreshing,
+      // What failed is told in the status line above the list.
+      problem: null,
       isLoadingMore: false,
       loadMoreErrorMessage: null,
       refresh,
@@ -217,22 +218,8 @@ function describeChannelCount(channelCount: number): string {
   return channelCount === 1 ? '1 channel' : `${channelCount} channels`;
 }
 
-function describeFeedStatus(
-  videoCount: number,
-  feeds: ChannelFeedVideos,
-  isCheckingLengths: boolean,
-): string {
-  if (feeds.checkProgress) {
-    return describeCheckProgress(feeds.checkProgress);
-  }
-
-  if (isCheckingLengths) {
-    return SHORTS_CHECK_MESSAGE;
-  }
-
-  const videos = videoCount === 1 ? '1 video' : `${videoCount} videos`;
-  const uncheckedNote = describeUncheckedChannels(feeds);
-  return uncheckedNote ? `${videos} · ${uncheckedNote}` : videos;
+function describeVideoCount(videoCount: number): string {
+  return videoCount === 1 ? '1 video' : `${videoCount} videos`;
 }
 
 function describeEmptyFeed(

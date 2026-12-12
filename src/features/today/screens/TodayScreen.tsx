@@ -7,17 +7,13 @@ import { AccentRefreshControl } from '@/components/AccentRefreshControl';
 import { ListStatus } from '@/components/ListStatus';
 import { PillButton } from '@/components/PillButton';
 import { StatusView } from '@/components/StatusView';
+import { describeDataStatus } from '@/features/dataStatus/describeDataStatus';
 import { getFolderNamesOfChannel } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { NewTopicSheet } from '@/features/inbox/components/NewTopicSheet';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
-import { SHORTS_CHECK_MESSAGE } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import {
-  describeCheckProgress,
-  describeUncheckedChannels,
-} from '@/features/topics/feedCheckMessages';
 import type { TopicVideo } from '@/features/topics/topicFeed';
 import { DailyPlanCard } from '@/features/today/components/DailyPlanCard';
 import { PlanVideoRow } from '@/features/today/components/PlanVideoRow';
@@ -25,9 +21,9 @@ import { TopicLatestVideos } from '@/features/today/components/TopicLatestVideos
 import type { PlanItem } from '@/features/today/dailyPlan';
 import { getTopicNamesOfChannels } from '@/features/today/topicLookup';
 import {
+  BRIEFING_DESCRIPTION,
   DAILY_BUDGET_CHOICES_MINUTES,
   useTodayBriefing,
-  type TodayBriefing,
   type TopicFeed,
 } from '@/features/today/useTodayBriefing';
 import { colors, spacing } from '@/theme/colors';
@@ -69,6 +65,7 @@ function TodayBriefingView() {
   const briefing = useTodayBriefing();
   const { library } = useChannelInbox();
   const { feeds, plan } = briefing;
+  const now = useCurrentTime();
   const playFromList = usePlayFromList();
 
   const planTopicNames = useMemo(
@@ -98,7 +95,14 @@ function TodayBriefingView() {
             </Text>
             {briefing.channelCount > 0 ? <HideShortsToggle /> : null}
           </View>
-          <Text style={styles.subtitle}>{describeBriefingStatus(briefing)}</Text>
+          <Text style={styles.subtitle}>
+            {describeDataStatus({
+              feeds,
+              isCheckingForShorts: briefing.isCheckingForShorts,
+              usualText: BRIEFING_DESCRIPTION,
+              now,
+            })}
+          </Text>
         </View>
 
         {briefing.channelCount === 0 ? (
@@ -295,18 +299,6 @@ function toQueuedVideo(video: TopicVideo, channel: SubscribedChannel | undefined
     channelTitle: channel?.title ?? '',
     channelThumbnailUrl: channel?.thumbnailUrl ?? null,
   };
-}
-
-function describeBriefingStatus({ feeds, isCheckingForShorts }: TodayBriefing): string {
-  if (feeds.checkProgress) {
-    return describeCheckProgress(feeds.checkProgress);
-  }
-
-  if (isCheckingForShorts) {
-    return SHORTS_CHECK_MESSAGE;
-  }
-
-  return describeUncheckedChannels(feeds) ?? 'Made from this week’s uploads in your topics';
 }
 
 const styles = StyleSheet.create({

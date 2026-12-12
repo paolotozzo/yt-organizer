@@ -1,9 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
-  findChannelsNeedingCheck,
   isLatestUploadCache,
-  updateLatestUploadCache,
+  keepSubscribedChannels,
   type LatestUploadCache,
 } from './latestUploadCache';
 
@@ -15,24 +14,11 @@ const cache: LatestUploadCache = {
   stale: { checkedAt: now - 10 * HOUR, latestUploadAt: 7 },
 };
 
-describe('findChannelsNeedingCheck', () => {
-  it('returns channels never checked or checked too long ago', () => {
-    expect(findChannelsNeedingCheck(cache, ['fresh', 'stale', 'new'], now, 6 * HOUR)).toEqual([
-      'stale',
-      'new',
-    ]);
-  });
-});
-
-describe('updateLatestUploadCache', () => {
-  it('overwrites old checks and forgets unsubscribed channels', () => {
-    const updatedCache = updateLatestUploadCache(
-      cache,
-      { stale: { checkedAt: now, latestUploadAt: 9 } },
-      new Set(['stale']),
-    );
-
-    expect(updatedCache).toEqual({ stale: { checkedAt: now, latestUploadAt: 9 } });
+describe('keepSubscribedChannels', () => {
+  it('forgets unsubscribed channels', () => {
+    expect(keepSubscribedChannels(cache, new Set(['stale', 'new']))).toEqual({
+      stale: cache.stale,
+    });
   });
 });
 

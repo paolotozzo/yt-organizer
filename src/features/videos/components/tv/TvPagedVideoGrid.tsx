@@ -5,6 +5,7 @@ import { StatusView } from '@/components/StatusView';
 import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import { TvGrid } from '@/components/tv/TvGrid';
 import { TvLoadingMessage } from '@/components/tv/TvLoadingMessage';
+import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
@@ -85,7 +86,16 @@ export function TvPagedVideoGrid<Video extends ChannelVideo>({
           viewRef={index === 0 ? onFirstVideoView : undefined}
         />
       )}
-      ListHeaderComponent={header}
+      ListHeaderComponent={
+        <>
+          {header}
+          <RefreshProblemText
+            problem={pagedVideos.problem}
+            listedThings="videos"
+            style={styles.problem}
+          />
+        </>
+      }
       ListEmptyComponent={<Text style={styles.emptyMessage}>{emptyMessage}</Text>}
       // Below the last row while the next page loads, so reaching the end shows more is coming.
       ListFooterComponent={
@@ -108,6 +118,10 @@ function toQueuedVideo(video: ChannelVideo, channel: VideoChannel): QueuedVideo 
 }
 
 const styles = StyleSheet.create({
+  problem: {
+    paddingHorizontal: 0,
+    fontSize: tvFontSizes.body,
+  },
   emptyMessage: {
     color: colors.textSecondary,
     fontSize: tvFontSizes.title,

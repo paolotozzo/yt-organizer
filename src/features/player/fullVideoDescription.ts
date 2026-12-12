@@ -1,4 +1,4 @@
-import { fetchVideosFromFeed } from '@/features/youtube/channelUploadsFeed';
+import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { fetchYoutubeResource } from '@/features/youtube/youtubeApiClient';
 
 type VideoSnippetListResponse = {
@@ -12,6 +12,15 @@ export function getRememberedFullDescription(videoId: string): string | undefine
   return fullDescriptionsByVideoId.get(videoId);
 }
 
+type DescriptionSources = {
+  /** The channel's newest videos, see ChannelFeedStore. */
+  getFeedNow: (
+    channelId: string,
+    areUsable: (videos: ChannelVideo[]) => boolean,
+  ) => Promise<ChannelVideo[] | null>;
+  getAccessToken: () => Promise<string>;
+};
+
 /**
  * The whole description of a video whose cached description was shortened. The channel's free
  * uploads feed is read first, which has the 15 newest videos; an older video costs one quota
@@ -20,10 +29,10 @@ export function getRememberedFullDescription(videoId: string): string | undefine
 export async function fetchFullDescription(
   videoId: string,
   channelId: string,
-  getAccessToken: () => Promise<string>,
+  { getFeedNow, getAccessToken }: DescriptionSources,
 ): Promise<string | null> {
   const fullDescription =
-    (await readDescriptionFromFeed(videoId, channelId)) ??
+    (await readDescriptionFromFeed(videoId, channelId, getFeedNow)) ??
     (await readDescriptionFromApi(videoId, getAccessToken));
 
   if (fullDescription !== null) {
@@ -33,14 +42,20 @@ export async function fetchFullDescription(
   return fullDescription;
 }
 
-async function readDescriptionFromFeed(videoId: string, channelId: string): Promise<string | null> {
-  try {
-    const feedVideos = await fetchVideosFromFeed(channelId);
-    return feedVideos.find((video) => video.videoId === videoId)?.description ?? null;
-  } catch {
-    // The feed isn't part of the official API and can fail; videos.list is asked instead.
-    return null;
-  }
+/** Videos read from the device cache have shortened descriptions; those just fetched don't. */
+async function readDescriptionFromFeed(
+  videoId: string,
+  channelId: string,
+  getFeedNow: DescriptionSources['getFeedNow'],
+): Promise<string | null> {
+  const findVideo = (videos: readonly ChannelVideo[] | null) =>
+    videos?.find((video) => video.videoId === videoId);
+  const feedVideos = await getFeedNow(
+    channelId,
+    (videos) => !findVideo(videos)?.isDescriptionTruncated,
+  );
+
+  return findVideo(feedVideos)?.description ?? null;
 }
 
 async function readDescriptionFromApi(

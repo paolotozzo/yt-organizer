@@ -28,9 +28,9 @@ type PlaylistScreenData = {
 /** What a playlist screen shows, on the phone and the TV, from the route's parameters. */
 export function usePlaylistScreen(): PlaylistScreenData {
   const { playlistId, title, channelId } = useLocalSearchParams<PlaylistScreenParams>();
-  const { session, getAccessToken } = useAuth();
+  const { getAccessToken } = useAuth();
   const { subscribedChannels } = useChannelInbox();
-  const videos = usePlaylistVideos(session?.user.id ?? '', playlistId, getAccessToken);
+  const videos = usePlaylistVideos(playlistId, getAccessToken);
   const owningChannel = subscribedChannels.find(
     (candidate) => candidate.channelId === channelId,
   );

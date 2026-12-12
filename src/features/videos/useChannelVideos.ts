@@ -1,7 +1,12 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
-import { fetchLatestUploadFromFeed } from '@/features/youtube/channelUploadsFeed';
-import { youtubeCacheEntryNames, youtubeCacheMaxAge } from '@/features/youtube/youtubeCachePolicy';
+import { useChannelFeedStore } from '@/features/topics/ChannelFeedsProvider';
+import {
+  UNVERIFIED_CHANNEL_VIDEOS_MAX_AGE_MILLISECONDS,
+  youtubeCacheEntryNames,
+  youtubeCacheMaxAge,
+} from '@/features/youtube/freshnessPolicy';
+import type { CachedValueVerdict } from '@/features/youtube/youtubeResource';
 
 import { isChannelVideosPage, type ChannelVideo, type ChannelVideosPage } from './channelVideo';
 import { fetchChannelVideosPage } from './channelVideosApi';
@@ -10,31 +15,36 @@ import { usePagedVideos, type PagedVideos } from './usePagedVideos';
 /**
  * A channel's uploads, newest first. The first page is cached for
  * `youtubeCacheMaxAge.channelVideos`; after that, the channel's free uploads feed is asked
- * first, and the API only when there is a new video.
+ * first, and the API only when there is a new video. While the feed fails, the cached page is
+ * kept for up to a day rather than spending quota.
  */
 export function useChannelVideos(
-  userId: string,
   channelId: string,
   getAccessToken: () => Promise<string>,
 ): PagedVideos<ChannelVideo> {
+  const feedStore = useChannelFeedStore();
   const fetchPage = useCallback(
     async (pageToken: string | null) =>
       fetchChannelVideosPage(await getAccessToken(), channelId, pageToken),
     [channelId, getAccessToken],
   );
 
-  const hasNoNewUpload = useCallback(
-    (cachedPage: ChannelVideosPage) => hasSameNewestUpload(channelId, cachedPage),
-    [channelId],
+  const freeCheck = useMemo(
+    () => ({
+      check: async (cachedPage: ChannelVideosPage) =>
+        compareNewestUpload(cachedPage, await feedStore.getFeedNow(channelId)),
+      unverifiedMaxAgeMilliseconds: UNVERIFIED_CHANNEL_VIDEOS_MAX_AGE_MILLISECONDS,
+      problemMessage: "Couldn't check for new videos.",
+    }),
+    [channelId, feedStore],
   );
 
   return usePagedVideos({
-    userId,
     entryName: youtubeCacheEntryNames.channelVideos(channelId),
     maxAgeMilliseconds: youtubeCacheMaxAge.channelVideos,
     isValidPage: isChannelVideosPage,
     fetchPage,
-    isCachedValueStillCurrent: hasNoNewUpload,
+    freeCheck,
   });
 }
 
@@ -42,15 +52,13 @@ export function useChannelVideos(
  * Whether the feed's newest video is the one the cached page starts with. View counts and
  * live badges may be slightly old then; pull to refresh brings them up to date.
  */
-async function hasSameNewestUpload(
-  channelId: string,
+function compareNewestUpload(
   cachedPage: ChannelVideosPage,
-): Promise<boolean> {
-  try {
-    const latestUpload = await fetchLatestUploadFromFeed(channelId);
-    return (latestUpload?.videoId ?? null) === (cachedPage.videos[0]?.videoId ?? null);
-  } catch (error) {
-    console.warn(`Uploads feed failed for channel ${channelId}, asking the API`, error);
-    return false;
+  feedVideos: readonly ChannelVideo[] | null,
+): CachedValueVerdict {
+  if (!feedVideos) {
+    return 'unknown';
   }
+
+  return feedVideos[0]?.videoId === cachedPage.videos[0]?.videoId ? 'current' : 'outdated';
 }

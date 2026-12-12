@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState, type ReactElement } from 'react';
 
 import { AccentRefreshControl } from '@/components/AccentRefreshControl';
 import { ListStatus, LoadMoreFooter } from '@/components/ListStatus';
+import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
@@ -72,7 +73,12 @@ export function PagedVideoList<Video extends ChannelVideo>({
             action={saveAction}
           />
         )}
-        ListHeaderComponent={header}
+        ListHeaderComponent={
+          <>
+            {header}
+            <RefreshProblemText problem={pagedVideos.problem} listedThings="videos" />
+          </>
+        }
         // The header grows once the channel details and banner arrive; keeping the visible
         // item in place would then scroll the banner out of view on first load.
         maintainVisibleContentPosition={{ disabled: true }}

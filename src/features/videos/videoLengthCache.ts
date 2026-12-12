@@ -105,6 +105,14 @@ export function mergeVideoLengths(
   return mergedRecord;
 }
 
+/** What is worth storing of a record too large for the device: the videos asked for last. */
+export function keepNewestVideoLengths(
+  record: VideoLengthRecord,
+  maxEntryCount = MAX_STORED_VIDEO_LENGTHS,
+): VideoLengthRecord {
+  return Object.fromEntries(Object.entries(record).slice(0, maxEntryCount));
+}
+
 /** Checks data read back from the cache before trusting it as a record of lengths. */
 export function isVideoLengthRecord(value: unknown): value is VideoLengthRecord {
   return (

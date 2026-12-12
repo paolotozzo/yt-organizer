@@ -1,31 +1,34 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { YoutubeApiError } from '@/features/youtube/youtubeApiClient';
-import {
-  useCachedYoutubeResource,
-  type CachedResourceState,
-} from '@/features/youtube/useCachedYoutubeResource';
+import { useYoutubeResource } from '@/features/youtube/useYoutubeResource';
+import type {
+  YoutubeResourceDefinition,
+  YoutubeResourceProblem,
+  YoutubeResourceState,
+} from '@/features/youtube/youtubeResource';
 
 import { shortenPageDescriptionsForCache } from './cachedVideoDescription';
 import type { ChannelVideo, VideosPage } from './channelVideo';
 import { mergeNewerFirstPage } from './mergeNewerFirstPage';
 
 type PagedVideosOptions<Video extends ChannelVideo> = {
-  userId: string;
   /** Cache entry of the first page. */
   entryName: string;
   maxAgeMilliseconds: number;
   isValidPage: (value: unknown) => value is VideosPage<Video>;
   /** Must be stable (wrapped in useCallback); null asks for the first page. */
   fetchPage: (pageToken: string | null) => Promise<VideosPage<Video>>;
-  /** See useCachedYoutubeResource; must be stable too. */
-  isCachedValueStillCurrent?: (cachedPage: VideosPage<Video>) => Promise<boolean>;
+  /** See YoutubeResourceDefinition. */
+  freeCheck?: YoutubeResourceDefinition<VideosPage<Video>>['freeCheck'];
 };
 
 export type PagedVideos<Video extends ChannelVideo> = {
   /** The loaded value holds every page loaded so far. */
-  state: CachedResourceState<VideosPage<Video>>;
+  state: YoutubeResourceState<VideosPage<Video>>;
   isRefreshing: boolean;
+  /** Why the videos shown may be out of date, if their last check failed. */
+  problem: YoutubeResourceProblem | null;
   isLoadingMore: boolean;
   /** Error from the last "load more", shown under the list without hiding it. */
   loadMoreErrorMessage: string | null;
@@ -38,33 +41,30 @@ export type PagedVideos<Video extends ChannelVideo> = {
  * demand and are not cached.
  */
 export function usePagedVideos<Video extends ChannelVideo>({
-  userId,
   entryName,
   maxAgeMilliseconds,
   isValidPage,
   fetchPage,
-  isCachedValueStillCurrent,
+  freeCheck,
 }: PagedVideosOptions<Video>): PagedVideos<Video> {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadMoreErrorMessage, setLoadMoreErrorMessage] = useState<string | null>(null);
 
-  const fetchFirstPage = useCallback(async () => fetchPage(null), [fetchPage]);
   const isUsableCachedPage = useCallback(
     (value: unknown): value is VideosPage<Video> => isValidPage(value) && value.videos.length > 0,
     [isValidPage],
   );
 
-  const { state, isRefreshing, refresh, updateLoadedValue } = useCachedYoutubeResource({
-    userId,
+  const { state, isRefreshing, problem, refresh, updateLoadedValue } = useYoutubeResource({
     entryName,
     maxAgeMilliseconds,
     // An empty first page is never taken from the cache: YouTube sometimes answers a full
     // channel's uploads with nothing (see channelVideosApi.ts), and a cached empty page hid
     // its videos for as long as the cache lasts. Asking again costs 2 quota units.
     isValidValue: isUsableCachedPage,
-    fetchFreshValue: fetchFirstPage,
+    fetchFreshValue: () => fetchPage(null),
     fallbackErrorMessage: 'Could not load the videos. Pull down to try again.',
-    isCachedValueStillCurrent,
+    freeCheck,
     prepareForCache: shortenPageDescriptionsForCache,
     mergeNewerValue: mergeNewerFirstPage,
   });
@@ -102,6 +102,7 @@ export function usePagedVideos<Video extends ChannelVideo>({
   return {
     state,
     isRefreshing,
+    problem,
     isLoadingMore,
     loadMoreErrorMessage,
     refresh: refreshFirstPage,
@@ -147,8 +148,7 @@ export function useFilteredPagedVideos<Video extends ChannelVideo>(
     isActive = true,
   }: FilteredPagedVideosOptions = {},
 ): PagedVideos<Video> {
-  const { state, isRefreshing, isLoadingMore, loadMoreErrorMessage, refresh, loadMore } =
-    pagedVideos;
+  const { state, isLoadingMore, loadMoreErrorMessage, loadMore } = pagedVideos;
 
   // Filtering depends on the loaded videos only, so it isn't redone on unrelated renders.
   const filteredVideos = useMemo(
@@ -166,7 +166,7 @@ export function useFilteredPagedVideos<Video extends ChannelVideo>(
     loadMore,
   });
 
-  const filteredState = useMemo<CachedResourceState<VideosPage<Video>>>(() => {
+  const filteredState = useMemo<YoutubeResourceState<VideosPage<Video>>>(() => {
     if (state.status !== 'loaded' || filteredVideos === null) {
       return state;
     }
@@ -176,14 +176,7 @@ export function useFilteredPagedVideos<Video extends ChannelVideo>(
       : { ...state, value: { ...state.value, videos: filteredVideos } };
   }, [filteredVideos, shouldLoadMoreToFill, state]);
 
-  return {
-    state: filteredState,
-    isRefreshing,
-    isLoadingMore,
-    loadMoreErrorMessage,
-    refresh,
-    loadMore,
-  };
+  return { ...pagedVideos, state: filteredState };
 }
 
 type AutoLoadToFillOptions = {

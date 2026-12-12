@@ -15,7 +15,7 @@ const delta = buildChannel('delta', 'Delta');
 const channels = [delta, charlie, bravo, alpha];
 
 const noSortData: ChannelSortData = {
-  rankByChannelIdByOrder: {},
+  unreadRankByChannelId: new Map(),
   latestUploadAtByChannelId: new Map(),
 };
 
@@ -33,24 +33,19 @@ describe('sortChannels', () => {
     ]);
   });
 
-  it('follows the rank YouTube returned for relevance', () => {
-    const sortData: ChannelSortData = {
-      ...noSortData,
-      rankByChannelIdByOrder: { relevance: buildRankByChannelId(['charlie', 'alpha', 'delta', 'bravo']) },
-    };
-
-    expect(idsOf(sortChannels(channels, 'relevance', sortData))).toEqual([
-      'charlie',
-      'alpha',
+  it('keeps the order of the subscription list for relevance', () => {
+    expect(idsOf(sortChannels(channels, 'relevance', noSortData))).toEqual([
       'delta',
+      'charlie',
       'bravo',
+      'alpha',
     ]);
   });
 
   it('puts unranked channels last, by title', () => {
     const sortData: ChannelSortData = {
       ...noSortData,
-      rankByChannelIdByOrder: { unread: buildRankByChannelId(['delta']) },
+      unreadRankByChannelId: buildRankByChannelId(['delta']),
     };
 
     expect(idsOf(sortChannels(channels, 'unread', sortData))).toEqual([

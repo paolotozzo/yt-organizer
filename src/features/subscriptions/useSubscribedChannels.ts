@@ -1,7 +1,8 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 
-import { youtubeCacheEntryNames, youtubeCacheMaxAge } from '@/features/youtube/youtubeCachePolicy';
-import { useCachedYoutubeResource } from '@/features/youtube/useCachedYoutubeResource';
+import { youtubeCacheEntryNames, youtubeCacheMaxAge } from '@/features/youtube/freshnessPolicy';
+import { useYoutubeResource } from '@/features/youtube/useYoutubeResource';
+import type { YoutubeResourceProblem } from '@/features/youtube/youtubeResource';
 
 import { isSubscribedChannelList, type SubscribedChannel } from './subscribedChannel';
 import { fetchSubscribedChannelSet } from './youtubeSubscriptionsApi';
@@ -14,10 +15,10 @@ export type SubscribedChannelsState =
 type UseSubscribedChannelsResult = {
   state: SubscribedChannelsState;
   isRefreshing: boolean;
+  /** Why the list shown may be out of date, if its last check failed. */
+  problem: YoutubeResourceProblem | null;
   /** Fetches the list from YouTube, ignoring the cache. */
   refresh: () => Promise<void>;
-  /** Fetches the list when the one shown is past its maximum age. Free while it is recent. */
-  recheckIfStale: () => void;
 };
 
 /**
@@ -25,20 +26,13 @@ type UseSubscribedChannelsResult = {
  * the cached list is missing or older than `youtubeCacheMaxAge.subscriptions`.
  */
 export function useSubscribedChannels(
-  userId: string,
   getAccessToken: () => Promise<string>,
 ): UseSubscribedChannelsResult {
-  const fetchFreshChannels = useCallback(
-    async () => fetchSubscribedChannelSet(await getAccessToken()),
-    [getAccessToken],
-  );
-
-  const { state, isRefreshing, refresh, recheckIfStale } = useCachedYoutubeResource({
-    userId,
+  const { state, isRefreshing, problem, refresh } = useYoutubeResource({
     entryName: youtubeCacheEntryNames.subscriptions,
     maxAgeMilliseconds: youtubeCacheMaxAge.subscriptions,
     isValidValue: isSubscribedChannelList,
-    fetchFreshValue: fetchFreshChannels,
+    fetchFreshValue: async () => fetchSubscribedChannelSet(await getAccessToken()),
     fallbackErrorMessage: 'Could not load your subscriptions. Pull down to try again.',
   });
 
@@ -47,5 +41,5 @@ export function useSubscribedChannels(
     [state],
   );
 
-  return { state: subscriptionsState, isRefreshing, refresh, recheckIfStale };
+  return { state: subscriptionsState, isRefreshing, problem, refresh };
 }

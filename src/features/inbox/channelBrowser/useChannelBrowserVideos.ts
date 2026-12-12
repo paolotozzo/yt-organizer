@@ -8,25 +8,19 @@ import type { SubscribedChannel } from '@/features/subscriptions/subscribedChann
 import { mergeChannelVideos, summarizeTopicFeed } from '@/features/topics/topicFeed';
 import {
   useChannelFeedVideos,
-  type FeedCheckProgress,
+  type ChannelFeedVideos,
 } from '@/features/topics/useChannelFeedVideos';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 
 /** Enough for a few screens of the two-column grid; older videos are a channel page away. */
 const MAX_LATEST_UPLOADS = 30;
 
-const NO_CHANNEL_IDS: readonly string[] = [];
-const NO_VIDEOS: readonly ChannelVideo[] = [];
-
 export type TvLatestUploads = {
   videos: QueuedVideo[];
   /** Uploads from the last week the user hasn't watched. */
   newThisWeekCount: number;
-  /** False until the cached feeds of the channels asked for have been read. */
-  hasReadCache: boolean;
-  checkProgress: FeedCheckProgress | null;
-  /** Channels whose last check failed, so their newest uploads may be missing. */
-  uncheckedChannelCount: number;
+  /** How the feeds of the channels asked for are doing. */
+  feeds: ChannelFeedVideos;
   /** True while Hide Shorts holds back videos whose length is still being looked up. */
   isCheckingLengths: boolean;
 };
@@ -36,7 +30,6 @@ export type TvLatestUploads = {
  * newest first, without Shorts when Hide Shorts is on, as on the Topics tab.
  */
 export function useLatestUploads(
-  userId: string,
   channelIds: readonly string[],
   channelsById: ReadonlyMap<string, SubscribedChannel>,
   now: number,
@@ -48,7 +41,7 @@ export function useLatestUploads(
     () => mergeChannelVideos(channelIds, videosByChannelId),
     [channelIds, videosByChannelId],
   );
-  const { withoutShorts, isCheckingLengths } = useShortsFilter(userId, mergedVideos);
+  const { withoutShorts, isCheckingLengths } = useShortsFilter(mergedVideos);
 
   const { videos, newThisWeekCount } = useMemo(() => {
     const shownVideos = withoutShorts(mergedVideos);
@@ -65,52 +58,9 @@ export function useLatestUploads(
   return {
     videos,
     newThisWeekCount,
-    hasReadCache: feeds.hasReadRequestedChannels,
-    checkProgress: feeds.checkProgress,
-    uncheckedChannelCount: feeds.uncheckedChannelCount,
+    feeds,
     isCheckingLengths,
   };
-}
-
-export type TvChannelPreview =
-  { status: 'loading' } | { status: 'failed' } | { status: 'loaded'; videos: QueuedVideo[] };
-
-/**
- * A channel's newest uploads for the Home's preview, from its free RSS feed: cached feeds show at
- * once, and only a feed older than an hour is read again. Nothing is looked up from the Data API,
- * so browsing channels costs no quota; Hide Shorts therefore works from titles and descriptions
- * here, and the channel page has the exact split.
- */
-export function useChannelPreview(
-  userId: string,
-  channel: SubscribedChannel | null,
-): TvChannelPreview {
-  const channelId = channel?.channelId ?? null;
-  const channelIds = useMemo(() => (channelId ? [channelId] : NO_CHANNEL_IDS), [channelId]);
-  const feeds = useChannelFeedVideos(channelIds);
-  // No videos are passed, so no lengths are looked up (see above).
-  const { withoutShorts } = useShortsFilter(userId, NO_VIDEOS);
-  const feedVideos =
-    channelId && feeds.hasReadRequestedChannels
-      ? feeds.videosByChannelId.get(channelId)
-      : undefined;
-  const hasFeedFailed =
-    feeds.hasReadRequestedChannels &&
-    feeds.checkProgress === null &&
-    feeds.unavailableChannelCount > 0;
-
-  return useMemo<TvChannelPreview>(() => {
-    if (!channel || !feedVideos) {
-      return channel && hasFeedFailed ? { status: 'failed' } : { status: 'loading' };
-    }
-
-    return {
-      status: 'loaded',
-      videos: withoutShorts(feedVideos).map((video) =>
-        toQueuedVideo(video, channel, channel.channelId),
-      ),
-    };
-  }, [channel, feedVideos, hasFeedFailed, withoutShorts]);
 }
 
 function toQueuedVideo(

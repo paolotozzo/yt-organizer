@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AccentRefreshControl } from '@/components/AccentRefreshControl';
 import { ListStatus } from '@/components/ListStatus';
 import { StatusView } from '@/components/StatusView';
+import { describeDataStatus } from '@/features/dataStatus/describeDataStatus';
 import { findFolder, type TopicFolder } from '@/features/folders/folderLibrary';
 import { countChannelsPerFolder } from '@/features/folders/folderViews';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
@@ -15,20 +16,13 @@ import { NewTopicSheet } from '@/features/inbox/components/NewTopicSheet';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { isVideoWatched } from '@/features/player/watchProgress';
 import { TopicRow } from '@/features/topics/components/TopicRow';
-import {
-  describeCheckProgress,
-  describeUncheckedChannels,
-} from '@/features/topics/feedCheckMessages';
 import { getChannelIdsInAnyTopic, getTopicChannels } from '@/features/topics/topicChannels';
 import {
   mergeChannelVideos,
   summarizeTopicFeed,
   type TopicSummary,
 } from '@/features/topics/topicFeed';
-import {
-  useChannelFeedVideos,
-  type ChannelFeedVideos,
-} from '@/features/topics/useChannelFeedVideos';
+import { useChannelFeedVideos } from '@/features/topics/useChannelFeedVideos';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 
@@ -99,7 +93,14 @@ function TopicList() {
         <Text style={styles.title} accessibilityRole="header">
           Topics
         </Text>
-        <Text style={styles.subtitle}>{describeFeedCheck(feeds)}</Text>
+        <Text style={styles.subtitle}>
+          {describeDataStatus({
+            feeds,
+            isCheckingForShorts: false,
+            usualText: 'The newest videos of each topic, from all its channels',
+            now,
+          })}
+        </Text>
       </View>
 
       <FlashList
@@ -138,16 +139,6 @@ function TopicList() {
         onClose={() => setIsNewTopicSheetVisible(false)}
       />
     </SafeAreaView>
-  );
-}
-
-function describeFeedCheck(feeds: ChannelFeedVideos): string {
-  if (feeds.checkProgress) {
-    return describeCheckProgress(feeds.checkProgress);
-  }
-
-  return (
-    describeUncheckedChannels(feeds) ?? 'The newest videos of each topic, from all its channels'
   );
 }
 

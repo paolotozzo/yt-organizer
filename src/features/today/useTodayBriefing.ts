@@ -22,6 +22,9 @@ import { usePersistedNumber } from '@/utils/usePersistedNumber';
 import { describePlan, pickRandomPlanVideoIds, type DailyPlan } from './dailyPlan';
 import { useSavedPlan, type SavedPlan } from './useSavedPlan';
 
+/** The Today screen's subtitle while there is nothing to report. */
+export const BRIEFING_DESCRIPTION = 'Made from this week’s uploads in your topics';
+
 /** The budgets offered on the plan card, in minutes. */
 export const DAILY_BUDGET_CHOICES_MINUTES = [15, 30, 60, 90, 120, 150, 180] as const;
 const DEFAULT_DAILY_BUDGET_MINUTES = 30;
@@ -85,10 +88,7 @@ export function useTodayBriefing(): TodayBriefing {
         .map((video) => video.videoId),
     [allVideos, now],
   );
-  const { lengthsByVideoId, isSettled: areDurationsSettled } = useVideoLengths(
-    userId,
-    recentVideoIds,
-  );
+  const { lengthsByVideoId, isSettled: areDurationsSettled } = useVideoLengths(recentVideoIds);
   const durationSecondsByVideoId = useMemo(
     () =>
       new Map(
@@ -96,7 +96,7 @@ export function useTodayBriefing(): TodayBriefing {
       ),
     [lengthsByVideoId],
   );
-  const shortsFilter = useShortsFilter(userId, allVideos);
+  const shortsFilter = useShortsFilter(allVideos);
   const { withoutShorts, isHidingShorts } = shortsFilter;
   const videosToShow = useMemo(() => withoutShorts(allVideos), [allVideos, withoutShorts]);
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useChannelFeedStore } from '@/features/topics/ChannelFeedsProvider';
 
 import { fetchFullDescription, getRememberedFullDescription } from './fullVideoDescription';
 import type { QueuedVideo } from './WatchQueueProvider';
@@ -14,6 +15,7 @@ type FetchedDescription = { videoId: string; description: string };
  */
 export function useFullVideoDescription(video: QueuedVideo): string | undefined {
   const { getAccessToken } = useAuth();
+  const feedStore = useChannelFeedStore();
   const [fetchedDescription, setFetchedDescription] = useState<FetchedDescription | null>(null);
   const { videoId, channelId, isDescriptionTruncated } = video;
   const rememberedDescription = getRememberedFullDescription(videoId);
@@ -25,7 +27,10 @@ export function useFullVideoDescription(video: QueuedVideo): string | undefined 
 
     let isCurrent = true;
 
-    fetchFullDescription(videoId, channelId, getAccessToken)
+    fetchFullDescription(videoId, channelId, {
+      getFeedNow: (feedChannelId, areUsable) => feedStore.getFeedNow(feedChannelId, areUsable),
+      getAccessToken,
+    })
       .then((description) => {
         if (isCurrent && description !== null) {
           setFetchedDescription({ videoId, description });
@@ -38,7 +43,7 @@ export function useFullVideoDescription(video: QueuedVideo): string | undefined 
     return () => {
       isCurrent = false;
     };
-  }, [channelId, getAccessToken, isDescriptionTruncated, videoId]);
+  }, [channelId, feedStore, getAccessToken, isDescriptionTruncated, videoId]);
 
   if (!isDescriptionTruncated) {
     return video.description;

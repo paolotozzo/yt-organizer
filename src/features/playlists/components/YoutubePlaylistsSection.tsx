@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
 import { useSaveToPlaylists } from '@/features/playlists/useSaveToPlaylists';
 import { useUserPlaylists } from '@/features/playlists/useUserPlaylists';
 import type { UserPlaylist } from '@/features/playlists/userPlaylist';
@@ -14,8 +15,8 @@ import { colors } from '@/theme/colors';
  * unit) and only then adds the video (50 units).
  */
 export function YoutubePlaylistsSection({ videoId }: { videoId: string }) {
-  const { session, getAccessToken } = useAuth();
-  const playlists = useUserPlaylists(session?.user.id ?? '', getAccessToken);
+  const { getAccessToken } = useAuth();
+  const playlists = useUserPlaylists(getAccessToken);
   const { updateLoadedValue } = playlists;
 
   const countSavedVideo = useCallback(
@@ -37,6 +38,11 @@ export function YoutubePlaylistsSection({ videoId }: { videoId: string }) {
       <Text style={saveSheetStyles.sectionTitle}>YouTube playlists</Text>
       {errorMessage ? <Text style={saveSheetStyles.error}>{errorMessage}</Text> : null}
       {noticeMessage ? <Text style={saveSheetStyles.note}>{noticeMessage}</Text> : null}
+      <RefreshProblemText
+        problem={playlists.problem}
+        listedThings="playlists"
+        style={saveSheetStyles.note}
+      />
       {playlists.state.status === 'loading' ? (
         <ActivityIndicator color={colors.accent} style={saveSheetStyles.loading} />
       ) : playlists.state.status === 'failed' ? (

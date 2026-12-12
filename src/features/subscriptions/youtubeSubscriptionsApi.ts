@@ -35,7 +35,8 @@ type YoutubeSubscriptionListResponse = {
  * 494 and 468 of one account's 572 channels on three fetches, missing different ones each
  * time, while the relevance listing returned all 572. So this reads the relevance listing and,
  * only if it still comes back short of YouTube's own total, adds what an alphabetical pass finds.
- * Order is not meaningful: the app sorts channels itself.
+ * The channels stay in relevance order, which the app offers as a sort order; any that only the
+ * alphabetical pass finds come last.
  */
 export async function fetchSubscribedChannelSet(accessToken: string): Promise<SubscribedChannel[]> {
   const relevance = await fetchSubscriptionPages(accessToken, 'relevance');

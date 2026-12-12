@@ -1,52 +1,47 @@
+import { isLatestUploadCache } from '@/features/sorting/latestUploadCache';
 import { shortenDescriptionsForCache } from '@/features/videos/cachedVideoDescription';
 import { isChannelVideo, type ChannelVideo } from '@/features/videos/channelVideo';
-import { fetchVideosFromFeed } from '@/features/youtube/channelUploadsFeed';
-import { youtubeCacheEntryNames } from '@/features/youtube/youtubeCachePolicy';
+import { youtubeCacheEntryNames } from '@/features/youtube/freshnessPolicy';
+import { requestChannelFeed } from '@/features/youtube/rssFeedClient';
 import {
   deleteCachedEntries,
   listCachedEntryKeys,
+  readCachedEntries,
   readCachedEntry,
   writeCachedEntry,
 } from '@/features/youtube/youtubeDataCache';
 import { buildCacheKey, type CachedEntry } from '@/features/youtube/youtubeDataCacheKeys';
-import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
 
 import type { CachedChannelFeeds, ChannelFeedSources } from './channelFeedStore';
-
-/** Cached feeds read from the device at once. */
-const CONCURRENT_READ_LIMIT = 8;
 
 /** The cached feed of each channel that has one, fresh or not. Reading costs no request. */
 async function readCachedChannelFeeds(
   userId: string,
   channelIds: readonly string[],
 ): Promise<CachedChannelFeeds> {
-  const entries = await mapWithConcurrency(channelIds, CONCURRENT_READ_LIMIT, (channelId) =>
-    readCachedEntry(userId, youtubeCacheEntryNames.channelFeedVideos(channelId), isChannelVideoList),
+  const entries = await readCachedEntries(
+    userId,
+    channelIds.map(youtubeCacheEntryNames.channelFeedVideos),
+    isChannelVideoList,
   );
   const cachedFeeds = new Map<string, CachedEntry<ChannelVideo[]>>();
 
-  channelIds.forEach((channelId, index) => {
-    const entry = entries[index];
+  for (const channelId of channelIds) {
+    const entry = entries.get(youtubeCacheEntryNames.channelFeedVideos(channelId));
 
     if (entry) {
       cachedFeeds.set(channelId, entry);
     }
-  });
+  }
 
   return cachedFeeds;
-}
-
-/** One try at a channel's free uploads feed; the store tries failed ones again later. */
-async function fetchChannelFeed(channelId: string): Promise<ChannelVideo[]> {
-  return fetchVideosFromFeed(channelId, { retryDelaysMs: [] });
 }
 
 /** Where a user's channel feeds come from: the device cache, then YouTube's free feeds. */
 export function createChannelFeedSources(userId: string): ChannelFeedSources {
   return {
     readCachedFeeds: (channelIds) => readCachedChannelFeeds(userId, channelIds),
-    fetchFeed: fetchChannelFeed,
+    requestFeed: requestChannelFeed,
     // Cached with shortened descriptions; the screens get the full ones.
     saveFeed: (channelId, feed) =>
       writeCachedEntry(
@@ -55,6 +50,16 @@ export function createChannelFeedSources(userId: string): ChannelFeedSources {
         shortenDescriptionsForCache(feed.value),
         feed.storedAt,
       ),
+    readLatestUploads: async () => {
+      const entry = await readCachedEntry(
+        userId,
+        youtubeCacheEntryNames.latestUploads,
+        isLatestUploadCache,
+      );
+      return entry?.value ?? {};
+    },
+    saveLatestUploads: (latestUploads) =>
+      writeCachedEntry(userId, youtubeCacheEntryNames.latestUploads, latestUploads),
   };
 }
 

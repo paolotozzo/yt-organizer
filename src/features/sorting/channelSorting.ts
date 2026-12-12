@@ -2,9 +2,6 @@ import { compareChannelsByTitle, type SubscribedChannel } from '@/features/subsc
 
 export type ChannelSortOrder = 'alphabetical' | 'relevance' | 'unread' | 'latestUpload';
 
-/** Sort orders that come straight from subscriptions.list. */
-export type RankedSortOrder = Extract<ChannelSortOrder, 'relevance' | 'unread'>;
-
 export const CHANNEL_SORT_ORDERS: readonly { value: ChannelSortOrder; label: string; description: string }[] = [
   {
     value: 'relevance',
@@ -26,8 +23,8 @@ export const CHANNEL_SORT_ORDERS: readonly { value: ChannelSortOrder; label: str
 
 /** Everything needed to sort, beyond the channels themselves. Missing data sorts last. */
 export type ChannelSortData = {
-  /** Position of each channel in YouTube's list for that order (0 = first). */
-  rankByChannelIdByOrder: Partial<Record<RankedSortOrder, ReadonlyMap<string, number>>>;
+  /** Position of each channel in YouTube's list of unread channels (0 = first). */
+  unreadRankByChannelId: ReadonlyMap<string, number>;
   latestUploadAtByChannelId: ReadonlyMap<string, number | null>;
 };
 
@@ -35,12 +32,20 @@ export function buildRankByChannelId(channelIdsInApiOrder: readonly string[]): M
   return new Map(channelIdsInApiOrder.map((channelId, index) => [channelId, index]));
 }
 
-/** Returns a new array sorted by `sortOrder`. Ties, and channels without data, go by title. */
+/**
+ * Returns a new array sorted by `sortOrder`. The channels are expected in YouTube's relevance
+ * order, as the subscription list has them. In the other orders, ties and channels without data
+ * go by title.
+ */
 export function sortChannels(
   channels: readonly SubscribedChannel[],
   sortOrder: ChannelSortOrder,
   sortData: ChannelSortData,
 ): SubscribedChannel[] {
+  if (sortOrder === 'relevance') {
+    return [...channels];
+  }
+
   const compareByOrder = buildComparator(sortOrder, sortData);
 
   return [...channels].sort(
@@ -52,19 +57,19 @@ export function sortChannels(
 
 type ChannelComparator = (firstChannel: SubscribedChannel, secondChannel: SubscribedChannel) => number;
 
-function buildComparator(sortOrder: ChannelSortOrder, sortData: ChannelSortData): ChannelComparator {
+function buildComparator(
+  sortOrder: Exclude<ChannelSortOrder, 'relevance'>,
+  sortData: ChannelSortData,
+): ChannelComparator {
   switch (sortOrder) {
     case 'alphabetical':
       return () => 0;
-    case 'relevance':
-    case 'unread': {
-      const rankByChannelId = sortData.rankByChannelIdByOrder[sortOrder];
+    case 'unread':
       // Lower rank first.
       return compareByNumberWithMissingLast(
-        (channel) => rankByChannelId?.get(channel.channelId),
+        (channel) => sortData.unreadRankByChannelId.get(channel.channelId),
         'ascending',
       );
-    }
     case 'latestUpload':
       // Newest upload first.
       return compareByNumberWithMissingLast(

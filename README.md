@@ -46,19 +46,30 @@ it, and update the sign-in text (`src/features/auth/screens/SignInScreen*.tsx`) 
 
 Data from YouTube is cached on the device (AsyncStorage, per Google account), so the app opens
 fast and spends little quota. Topic feeds and latest-upload checks read each channel's free
-uploads feed (`youtube.com/feeds/videos.xml`), which costs no quota. Cache ages are set in
-`src/features/youtube/youtubeCachePolicy.ts`:
+uploads feed (`youtube.com/feeds/videos.xml`), which costs no quota. Cache ages, retry delays and
+request limits are all set in `src/features/youtube/freshnessPolicy.ts`:
 
 | Data | Reused for |
 | --- | --- |
 | Subscription list and "new" counts | 6 hours (shown at once even when older, then replaced) |
-| Relevance and unread rankings | 6 hours |
+| Unread ranking (relevance is the order of the subscription list) | 6 hours |
 | Latest upload per channel | 1 hour (15 minutes on pull to refresh) |
 | A channel's videos, a topic's feed, a playlist's first page | 1 hour |
 | Your playlists, a channel's playlists | 6 hours |
 | A channel's banner and description | 24 hours |
 
-- **Pull to refresh** always asks YouTube again.
+- **One copy per account.** Screens read from three shared stores: `ChannelFeedStore` (feeds),
+  `YoutubeResourceStore` (API data) and `VideoLengthStore`. Saved data shows first; only what is
+  past its age is requested, once however many screens show it.
+- **When data is checked:** when a screen opens or comes back in front, when the app returns to
+  the foreground or is back online, and every 10 minutes while it is open
+  (`src/features/refresh/DataRefreshTriggers.tsx`).
+- **When a check fails**, the older data stays, the screen says so, and it is tried again with
+  growing delays. Failing feeds never cause API requests on their own, except for a channel's
+  page whose videos are over a day old.
+- **Pull to refresh** asks YouTube again, except for feeds read in the last 2 minutes.
+- **Trying out feed trouble.** Build with `EXPO_PUBLIC_SIMULATE_FEED_TROUBLE=0.5` to make half of
+  the feed requests fail. Never set it for a store build.
 - **Clear cached data** (Settings) deletes all cached YouTube data and reloads it. Topics and
   lists are kept.
 - **30-day limit.** YouTube's API policies allow keeping API data for at most 30 days. Copies kept
@@ -202,12 +213,15 @@ src/
   features/today/         The daily viewing plan
   features/savedLists/    Lists kept in the app (pure, unit tested) behind a store
   features/playlists/     The user's and channels' YouTube playlists, saving to them
+  features/dataStatus/    What screens say about checks going on and failed refreshes
+  features/network/       Whether the app is offline, judged by its own requests
+  features/refresh/       When data on screen is checked again
   features/videos/        Video lists, lengths, formatting, the video card and save sheet
   features/player/        Embedded player, chapters, Up next, watch progress
   features/shorts/        Telling Shorts apart and Hide Shorts
   features/settings/      Settings, About, account actions, legal links
   features/userData/      On-device storage of the user's data and deleting it
-  features/youtube/       YouTube Data API client, on-device cache and data retention
+  features/youtube/       YouTube Data API and feed clients, shared API data, on-device cache and data retention
   features/navigation/    Tab layouts for phone and TV
   theme/                  Colors and spacing
 ```

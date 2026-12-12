@@ -6,6 +6,7 @@ import { StatusView } from '@/components/StatusView';
 import { TvGrid } from '@/components/tv/TvGrid';
 import { TvLoadingMessage } from '@/components/tv/TvLoadingMessage';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
 import type { ChannelPlaylist } from '@/features/playlists/channelPlaylist';
 import { useChannelPlaylists } from '@/features/playlists/useChannelPlaylists';
 import { TV_VIDEO_GRID_COLUMNS } from '@/features/videos/components/tv/TvPagedVideoGrid';
@@ -25,8 +26,8 @@ export function TvChannelPlaylistGrid({
   channelId,
   horizontalPadding = tvSpacing.screenHorizontal,
 }: TvChannelPlaylistGridProps) {
-  const { session, getAccessToken } = useAuth();
-  const playlists = useChannelPlaylists(session?.user.id ?? '', channelId, getAccessToken);
+  const { getAccessToken } = useAuth();
+  const playlists = useChannelPlaylists(channelId, getAccessToken);
   const { state } = playlists;
 
   const openPlaylist = useCallback(
@@ -54,6 +55,13 @@ export function TvChannelPlaylistGrid({
       renderItem={(playlist, _, itemWidth) => (
         <TvPlaylistCard playlist={playlist} onPress={openPlaylist} width={itemWidth} />
       )}
+      ListHeaderComponent={
+        <RefreshProblemText
+          problem={playlists.problem}
+          listedThings="playlists"
+          style={styles.problem}
+        />
+      }
       ListEmptyComponent={
         <Text style={styles.emptyMessage}>This channel has no public playlists.</Text>
       }
@@ -62,6 +70,10 @@ export function TvChannelPlaylistGrid({
 }
 
 const styles = StyleSheet.create({
+  problem: {
+    paddingHorizontal: 0,
+    fontSize: tvFontSizes.body,
+  },
   emptyMessage: {
     color: colors.textSecondary,
     fontSize: tvFontSizes.title,

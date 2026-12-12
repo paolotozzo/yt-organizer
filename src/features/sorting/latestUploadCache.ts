@@ -1,7 +1,4 @@
-/**
- * When each channel last uploaded, as checked through the YouTube API. Checking costs one
- * quota unit per channel, so results are kept and only re-checked once they are stale.
- */
+/** When a channel last uploaded, as read from its free uploads feed. */
 export type LatestUploadCheck = {
   /** When the app asked YouTube, in epoch milliseconds. */
   checkedAt: number;
@@ -11,32 +8,13 @@ export type LatestUploadCheck = {
 
 export type LatestUploadCache = Record<string, LatestUploadCheck>;
 
-/** Channels never checked, or last checked longer than `maxAgeMilliseconds` ago. */
-export function findChannelsNeedingCheck(
+/** Drops channels the user no longer subscribes to, so the stored cache doesn't grow forever. */
+export function keepSubscribedChannels(
   cache: LatestUploadCache,
-  channelIds: readonly string[],
-  now: number,
-  maxAgeMilliseconds: number,
-): string[] {
-  return channelIds.filter((channelId) => {
-    const check = cache[channelId];
-    return !check || now - check.checkedAt > maxAgeMilliseconds;
-  });
-}
-
-/**
- * Adds fresh checks to the cache and drops channels the user no longer subscribes to, so the
- * stored cache doesn't grow forever.
- */
-export function updateLatestUploadCache(
-  cache: LatestUploadCache,
-  freshChecks: LatestUploadCache,
   subscribedChannelIds: ReadonlySet<string>,
 ): LatestUploadCache {
-  const mergedCache: LatestUploadCache = { ...cache, ...freshChecks };
-
   return Object.fromEntries(
-    Object.entries(mergedCache).filter(([channelId]) => subscribedChannelIds.has(channelId)),
+    Object.entries(cache).filter(([channelId]) => subscribedChannelIds.has(channelId)),
   );
 }
 

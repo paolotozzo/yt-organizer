@@ -4,6 +4,7 @@ import { useOnScreenReturn } from '@/utils/useOnScreenReturn';
 
 import { useChannelFeedStore } from './ChannelFeedsProvider';
 import type { ChannelFeedSnapshot, ChannelVideosByChannelId } from './channelFeedStore';
+import { useStableChannelIds } from './useStableChannelIds';
 
 export type FeedCheckProgress = {
   checkedCount: number;
@@ -22,12 +23,16 @@ export type ChannelFeedVideos = {
   hasReadRequestedChannels: boolean;
   /** Set while feeds are being fetched from YouTube, null otherwise and during retries. */
   checkProgress: FeedCheckProgress | null;
+  /** How many channels were asked for. */
+  channelCount: number;
   /** Channels whose last check failed. They may still show older videos. */
   uncheckedChannelCount: number;
   /** Those of them without even older videos to show. */
   unavailableChannelCount: number;
+  /** When the newest of these channels' feeds arrived; null while there is none. */
+  videosUpdatedAt: number | null;
   isRefreshing: boolean;
-  /** Pull to refresh: reads every channel's feed again, ignoring the cache. */
+  /** Pull to refresh: reads again every channel's feed that wasn't read moments ago. */
   refresh: () => Promise<void>;
 };
 
@@ -77,7 +82,12 @@ export function useChannelFeedVideos(channelIds: readonly string[]): ChannelFeed
 
 type FeedsStatus = Pick<
   ChannelFeedVideos,
-  'hasReadRequestedChannels' | 'checkProgress' | 'uncheckedChannelCount' | 'unavailableChannelCount'
+  | 'hasReadRequestedChannels'
+  | 'checkProgress'
+  | 'channelCount'
+  | 'uncheckedChannelCount'
+  | 'unavailableChannelCount'
+  | 'videosUpdatedAt'
 >;
 
 /** What the shared feeds say about these channels only. */
@@ -98,20 +108,21 @@ export function describeFeedsOfChannels(
       snapshot.readChannelIds.has(channelId),
     ),
     checkProgress: checkedCount < totalCount ? { checkedCount, totalCount } : null,
+    channelCount: channelIds.length,
     uncheckedChannelCount: failedChannelIds.length,
     unavailableChannelCount: failedChannelIds.filter(
       (channelId) => !snapshot.videosByChannelId.has(channelId),
     ).length,
+    videosUpdatedAt: findLatestUpdate(snapshot, channelIds),
   };
 }
 
-/**
- * The same array for as long as the same channels are asked for, in any order, so a parent
- * that rebuilds or re-sorts the list doesn't make the feeds load again.
- */
-function useStableChannelIds(channelIds: readonly string[]): readonly string[] {
-  const channelIdsKey = [...channelIds].sort().join(',');
-  // The key captures the content, so the array only changes when the channels do.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => channelIds, [channelIdsKey]);
+function findLatestUpdate(
+  snapshot: ChannelFeedSnapshot,
+  channelIds: readonly string[],
+): number | null {
+  const updateTimes = channelIds.flatMap(
+    (channelId) => snapshot.updatedAtByChannelId.get(channelId) ?? [],
+  );
+  return updateTimes.length > 0 ? Math.max(...updateTimes) : null;
 }

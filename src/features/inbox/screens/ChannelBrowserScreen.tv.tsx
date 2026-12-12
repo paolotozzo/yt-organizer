@@ -12,8 +12,11 @@ import {
 import { StatusView } from '@/components/StatusView';
 import { TvFocusGuide, type TvFocusableView } from '@/components/tv/TvFocusGuide';
 import { TvLoadingMessage } from '@/components/tv/TvLoadingMessage';
-import { useAuth } from '@/features/auth/AuthProvider';
 import { TvChannelView } from '@/features/channels/components/tv/TvChannelView';
+import {
+  describeDataStatus,
+  describeResourceProblem,
+} from '@/features/dataStatus/describeDataStatus';
 import {
   findFolder,
   getFolderIdsOfChannel,
@@ -48,16 +51,10 @@ import { TvSortPicker } from '@/features/inbox/components/tv/TvSortPicker';
 import { useTvScreenBackHandler } from '@/features/navigation/tvMainTabsFocus';
 import { TV_FOLDED_MENU_WIDTH } from '@/features/navigation/tvSideMenuSizes';
 import { useWatchQueue } from '@/features/player/WatchQueueProvider';
-import { SHORTS_CHECK_MESSAGE } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import {
-  describeCheckProgress,
-  describeUncheckedChannels,
-} from '@/features/topics/feedCheckMessages';
 import { colors } from '@/theme/colors';
 import { tvSpacing } from '@/theme/tvTheme';
 import { useCurrentTime } from '@/utils/useCurrentTime';
-import { useOnScreenReturn } from '@/utils/useOnScreenReturn';
 import { useSettledValue } from '@/utils/useSettledValue';
 import { useStableCallback } from '@/utils/useStableCallback';
 
@@ -93,7 +90,6 @@ const SLIDE_MILLISECONDS = 200;
  */
 export function ChannelBrowserScreen() {
   const inbox = useChannelInbox();
-  useOnScreenReturn(inbox.recheckStaleSubscriptions);
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
     return <StatusView status="loading" message="Loading your subscriptions…" />;
@@ -116,9 +112,7 @@ export function ChannelBrowserScreen() {
 type RowFocus = { listKey: string; channelId: string | null };
 
 function ChannelBrowser() {
-  const { session } = useAuth();
-  const userId = session?.user.id ?? '';
-  const { library, subscribedChannels, sortErrorMessage } = useChannelInbox();
+  const { library, subscribedChannels, subscriptionsProblem, sortErrorMessage } = useChannelInbox();
   const { playVideo } = useWatchQueue();
   const now = useCurrentTime();
   const { width: windowWidth } = useWindowDimensions();
@@ -188,12 +182,13 @@ function ChannelBrowser() {
     latestUploadsChannelIds,
     PREVIEW_REST_MILLISECONDS,
   );
-  const latestUploads = useLatestUploads(userId, settledLatestUploadsChannelIds, channelsById, now);
+  const latestUploads = useLatestUploads(settledLatestUploadsChannelIds, channelsById, now);
   const isLatestUploadsCurrent = settledLatestUploadsChannelIds === latestUploadsChannelIds;
   const latestUploadsPanel = describeLatestUploadsPanel(
     latestUploads,
     isLatestUploadsCurrent,
     latestUploadsChannelIds.length,
+    now,
   );
 
   const topicChoices = useMemo(
@@ -318,7 +313,9 @@ function ChannelBrowser() {
           listKey={listKey}
           title={describeListTitle(topicsName, query)}
           subtitle={describeListSubtitle(listedChannels.length, topicsName, isSearchingByName)}
-          notice={sortErrorMessage}
+          notice={
+            describeResourceProblem(subscriptionsProblem, 'channels', now) ?? sortErrorMessage
+          }
           onSearch={openSearchDialog}
           latestUploadsRow={
             isSearchingByName
@@ -451,14 +448,16 @@ function describeLatestUploadsPanel(
   latestUploads: TvLatestUploads,
   isLatestUploadsCurrent: boolean,
   channelCount: number,
+  now: number,
 ): LatestUploadsPanelContent {
   const subtitle = describeLatestUploadsSubtitle(
     channelCount,
     isLatestUploadsCurrent ? latestUploads.newThisWeekCount : 0,
     latestUploads,
+    now,
   );
 
-  if (!isLatestUploadsCurrent || !latestUploads.hasReadCache) {
+  if (!isLatestUploadsCurrent || !latestUploads.feeds.hasReadRequestedChannels) {
     return {
       videos: null,
       statusMessage: 'Loading videos…',
@@ -467,7 +466,7 @@ function describeLatestUploadsPanel(
     };
   }
 
-  const isStillLoading = latestUploads.checkProgress !== null || latestUploads.isCheckingLengths;
+  const isStillLoading = latestUploads.feeds.checkProgress !== null || latestUploads.isCheckingLengths;
   return {
     videos: latestUploads.videos,
     statusMessage:
@@ -558,25 +557,22 @@ function describeLatestUploadsTitle(topicsName: string | null): string {
   return topicsName ? `Latest in ${topicsName}` : 'Latest uploads';
 }
 
-/** "From 6 channels · 4 new this week", with any channels not checked, or the check's progress. */
+/** "From 6 channels · 4 new this week", unless there is something to report. */
 function describeLatestUploadsSubtitle(
   channelCount: number,
   newThisWeekCount: number,
   latestUploads: TvLatestUploads,
+  now: number,
 ): string {
-  if (latestUploads.checkProgress) {
-    return describeCheckProgress(latestUploads.checkProgress);
-  }
-
-  if (latestUploads.isCheckingLengths) {
-    return SHORTS_CHECK_MESSAGE;
-  }
-
   const channels = channelCount === 1 ? 'From 1 channel' : `From ${channelCount} channels`;
-  const newThisWeek = newThisWeekCount > 0 ? `${newThisWeekCount} new this week` : null;
-  return [channels, newThisWeek, describeUncheckedChannels(latestUploads)]
-    .filter((part) => part !== null)
-    .join(' · ');
+
+  return describeDataStatus({
+    feeds: latestUploads.feeds,
+    isCheckingForShorts: latestUploads.isCheckingLengths,
+    usualText:
+      newThisWeekCount > 0 ? `${channels} · ${newThisWeekCount} new this week` : channels,
+    now,
+  });
 }
 
 const styles = StyleSheet.create({

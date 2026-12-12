@@ -2,22 +2,15 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { StatusView } from '@/components/StatusView';
-import { useAuth } from '@/features/auth/AuthProvider';
+import { describeDataStatus, SHORTS_CHECK_MESSAGE } from '@/features/dataStatus/describeDataStatus';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
-import { SHORTS_CHECK_MESSAGE, useShortsFilter } from '@/features/shorts/useShortsFilter';
+import { useShortsFilter } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import {
-  describeCheckProgress,
-  describeUncheckedChannels,
-} from '@/features/topics/feedCheckMessages';
 import { getChannelIdsInAnyTopic, getTopicChannels } from '@/features/topics/topicChannels';
 import { mergeChannelVideos, type TopicVideo } from '@/features/topics/topicFeed';
-import {
-  useChannelFeedVideos,
-  type ChannelFeedVideos,
-} from '@/features/topics/useChannelFeedVideos';
+import { useChannelFeedVideos } from '@/features/topics/useChannelFeedVideos';
 import {
   TvVideoRowList,
   type TvVideoRowData,
@@ -45,7 +38,6 @@ export function TopicsScreen() {
 }
 
 function TopicRows() {
-  const { session } = useAuth();
   const { library, subscribedChannels } = useChannelInbox();
   const { playVideo } = useWatchQueue();
   const now = useCurrentTime();
@@ -54,14 +46,13 @@ function TopicRows() {
     () => getChannelIdsInAnyTopic(library, subscribedChannels),
     [library, subscribedChannels],
   );
-  const userId = session?.user.id ?? '';
   const feeds = useChannelFeedVideos(channelIdsInTopics);
   const { videosByChannelId } = feeds;
   const allVideos = useMemo(
     () => mergeChannelVideos(channelIdsInTopics, videosByChannelId),
     [channelIdsInTopics, videosByChannelId],
   );
-  const { withoutShorts, isCheckingLengths } = useShortsFilter(userId, allVideos);
+  const { withoutShorts, isCheckingLengths } = useShortsFilter(allVideos);
 
   const rows = useMemo<TvVideoRowData[]>(() => {
     const channelsById = new Map(subscribedChannels.map((channel) => [channel.channelId, channel]));
@@ -100,7 +91,12 @@ function TopicRows() {
                 Topics
               </Text>
               <Text style={styles.subtitle}>
-                {describeFeedCheck(feeds, isCheckingLengths)}
+                {describeDataStatus({
+                  feeds,
+                  isCheckingForShorts: isCheckingLengths,
+                  usualText: 'The newest videos of each topic',
+                  now,
+                })}
               </Text>
             </View>
             <TvHideShortsChip />
@@ -131,18 +127,6 @@ function toQueuedVideo(
     channelTitle: channel?.title ?? '',
     channelThumbnailUrl: channel?.thumbnailUrl ?? null,
   };
-}
-
-function describeFeedCheck(feeds: ChannelFeedVideos, isCheckingLengths: boolean): string {
-  if (feeds.checkProgress) {
-    return describeCheckProgress(feeds.checkProgress);
-  }
-
-  if (isCheckingLengths) {
-    return SHORTS_CHECK_MESSAGE;
-  }
-
-  return describeUncheckedChannels(feeds) ?? 'The newest videos of each topic';
 }
 
 const styles = StyleSheet.create({

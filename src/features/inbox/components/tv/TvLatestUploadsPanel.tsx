@@ -4,7 +4,6 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { TvFocusGuide, type TvFocusableView } from '@/components/tv/TvFocusGuide';
 import { TvFocusRow } from '@/components/tv/TvFocusRow';
 import { TvGrid } from '@/components/tv/TvGrid';
-import { TvSortPicker } from '@/features/inbox/components/tv/TvSortPicker';
 import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
 import { TV_VIDEO_GRID_COLUMNS } from '@/features/videos/components/tv/TvPagedVideoGrid';
@@ -35,9 +34,9 @@ type TvLatestUploadsPanelProps = {
 
 /**
  * The listed channels' new uploads merged into one feed, laid out like a channel's page (see
- * TvChannelView): who it gathers, a row with Hide Shorts and the channels' sort order, then the
- * videos. One focus area: entering it lands on the first video (or on the row of controls while
- * there are none); up from the first row of videos reaches the controls.
+ * TvChannelView): who it gathers, Hide Shorts, then the videos. One focus area: entering it lands
+ * on the first video (or on Hide Shorts while there are none); up from the first row of videos
+ * reaches Hide Shorts.
  */
 export function TvLatestUploadsPanel({
   gridKey,
@@ -77,7 +76,6 @@ export function TvLatestUploadsPanel({
         </View>
         <TvFocusRow style={styles.controls}>
           <TvHideShortsChip />
-          <TvSortPicker />
         </TvFocusRow>
       </View>
       {/*

@@ -23,7 +23,7 @@ export type ChannelBrowserFilter = {
 export const NO_CHANNEL_BROWSER_FILTER: ChannelBrowserFilter = { topicKeys: [], query: '' };
 
 /**
- * Most channels whose feeds make "Latest uploads" for Unassigned, the first ones in the list's
+ * Most channels whose feeds make "New in topics" for Unassigned, the first ones in the list's
  * order. Unassigned can hold hundreds of channels, and every feed is a request on a small TV.
  */
 export const MAX_UNASSIGNED_LATEST_UPLOADS_CHANNELS = 50;
@@ -81,7 +81,7 @@ function getChannelsOfTopic(
 }
 
 /**
- * The channels whose free RSS feeds are merged into the "Latest uploads" row: the chosen topics'
+ * The channels whose free RSS feeds are merged into the "New in topics" row: the chosen topics'
  * channels, with at most the first MAX_UNASSIGNED_LATEST_UPLOADS_CHANNELS of Unassigned. With no
  * topic chosen, the channels in any topic: the same feeds the Topics tab reads and caches.
  * Reading every subscription's feed would be hundreds of requests an hour on a Chromecast.

@@ -40,6 +40,7 @@ import { filterChannelsByName } from '@/features/inbox/channelNameSearch';
 import {
   TV_CHANNEL_LIST_WIDTH,
   TvChannelBrowserList,
+  type TvChannelSearchSummary,
 } from '@/features/inbox/components/tv/TvChannelBrowserList';
 import {
   TvChannelSearchDialog,
@@ -47,7 +48,6 @@ import {
 } from '@/features/inbox/components/tv/TvChannelSearchDialog';
 import { TvLatestUploadsPanel } from '@/features/inbox/components/tv/TvLatestUploadsPanel';
 import { TvNewTopicDialog } from '@/features/inbox/components/tv/TvNewTopicDialog';
-import { TvSortPicker } from '@/features/inbox/components/tv/TvSortPicker';
 import { useTvScreenBackHandler } from '@/features/navigation/tvMainTabsFocus';
 import { TV_FOLDED_MENU_WIDTH } from '@/features/navigation/tvSideMenuSizes';
 import { useWatchQueue } from '@/features/player/WatchQueueProvider';
@@ -73,18 +73,18 @@ const SLIDE_MILLISECONDS = 200;
  * Channels on Google TV: a channel list beside the side menu, and the selected row's page beside
  * the list (see MainTabsLayout.tv.tsx for the menu):
  *
- *   menu | channels (Search, Latest uploads, then each channel) | the selected row's page
+ *   menu | channels (Search, sort order, New in topics, each channel) | the selected row's page
  *
- * The page is a channel's full page (Videos, Shorts, Playlists), or Latest uploads laid out the
+ * The page is a channel's full page (Videos, Shorts, Playlists), or New in topics laid out the
  * same way. It always has the width of the whole screen beside the folded menu, so beside the
  * list its right side runs off the screen. Focus going into the page slides the page left over
  * the list, and focus coming back to the list slides the list back in.
  *
  * - Up and down move within the list or the page and stop at their ends. Left from the list
  *   reaches the menu; left from the page's first column returns to the list.
- * - Entering the list lands on the selected row (Latest uploads the first time); entering the
+ * - Entering the list lands on the selected row (New in topics the first time); entering the
  *   page, by right or OK on a row, lands on its first video. Up from the first row reaches
- *   Search, which opens a dialog to pick topics and keywords.
+ *   Search, which opens a dialog to pick topics and keywords, and the list's sort order.
  * - The page follows the focused row once the focus rests on it, so passing rows loads nothing.
  * - Back steps out: from the page to its row in the list, then to the menu, then out of the app.
  */
@@ -108,7 +108,7 @@ export function ChannelBrowserScreen() {
   return <ChannelBrowser />;
 }
 
-/** Which row of which list has the focus; null for Latest uploads. */
+/** Which row of which list has the focus; null for New in topics. */
 type RowFocus = { listKey: string; channelId: string | null };
 
 function ChannelBrowser() {
@@ -130,6 +130,7 @@ function ChannelBrowser() {
   const paneAreaRef = useRef<TvFocusableView>(null);
   const isPaneFocusedRef = useRef(false);
   const isListFocusedRef = useRef(false);
+  const areListControlsFocusedRef = useRef(false);
   /** OK was pressed on a row before its page showed: the page takes the focus when it does. */
   const isPaneFocusPendingRef = useRef(false);
 
@@ -198,7 +199,7 @@ function ChannelBrowser() {
 
   /**
    * The page can take the focus before its first video shows: a channel's page as soon as it
-   * shows (on its tabs while its videos load), Latest uploads once it turns out to have none.
+   * shows (on its tabs while its videos load), New in topics once it turns out to have none.
    */
   const canFocusPaneWithoutVideo = focusedChannel
     ? isPreviewCurrent
@@ -250,16 +251,19 @@ function ChannelBrowser() {
     }
   }, [canFocusPaneWithoutVideo, firstVideoView]);
 
-  // Right in the list goes into the page, like OK. Android moves the focus there itself once the
+  // Right on a row goes into the page, like OK. Android moves the focus there itself once the
   // page has something to focus; before that (the focus hasn't rested on the row long enough for
   // its page to show) nothing on the right takes the focus, so the press enters the row's page.
   useTVEventHandler(
     useStableCallback((event: TVRemoteEvent) => {
-      const isListInCharge =
-        isListFocusedRef.current && !isSearchDialogVisible && !isNewTopicDialogVisible;
+      const isRowInCharge =
+        isListFocusedRef.current &&
+        !areListControlsFocusedRef.current &&
+        !isSearchDialogVisible &&
+        !isNewTopicDialogVisible;
       const canAndroidMoveIntoPane = firstVideoView !== null || canFocusPaneWithoutVideo;
 
-      if (event.eventType === 'right' && isListInCharge && !canAndroidMoveIntoPane) {
+      if (event.eventType === 'right' && isRowInCharge && !canAndroidMoveIntoPane) {
         enterRowPage(focusedChannelId);
       }
     }),
@@ -311,8 +315,9 @@ function ChannelBrowser() {
       >
         <TvChannelBrowserList
           listKey={listKey}
-          title={describeListTitle(topicsName, query)}
-          subtitle={describeListSubtitle(listedChannels.length, topicsName, isSearchingByName)}
+          searchSummary={
+            isSearchingByName ? describeSearch(query, listedChannels.length, topicsName) : null
+          }
           notice={
             describeResourceProblem(subscriptionsProblem, 'channels', now) ?? sortErrorMessage
           }
@@ -336,6 +341,9 @@ function ChannelBrowser() {
           }}
           onFocusLeave={() => {
             isListFocusedRef.current = false;
+          }}
+          onControlsFocusChange={(areControlsFocused) => {
+            areListControlsFocusedRef.current = areControlsFocused;
           }}
           areaRef={setChannelsAreaView}
         />
@@ -412,7 +420,6 @@ type TvChannelPaneProps = {
 /**
  * A channel's full page beside the list, one focus area entered on its first video (on its tabs
  * while there is none). It never takes the focus itself: it shows while the focus is on its row.
- * The sort order sits at the end of its tabs, where it shows even with the list beside it.
  */
 function TvChannelPane({
   channelId,
@@ -429,7 +436,6 @@ function TvChannelPane({
         horizontalPadding={PANE_PADDING_HORIZONTAL}
         takesFocusWhenLoaded={false}
         onFirstVideoView={onFirstVideoView}
-        tabsRowAccessory={<TvSortPicker />}
       />
     </TvFocusGuide>
   );
@@ -443,7 +449,7 @@ type LatestUploadsPanelContent = {
   isSettledWithoutVideos: boolean;
 };
 
-/** What Latest uploads shows: its videos, or why there are none yet. */
+/** What New in topics shows: its videos, or why there are none yet. */
 function describeLatestUploadsPanel(
   latestUploads: TvLatestUploads,
   isLatestUploadsCurrent: boolean,
@@ -530,31 +536,22 @@ function describeTopics(library: FolderLibrary, topicKeys: readonly string[]): s
   return names.length <= 2 ? names.join(', ') : `${names.length} topics`;
 }
 
-function describeListTitle(topicsName: string | null, query: string): string {
-  if (query !== '') {
-    return `Results for “${query}”`;
-  }
-
-  return topicsName ?? 'All channels';
-}
-
-/** "12 channels", "3 channels in Money" or "3 channels, all topics" for a search. */
-function describeListSubtitle(
+/** "Results for “news”", then "3 channels in Money" or "3 channels, all topics". */
+function describeSearch(
+  query: string,
   channelCount: number,
   topicsName: string | null,
-  isSearchingByName: boolean,
-): string {
+): TvChannelSearchSummary {
   const channels = channelCount === 1 ? '1 channel' : `${channelCount} channels`;
 
-  if (!isSearchingByName) {
-    return channels;
-  }
-
-  return topicsName ? `${channels} in ${topicsName}` : `${channels}, all topics`;
+  return {
+    title: `Results for “${query}”`,
+    subtitle: topicsName ? `${channels} in ${topicsName}` : `${channels}, all topics`,
+  };
 }
 
 function describeLatestUploadsTitle(topicsName: string | null): string {
-  return topicsName ? `Latest in ${topicsName}` : 'Latest uploads';
+  return topicsName ? `New in ${topicsName}` : 'New in topics';
 }
 
 /** "From 6 channels · 4 new this week", unless there is something to report. */

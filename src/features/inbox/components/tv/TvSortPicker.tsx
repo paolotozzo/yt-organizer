@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import type { StyleProp, ViewStyle } from 'react-native';
 
 import { TvButton } from '@/components/tv/TvButton';
 import { TvChoiceDialog } from '@/components/tv/TvChoiceDialog';
@@ -8,12 +9,17 @@ import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { CHANNEL_SORT_ORDERS, type ChannelSortOrder } from '@/features/sorting/channelSorting';
 import { tvSpacing } from '@/theme/tvTheme';
 
+type TvSortPickerProps = {
+  /** The pill's layout, as for a TvButton. */
+  style?: StyleProp<ViewStyle>;
+};
+
 /**
- * The channel browser's sort order: a pill that always shows the current order and opens a short
+ * The channel list's sort order: a pill that always shows the current order and opens a short
  * menu just below it, right edges lined up, with the same orders as the phone. Back closes the
  * menu without a change.
  */
-export function TvSortPicker() {
+export function TvSortPicker({ style }: TvSortPickerProps) {
   const { sortOrder, setSortOrder, sortProgress } = useChannelInbox();
   const pillRef = useRef<TvFocusableView>(null);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
@@ -45,6 +51,7 @@ export function TvSortPicker() {
         iconName="sort"
         isBusy={sortProgress.status !== 'idle'}
         onPress={openMenu}
+        style={style}
       />
 
       <TvChoiceDialog

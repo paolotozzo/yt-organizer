@@ -26,8 +26,8 @@ export type TvLatestUploads = {
 };
 
 /**
- * The Home's "Latest uploads" row: the given channels' uploads from their free RSS feeds, merged
- * newest first, without Shorts when Hide Shorts is on, as on the Topics tab.
+ * The channel browser's "New in topics" row: the given channels' uploads from their free RSS
+ * feeds, merged newest first, without Shorts when Hide Shorts is on, as on the Topics tab.
  */
 export function useLatestUploads(
   channelIds: readonly string[],

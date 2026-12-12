@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -40,8 +40,6 @@ type TvChannelViewProps = {
   takesFocusWhenLoaded?: boolean;
   /** Called with the Videos tab's first video while that tab shows, e.g. as a focus destination. */
   onFirstVideoView?: (view: TvFocusableView | null) => void;
-  /** Another control at the end of the tabs row, such as the channel browser's sort order. */
-  tabsRowAccessory?: ReactNode;
 };
 
 /**
@@ -56,7 +54,6 @@ export function TvChannelView({
   horizontalPadding = tvSpacing.screenHorizontal,
   takesFocusWhenLoaded = true,
   onFirstVideoView,
-  tabsRowAccessory,
 }: TvChannelViewProps) {
   const { getAccessToken } = useAuth();
   const { subscribedChannels, library } = useChannelInbox();
@@ -98,9 +95,6 @@ export function TvChannelView({
               selectsOnFocus={false}
             />
           ))}
-          {tabsRowAccessory ? (
-            <View style={styles.tabsRowAccessory}>{tabsRowAccessory}</View>
-          ) : null}
         </TvFocusRow>
       </View>
 
@@ -203,10 +197,6 @@ const styles = StyleSheet.create({
   tabs: {
     flexDirection: 'row',
     gap: tvSpacing.small,
-  },
-  /** Set apart from the tabs: it acts on the list beside the view, not on the channel. */
-  tabsRowAccessory: {
-    marginLeft: tvSpacing.large,
   },
   tabPage: {
     flex: 1,

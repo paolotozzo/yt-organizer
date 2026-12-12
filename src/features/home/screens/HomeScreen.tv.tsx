@@ -163,8 +163,8 @@ function HomeBriefingView() {
 
       {briefing.channelCount === 0 ? (
         <Text style={styles.message}>
-          Your queue is made from the channels in your topics. Create a topic with Search in
-          Channels, and add channels to it on your phone.
+          Your queue is made from the channels in your topics. Create one with Manage topics in
+          Topics, or open a channel and choose Topics.
         </Text>
       ) : !feeds.hasReadCache ? (
         <Text style={styles.message}>Preparing your day…</Text>

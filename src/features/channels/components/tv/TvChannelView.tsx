@@ -1,8 +1,9 @@
-import { useCallback, useMemo, type ReactElement } from 'react';
+import { useCallback, useMemo, useState, type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
+import { TvButton } from '@/components/tv/TvButton';
 import { TvChip } from '@/components/tv/TvChip';
 import { TvFocusRow } from '@/components/tv/TvFocusRow';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -15,6 +16,7 @@ import {
 } from '@/features/channels/channelTabs';
 import { getFolderNamesOfChannel } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
+import { TvChannelTopicsDialog } from '@/features/topics/components/tv/TvChannelTopicsDialog';
 import { TvChannelPlaylistGrid } from '@/features/playlists/components/tv/TvChannelPlaylistGrid';
 import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
@@ -44,7 +46,7 @@ type TvChannelViewProps = {
 
 /**
  * A channel on Google TV: its name and topics, tabs for its longer videos, its Shorts and its
- * playlists, then the selected tab as a grid. The header stays put above the grid, so the tabs
+ * playlists, a Topics button to change the channel's topics, then the selected tab as a grid. The header stays put above the grid, so the tabs
  * keep the focus while the grid below them changes.
  *
  * Shown as its own page (ChannelScreen) or beside the channel browser's list.
@@ -61,6 +63,7 @@ export function TvChannelView({
   const title = channel?.title ?? 'Channel';
   const thumbnailUrl = channel?.thumbnailUrl ?? null;
   const topicNames = getFolderNamesOfChannel(library, channelId);
+  const [isTopicsDialogVisible, setIsTopicsDialogVisible] = useState(false);
 
   const { selectedTab, openedTabs, selectTab } = useChannelTabSelection();
   // The Videos and Shorts tabs split the same uploads, so loading more serves both.
@@ -95,6 +98,12 @@ export function TvChannelView({
               selectsOnFocus={false}
             />
           ))}
+          <TvButton
+            label="Topics"
+            accessibilityLabel={`Topics for ${title}`}
+            iconName="folder-multiple-outline"
+            onPress={() => setIsTopicsDialogVisible(true)}
+          />
         </TvFocusRow>
       </View>
 
@@ -117,6 +126,14 @@ export function TvChannelView({
         <TabPage isSelected={selectedTab === 'playlists'}>
           <TvChannelPlaylistGrid channelId={channelId} horizontalPadding={horizontalPadding} />
         </TabPage>
+      ) : null}
+
+      {isTopicsDialogVisible ? (
+        <TvChannelTopicsDialog
+          channelId={channelId}
+          channelTitle={title}
+          onClose={() => setIsTopicsDialogVisible(false)}
+        />
       ) : null}
     </View>
   );

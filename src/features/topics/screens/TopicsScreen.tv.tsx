@@ -1,13 +1,15 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { StatusView } from '@/components/StatusView';
+import { TvButton } from '@/components/tv/TvButton';
 import { describeDataStatus, SHORTS_CHECK_MESSAGE } from '@/features/dataStatus/describeDataStatus';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
 import { useShortsFilter } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
+import { TvManageTopicsDialog } from '@/features/topics/components/tv/TvManageTopicsDialog';
 import { getChannelIdsInAnyTopic, getTopicChannels } from '@/features/topics/topicChannels';
 import { mergeChannelVideos, type TopicVideo } from '@/features/topics/topicFeed';
 import { useChannelFeedVideos } from '@/features/topics/useChannelFeedVideos';
@@ -41,6 +43,7 @@ function TopicRows() {
   const { library, subscribedChannels } = useChannelInbox();
   const { playVideo } = useWatchQueue();
   const now = useCurrentTime();
+  const [isManageDialogVisible, setIsManageDialogVisible] = useState(false);
 
   const channelIdsInTopics = useMemo(
     () => getChannelIdsInAnyTopic(library, subscribedChannels),
@@ -99,19 +102,28 @@ function TopicRows() {
                 })}
               </Text>
             </View>
+            <TvButton
+              label="Manage topics"
+              iconName="folder-cog-outline"
+              onPress={() => setIsManageDialogVisible(true)}
+              style={styles.headerButton}
+            />
             <TvHideShortsChip />
           </View>
         }
         emptyContent={
           <Text style={styles.emptyMessage}>
             {library.folders.length === 0
-              ? 'No topics yet. Create topics in VidBento on your phone.'
+              ? 'No topics yet. Choose Manage topics to create one and add its channels.'
               : isCheckingLengths
                 ? SHORTS_CHECK_MESSAGE
                 : 'No videos yet. Checking your channels for new uploads…'}
           </Text>
         }
       />
+      {isManageDialogVisible ? (
+        <TvManageTopicsDialog onClose={() => setIsManageDialogVisible(false)} />
+      ) : null}
     </View>
   );
 }
@@ -144,6 +156,10 @@ const styles = StyleSheet.create({
   headerTexts: {
     flex: 1,
     gap: 2,
+  },
+  /** In line with the Hide Shorts chip, so Up and Down never jump between the two. */
+  headerButton: {
+    alignSelf: 'center',
   },
   title: {
     color: colors.textPrimary,

@@ -19,6 +19,8 @@ type TvDialogProps = PropsWithChildren<{
    * of in the middle of the screen.
    */
   anchor?: TvDialogAnchor;
+  /** A wider centered dialog, for two columns side by side. */
+  isWide?: boolean;
 }>;
 
 /**
@@ -26,11 +28,22 @@ type TvDialogProps = PropsWithChildren<{
  * control that opened it. It opens in its own window, so the remote's focus stays inside it until
  * Back (or a choice) closes it.
  */
-export function TvDialog({ isVisible, title, onClose, anchor, children }: TvDialogProps) {
+export function TvDialog({
+  isVisible,
+  title,
+  onClose,
+  anchor,
+  isWide = false,
+  children,
+}: TvDialogProps) {
   return (
     <Modal visible={isVisible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={[styles.backdrop, anchor && styles.anchoredBackdrop]}>
-        <View style={anchor ? [styles.anchoredPanel, anchor] : styles.panel}>
+        <View
+          style={
+            anchor ? [styles.anchoredPanel, anchor] : [styles.panel, isWide && styles.widePanel]
+          }
+        >
           <Text style={anchor ? styles.anchoredTitle : styles.title} accessibilityRole="header">
             {anchor ? title.toUpperCase() : title}
           </Text>
@@ -54,6 +67,9 @@ const styles = StyleSheet.create({
     padding: tvSpacing.large,
     borderRadius: 16,
     backgroundColor: colors.surface,
+  },
+  widePanel: {
+    width: 720,
   },
   anchoredBackdrop: {
     alignItems: 'flex-start',

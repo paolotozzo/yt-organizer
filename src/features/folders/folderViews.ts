@@ -65,3 +65,8 @@ export function countChannelsPerFolder(
 
   return channelCountByFolderId;
 }
+
+/** "1 channel", "14 channels". */
+export function describeChannelCount(channelCount: number): string {
+  return channelCount === 1 ? '1 channel' : `${channelCount} channels`;
+}

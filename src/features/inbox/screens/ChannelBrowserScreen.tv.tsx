@@ -22,7 +22,7 @@ import {
   getFolderIdsOfChannel,
   type FolderLibrary,
 } from '@/features/folders/folderLibrary';
-import { getUnassignedChannels } from '@/features/folders/folderViews';
+import { countChannelsPerFolder, getUnassignedChannels } from '@/features/folders/folderViews';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import {
   getChannelsOfTopics,
@@ -47,7 +47,6 @@ import {
   type TvTopicChoice,
 } from '@/features/inbox/components/tv/TvChannelSearchDialog';
 import { TvLatestUploadsPanel } from '@/features/inbox/components/tv/TvLatestUploadsPanel';
-import { TvNewTopicDialog } from '@/features/inbox/components/tv/TvNewTopicDialog';
 import { useTvScreenBackHandler } from '@/features/navigation/tvMainTabsFocus';
 import { TV_FOLDED_MENU_WIDTH } from '@/features/navigation/tvSideMenuSizes';
 import { useWatchQueue } from '@/features/player/WatchQueueProvider';
@@ -121,7 +120,6 @@ function ChannelBrowser() {
   const [requestedFilter, setRequestedFilter] =
     useState<ChannelBrowserFilter>(NO_CHANNEL_BROWSER_FILTER);
   const [isSearchDialogVisible, setIsSearchDialogVisible] = useState(false);
-  const [isNewTopicDialogVisible, setIsNewTopicDialogVisible] = useState(false);
   const [rowFocus, setRowFocus] = useState<RowFocus>();
   const [isListSlidOut, setIsListSlidOut] = useState(false);
   const [slideOffset] = useState(() => new Animated.Value(0));
@@ -193,8 +191,8 @@ function ChannelBrowser() {
   );
 
   const topicChoices = useMemo(
-    () => buildTopicChoices(library, subscribedChannels, hasUnassignedChannels),
-    [hasUnassignedChannels, library, subscribedChannels],
+    () => buildTopicChoices(library, subscribedChannels),
+    [library, subscribedChannels],
   );
 
   /**
@@ -257,10 +255,7 @@ function ChannelBrowser() {
   useTVEventHandler(
     useStableCallback((event: TVRemoteEvent) => {
       const isRowInCharge =
-        isListFocusedRef.current &&
-        !areListControlsFocusedRef.current &&
-        !isSearchDialogVisible &&
-        !isNewTopicDialogVisible;
+        isListFocusedRef.current && !areListControlsFocusedRef.current && !isSearchDialogVisible;
       const canAndroidMoveIntoPane = firstVideoView !== null || canFocusPaneWithoutVideo;
 
       if (event.eventType === 'right' && isRowInCharge && !canAndroidMoveIntoPane) {
@@ -298,11 +293,6 @@ function ChannelBrowser() {
   function applyFilter(filter: ChannelBrowserFilter) {
     setRequestedFilter(filter);
     setIsSearchDialogVisible(false);
-  }
-
-  function openNewTopicDialog() {
-    setIsSearchDialogVisible(false);
-    setIsNewTopicDialogVisible(true);
   }
 
   return (
@@ -395,17 +385,12 @@ function ChannelBrowser() {
       {isSearchDialogVisible ? (
         <TvChannelSearchDialog
           topicChoices={topicChoices}
+          allChannelCount={subscribedChannels.length}
           appliedFilter={appliedFilter}
           onApply={applyFilter}
-          onNewTopic={openNewTopicDialog}
           onClose={() => setIsSearchDialogVisible(false)}
         />
       ) : null}
-      <TvNewTopicDialog
-        isVisible={isNewTopicDialogVisible}
-        onClose={() => setIsNewTopicDialogVisible(false)}
-        onCreated={(folderId) => setRequestedFilter({ topicKeys: [folderId], query: '' })}
-      />
     </View>
   );
 }
@@ -472,12 +457,13 @@ function describeLatestUploadsPanel(
     };
   }
 
-  const isStillLoading = latestUploads.feeds.checkProgress !== null || latestUploads.isCheckingLengths;
+  const isStillLoading =
+    latestUploads.feeds.checkProgress !== null || latestUploads.isCheckingLengths;
   return {
     videos: latestUploads.videos,
     statusMessage:
       channelCount === 0
-        ? 'No channels to gather uploads from. Add channels to your topics on your phone.'
+        ? 'No channels to gather uploads from. Open a channel and choose Topics to add it to one.'
         : isStillLoading
           ? 'Checking your channels for new uploads…'
           : 'No recent uploads here.',
@@ -486,20 +472,24 @@ function describeLatestUploadsPanel(
   };
 }
 
-/** Each topic, then "Unassigned" when some channels are in no topic. */
+/** Each topic with its channel count, then "Unassigned" when some channels are in no topic. */
 function buildTopicChoices(
   library: FolderLibrary,
   subscribedChannels: readonly SubscribedChannel[],
-  hasUnassignedChannels: boolean,
 ): TvTopicChoice[] {
+  const channelCountByFolderId = countChannelsPerFolder(library, subscribedChannels);
   const folderIdsWithNewUploads = new Set<string>();
+  let unassignedChannelCount = 0;
   let hasUnassignedNewUploads = false;
 
   for (const channel of subscribedChannels) {
+    const folderIds = getFolderIdsOfChannel(library, channel.channelId);
+    const isUnassigned = folderIds.length === 0;
+    unassignedChannelCount += isUnassigned ? 1 : 0;
+
     if (channel.newItemCount > 0) {
-      const folderIds = getFolderIdsOfChannel(library, channel.channelId);
       folderIds.forEach((folderId) => folderIdsWithNewUploads.add(folderId));
-      hasUnassignedNewUploads ||= folderIds.length === 0;
+      hasUnassignedNewUploads ||= isUnassigned;
     }
   }
 
@@ -507,13 +497,15 @@ function buildTopicChoices(
     ...library.folders.map((folder) => ({
       key: folder.id,
       label: folder.name,
+      channelCount: channelCountByFolderId.get(folder.id) ?? 0,
       hasNewUploads: folderIdsWithNewUploads.has(folder.id),
     })),
-    ...(hasUnassignedChannels && library.folders.length > 0
+    ...(unassignedChannelCount > 0 && library.folders.length > 0
       ? [
           {
             key: UNASSIGNED_TOPIC_KEY,
             label: 'Unassigned',
+            channelCount: unassignedChannelCount,
             hasNewUploads: hasUnassignedNewUploads,
           },
         ]
@@ -566,8 +558,7 @@ function describeLatestUploadsSubtitle(
   return describeDataStatus({
     feeds: latestUploads.feeds,
     isCheckingForShorts: latestUploads.isCheckingLengths,
-    usualText:
-      newThisWeekCount > 0 ? `${channels} · ${newThisWeekCount} new this week` : channels,
+    usualText: newThisWeekCount > 0 ? `${channels} · ${newThisWeekCount} new this week` : channels,
     now,
   });
 }

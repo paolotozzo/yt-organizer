@@ -57,6 +57,39 @@ describe('resilientFetch', () => {
     expect(fetchImplementation).toHaveBeenCalledTimes(2);
   });
 
+  it('retries once per given delay, waiting each delay first', async () => {
+    const wait = jest.fn(noWait);
+    const fetchImplementation = jest
+      .fn<FetchFunction>()
+      .mockResolvedValueOnce(response(503))
+      .mockResolvedValueOnce(response(503))
+      .mockResolvedValueOnce(response(200));
+
+    const result = await resilientFetch(
+      URL_UNDER_TEST,
+      {},
+      { fetchImplementation, wait, retryDelaysMs: [2_000, 6_000] },
+    );
+
+    expect(result.status).toBe(200);
+    expect(fetchImplementation).toHaveBeenCalledTimes(3);
+    expect(wait.mock.calls[0][0]).toBeGreaterThanOrEqual(2_000);
+    expect(wait.mock.calls[1][0]).toBeGreaterThanOrEqual(6_000);
+  });
+
+  it('returns the last 5xx answer once every retry is used', async () => {
+    const fetchImplementation = jest.fn<FetchFunction>().mockResolvedValue(response(503));
+
+    const result = await resilientFetch(
+      URL_UNDER_TEST,
+      {},
+      { fetchImplementation, wait: noWait, retryDelaysMs: [2_000, 6_000] },
+    );
+
+    expect(result.status).toBe(503);
+    expect(fetchImplementation).toHaveBeenCalledTimes(3);
+  });
+
   it('retries a network error once', async () => {
     const fetchImplementation = jest
       .fn<typeof fetch>()

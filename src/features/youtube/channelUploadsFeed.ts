@@ -10,6 +10,13 @@ export function buildChannelUploadsFeedUrl(channelId: string): string {
   return `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
 }
 
+/**
+ * Pauses before each retry of a failed feed request. The feeds often answer 503 for a few
+ * seconds at a time ("try again in 30 seconds"), so one quick retry is not enough, while a
+ * longer wait still costs no quota.
+ */
+const FEED_RETRY_DELAYS_MS: readonly number[] = [2_000, 6_000];
+
 /** The newest video in a channel's uploads feed. */
 export type FeedUpload = {
   videoId: string;
@@ -143,9 +150,11 @@ async function fetchChannelUploadsFeed(channelId: string): Promise<string | null
   let response: Response;
 
   try {
-    response = await resilientFetch(buildChannelUploadsFeedUrl(channelId), {
-      headers: { Accept: 'application/atom+xml' },
-    });
+    response = await resilientFetch(
+      buildChannelUploadsFeedUrl(channelId),
+      { headers: { Accept: 'application/atom+xml' } },
+      { retryDelaysMs: FEED_RETRY_DELAYS_MS },
+    );
   } catch (error) {
     throw new ChannelUploadsFeedError('Could not reach the uploads feed.', { cause: error });
   }

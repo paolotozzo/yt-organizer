@@ -9,8 +9,11 @@ import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
 
 import type { LatestUploadCache } from './latestUploadCache';
 
-/** Parallel requests while checking many channels; keeps the phone and YouTube comfortable. */
-const CONCURRENT_REQUEST_LIMIT = 8;
+/**
+ * Parallel requests while checking many channels. Kept low so a run doesn't hit YouTube's
+ * feeds in bursts, since they answer 503 when busy.
+ */
+const CONCURRENT_REQUEST_LIMIT = 4;
 
 type PlaylistItemListResponse = {
   items?: { contentDetails?: { videoPublishedAt?: string } }[];
@@ -28,7 +31,9 @@ const MIN_FEED_FALLBACKS = 3;
 /** Thrown when too many feeds failed in a run to keep asking the Data API instead. */
 export class UploadFeedsUnavailableError extends Error {
   constructor() {
-    super("Latest upload sort unavailable: YouTube's upload feeds aren't answering. Try again later.");
+    super(
+      "Latest upload sort is incomplete: YouTube's upload feeds are busy. Pull down to try again in a minute.",
+    );
     this.name = 'UploadFeedsUnavailableError';
   }
 }

@@ -1,14 +1,15 @@
 /**
  * `fetch` with the two safeguards React Native's own lacks: a timeout, so a stalled request on a
- * bad network fails instead of hanging a screen forever, and one retry after a short pause for
- * failures that are usually temporary (network errors, timeouts and 5xx answers).
+ * bad network fails instead of hanging a screen forever, and retries after a short pause for
+ * failures that are usually temporary (network errors, timeouts and 5xx answers). By default it
+ * retries once; callers can ask for more attempts with `retryDelaysMs`.
  *
  * 4xx answers are never retried: a 403 quotaExceeded would only spend more quota, and a 401 or
  * 404 won't change on a second try.
  */
 
 export const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
-const RETRY_BASE_DELAY_MS = 1_000;
+const DEFAULT_RETRY_DELAYS_MS: readonly number[] = [1_000];
 /** Up to this share of the base delay is added at random, so many clients don't retry at once. */
 const RETRY_JITTER_RATIO = 0.5;
 
@@ -31,6 +32,11 @@ export type ResilientFetchOptions = {
    * after a lost answer could add it again.
    */
   retry?: boolean;
+  /**
+   * The pause before each retry, so its length is the number of retries. Each pause gets some
+   * random jitter on top. Defaults to one retry after about a second.
+   */
+  retryDelaysMs?: readonly number[];
   /** Replaceable in tests. */
   wait?: (milliseconds: number) => Promise<void>;
   fetchImplementation?: FetchFunction;
@@ -41,21 +47,25 @@ export async function resilientFetch(
   init: RequestInit = {},
   options: ResilientFetchOptions = {},
 ): Promise<Response> {
-  const { retry = true, wait = waitFor } = options;
+  const { retry = true, retryDelaysMs = DEFAULT_RETRY_DELAYS_MS, wait = waitFor } = options;
+  const delaysBeforeRetries = retry ? retryDelaysMs : [];
 
-  try {
-    const response = await fetchWithTimeout(url, init, options);
+  for (const baseDelay of delaysBeforeRetries) {
+    try {
+      const response = await fetchWithTimeout(url, init, options);
 
-    if (!retry || !isTemporaryServerFailure(response.status)) {
-      return response;
+      if (!isTemporaryServerFailure(response.status)) {
+        return response;
+      }
+    } catch (error) {
+      if (init.signal?.aborted) {
+        throw error;
+      }
     }
-  } catch (error) {
-    if (!retry || init.signal?.aborted) {
-      throw error;
-    }
+
+    await wait(withJitter(baseDelay));
   }
 
-  await wait(retryDelayMilliseconds());
   return fetchWithTimeout(url, init, options);
 }
 
@@ -105,8 +115,8 @@ function forwardAbort(
   return () => callerSignal.removeEventListener('abort', abort);
 }
 
-function retryDelayMilliseconds(): number {
-  return RETRY_BASE_DELAY_MS * (1 + Math.random() * RETRY_JITTER_RATIO);
+function withJitter(baseDelayMs: number): number {
+  return baseDelayMs * (1 + Math.random() * RETRY_JITTER_RATIO);
 }
 
 function waitFor(milliseconds: number): Promise<void> {

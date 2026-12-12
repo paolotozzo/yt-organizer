@@ -78,6 +78,6 @@ describe('checkLatestUploads', () => {
 
     expect(fetchFromApi).toHaveBeenCalledTimes(40);
     expect(result.stoppedBecause).toBeInstanceOf(UploadFeedsUnavailableError);
-    expect(result.stoppedBecause?.message).toMatch(/^Latest upload sort unavailable/);
+    expect(result.stoppedBecause?.message).toMatch(/^Latest upload sort is incomplete/);
   });
 });

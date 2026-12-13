@@ -9,6 +9,12 @@ import type {
 } from '@/features/youtube/youtubeResource';
 
 import { shortenPageDescriptionsForCache } from './cachedVideoDescription';
+import {
+  appendVideosPage,
+  fitsInVideoCache,
+  hasOutdatedOlderPages,
+  keepCachedOlderPages,
+} from './cachedVideoPages';
 import type { ChannelVideo, VideosPage } from './channelVideo';
 import { mergeNewerFirstPage } from './mergeNewerFirstPage';
 
@@ -37,8 +43,9 @@ export type PagedVideos<Video extends ChannelVideo> = {
 };
 
 /**
- * A list of videos that loads page by page. The first page is cached; older pages load on
- * demand and are not cached.
+ * A list of videos that loads page by page. The pages loaded are cached, up to
+ * MAX_CACHED_VIDEOS videos, so they still show when YouTube can't be asked; a fresh first page
+ * keeps the saved pages after it while they line up.
  */
 export function usePagedVideos<Video extends ChannelVideo>({
   entryName,
@@ -51,7 +58,8 @@ export function usePagedVideos<Video extends ChannelVideo>({
   const [loadMoreErrorMessage, setLoadMoreErrorMessage] = useState<string | null>(null);
 
   const isUsableCachedPage = useCallback(
-    (value: unknown): value is VideosPage<Video> => isValidPage(value) && value.videos.length > 0,
+    (value: unknown): value is VideosPage<Video> =>
+      isValidPage(value) && value.videos.length > 0 && !hasOutdatedOlderPages(value, Date.now()),
     [isValidPage],
   );
 
@@ -67,6 +75,8 @@ export function usePagedVideos<Video extends ChannelVideo>({
     freeCheck,
     prepareForCache: shortenPageDescriptionsForCache,
     mergeNewerValue: mergeNewerFirstPage,
+    combineWithCachedEntry: keepCachedOlderPages,
+    fitsInCache: fitsInVideoCache,
   });
 
   const nextPageToken = state.status === 'loaded' ? state.value.nextPageToken : null;
@@ -81,10 +91,10 @@ export function usePagedVideos<Video extends ChannelVideo>({
 
     try {
       const nextPage = await fetchPage(nextPageToken);
-      updateLoadedValue((loadedPages) => ({
-        videos: appendNewVideos(loadedPages.videos, nextPage.videos),
-        nextPageToken: nextPage.nextPageToken,
-      }));
+      await updateLoadedValue(
+        (loadedPages) => appendVideosPage(loadedPages, nextPage, Date.now()),
+        { shouldCache: true },
+      );
     } catch (error) {
       setLoadMoreErrorMessage(
         error instanceof YoutubeApiError ? error.message : 'Could not load more videos.',
@@ -108,15 +118,6 @@ export function usePagedVideos<Video extends ChannelVideo>({
     refresh: refreshFirstPage,
     loadMore,
   };
-}
-
-/** Skips videos already listed, which can happen when the list changes between pages. */
-function appendNewVideos<Video extends ChannelVideo>(
-  currentVideos: Video[],
-  nextVideos: Video[],
-): Video[] {
-  const listedVideoIds = new Set(currentVideos.map((video) => video.videoId));
-  return [...currentVideos, ...nextVideos.filter((video) => !listedVideoIds.has(video.videoId))];
 }
 
 export type FilteredPagedVideosOptions = {

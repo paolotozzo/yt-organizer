@@ -52,8 +52,12 @@ export class YoutubeResourceStore {
   }
 
   /** Changes loaded data in memory only, e.g. to append another page. */
-  updateLoadedValue<Value>(entryName: string, update: (currentValue: Value) => Value): void {
-    this.find<Value>(entryName)?.updateLoadedValue(update);
+  updateLoadedValue<Value>(
+    entryName: string,
+    update: (currentValue: Value) => Value,
+    options?: { shouldCache?: boolean },
+  ): Promise<void> {
+    return this.find<Value>(entryName)?.updateLoadedValue(update, options) ?? Promise.resolve();
   }
 
   recheckIfStale(entryName: string): void {

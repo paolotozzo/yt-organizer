@@ -183,4 +183,39 @@ describe('YoutubeResourceStore', () => {
       expect(old.fetchFreshValue).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('keeping more than the fresh value in the cache', () => {
+    it('caches a changed value when asked, keeping its age', async () => {
+      const storedAt = Date.now();
+      const { store, definition, getStoredEntry } = buildStore({ storedAt, value: 'cached' });
+      store.watch(definition);
+      await settle();
+
+      await store.updateLoadedValue<string>(ENTRY_NAME, (value) => `${value}+more`);
+      expect(getStoredEntry()).toEqual({ storedAt, value: 'cached' });
+
+      await store.updateLoadedValue<string>(ENTRY_NAME, (value) => `${value}+saved`, {
+        shouldCache: true,
+      });
+      expect(getStoredEntry()).toEqual({ storedAt, value: 'cached+more+saved' });
+    });
+
+    it('combines a fresh value with the cached entry, unless the result is too big', async () => {
+      const built = buildStore({ storedAt: Date.now() - 2 * HOUR, value: 'cached' });
+      const definition: YoutubeResourceDefinition<string> = {
+        ...built.definition,
+        combineWithCachedEntry: (cachedEntry, freshValue) => `${freshValue}+${cachedEntry.value}`,
+        fitsInCache: (value) => value.length <= 20,
+      };
+      built.store.watch(definition);
+      await settle();
+      expect(built.getStoredEntry()?.value).toBe('fresh+cached');
+
+      await built.store.refresh(definition);
+      // "fresh+fresh+cached" fits; one more round would not.
+      expect(built.getStoredEntry()?.value).toBe('fresh+fresh+cached');
+      await built.store.refresh(definition);
+      expect(built.getStoredEntry()?.value).toBe('fresh');
+    });
+  });
 });

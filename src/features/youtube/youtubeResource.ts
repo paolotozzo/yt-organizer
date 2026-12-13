@@ -56,6 +56,18 @@ export type YoutubeResourceDefinition<Value> = {
    * further pages already loaded. Defaults to the newer value.
    */
   mergeNewerValue?: (shownValue: Value, newerValue: Value) => Value;
+  /**
+   * The value to cache when a fresh one arrives, given the entry cached before, e.g. to keep
+   * the further pages saved earlier, so they still show when YouTube can't be asked. Defaults
+   * to the fresh value.
+   */
+  combineWithCachedEntry?: (
+    cachedEntry: CachedEntry<Value>,
+    freshValue: Value,
+    now: number,
+  ) => Value;
+  /** Whether a value may be cached, e.g. not too big. One that may not keeps the older copy. */
+  fitsInCache?: (value: Value) => boolean;
 };
 
 export type YoutubeResourceCache<Value> = {
@@ -157,12 +169,25 @@ export class YoutubeResource<Value> {
     this.publish({ isRefreshing: false });
   }
 
-  /** Changes the loaded value in memory only, e.g. to append another page. */
-  updateLoadedValue(update: (currentValue: Value) => Value): void {
+  /**
+   * Changes the loaded value, e.g. to append another page. With `shouldCache`, the cached copy
+   * becomes the changed value too, keeping the age of the value it changed.
+   */
+  async updateLoadedValue(
+    update: (currentValue: Value) => Value,
+    { shouldCache = false }: { shouldCache?: boolean } = {},
+  ): Promise<void> {
     const { state } = this.snapshot;
 
-    if (state.status === 'loaded') {
-      this.publish({ state: { status: 'loaded', value: update(state.value) } });
+    if (state.status !== 'loaded') {
+      return;
+    }
+
+    const value = update(state.value);
+    this.publish({ state: { status: 'loaded', value } });
+
+    if (shouldCache && this.shownValueUpdatedAt !== null) {
+      await this.writeToCacheIfItFits({ storedAt: this.shownValueUpdatedAt, value });
     }
   }
 
@@ -276,7 +301,10 @@ export class YoutubeResource<Value> {
       const value = await fetchFreshValue();
       const storedAt = this.now();
       // Cached before it shows: whoever sees the value may rely on the cached copy.
-      await this.options.cache.write({ storedAt, value: prepareForCache(value) });
+      await this.options.cache.write({
+        storedAt,
+        value: prepareForCache(await this.combineWithCachedEntry(value, storedAt)),
+      });
       this.resetRetries();
       this.showNewerValue({ storedAt, value });
     } catch (error) {
@@ -284,6 +312,40 @@ export class YoutubeResource<Value> {
       this.reportProblem(error instanceof YoutubeApiError ? error.message : fallbackErrorMessage, {
         isBlocked: isBlockingProblem(error),
       });
+    }
+  }
+
+  /** The fresh value with what is worth keeping from the cached one, if it fits in the cache. */
+  private async combineWithCachedEntry(freshValue: Value, now: number): Promise<Value> {
+    const { combineWithCachedEntry, fitsInCache = fitsAnywhere } = this.options.definition;
+
+    if (!combineWithCachedEntry) {
+      return freshValue;
+    }
+
+    try {
+      const cachedEntry = await this.options.cache.read();
+      const combinedValue = cachedEntry
+        ? combineWithCachedEntry(cachedEntry, freshValue, now)
+        : freshValue;
+      return fitsInCache(combinedValue) ? combinedValue : freshValue;
+    } catch (error) {
+      console.warn(`Could not read the cached "${this.options.definition.entryName}"`, error);
+      return freshValue;
+    }
+  }
+
+  private async writeToCacheIfItFits({ storedAt, value }: CachedEntry<Value>): Promise<void> {
+    const { prepareForCache = keepValueAsIs, fitsInCache = fitsAnywhere } = this.options.definition;
+
+    if (!fitsInCache(value)) {
+      return;
+    }
+
+    try {
+      await this.options.cache.write({ storedAt, value: prepareForCache(value) });
+    } catch (error) {
+      console.warn(`Could not cache "${this.options.definition.entryName}"`, error);
     }
   }
 
@@ -368,6 +430,10 @@ export class YoutubeResource<Value> {
       this.options.onChange();
     }
   }
+}
+
+function fitsAnywhere(): boolean {
+  return true;
 }
 
 function keepValueAsIs<Value>(value: Value): Value {

@@ -42,6 +42,12 @@ export type PlaylistVideo = ChannelVideo & {
 export type VideosPage<Video extends ChannelVideo = ChannelVideo> = {
   videos: Video[];
   nextPageToken: string | null;
+  /**
+   * When the oldest of the videos after the first page were fetched, in epoch milliseconds;
+   * absent while only the first page is loaded. Their copy may be kept 30 days at most (see
+   * apiDataRetention.ts), however often the first page is refreshed.
+   */
+  olderPagesFetchedAt?: number;
 };
 
 /** One page of a channel's uploads, newest first. */
@@ -80,7 +86,9 @@ function isVideosPage<Video extends ChannelVideo>(
   return (
     Array.isArray(candidate.videos) &&
     candidate.videos.every(isVideo) &&
-    (candidate.nextPageToken === null || typeof candidate.nextPageToken === 'string')
+    (candidate.nextPageToken === null || typeof candidate.nextPageToken === 'string') &&
+    (candidate.olderPagesFetchedAt === undefined ||
+      typeof candidate.olderPagesFetchedAt === 'number')
   );
 }
 

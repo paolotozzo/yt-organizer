@@ -12,8 +12,13 @@ import { useYoutubeResourceStore } from './YoutubeResourcesProvider';
 export type UsedYoutubeResource<Value> = YoutubeResourceSnapshot<Value> & {
   /** Fetches from YouTube, ignoring the cache. A failure ends up in `problem`. */
   refresh: () => Promise<void>;
-  /** Changes the loaded value in memory only, e.g. to append another page. */
-  updateLoadedValue: (update: (currentValue: Value) => Value) => void;
+  /**
+   * Changes the loaded value, e.g. to append another page; in memory only unless `shouldCache`.
+   */
+  updateLoadedValue: (
+    update: (currentValue: Value) => Value,
+    options?: { shouldCache?: boolean },
+  ) => Promise<void>;
 };
 
 type UseYoutubeResourceOptions = {
@@ -47,7 +52,8 @@ export function useYoutubeResource<Value>(
 
   const refresh = useCallback(() => store.refresh(entryDefinition), [entryDefinition, store]);
   const updateLoadedValue = useCallback(
-    (update: (currentValue: Value) => Value) => store.updateLoadedValue(entryName, update),
+    (update: (currentValue: Value) => Value, options?: { shouldCache?: boolean }) =>
+      store.updateLoadedValue(entryName, update, options),
     [entryName, store],
   );
 

@@ -23,5 +23,6 @@ export function mergeNewerFirstPage<Video extends ChannelVideo>(
   return {
     videos: [...newerPage.videos, ...olderVideos],
     nextPageToken: loadedPages.nextPageToken,
+    olderPagesFetchedAt: loadedPages.olderPagesFetchedAt,
   };
 }

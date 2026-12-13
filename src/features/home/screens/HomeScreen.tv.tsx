@@ -4,13 +4,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { StatusView } from '@/components/StatusView';
 import { TvButton } from '@/components/tv/TvButton';
 import { type TvChoice, TvChoiceDialog } from '@/components/tv/TvChoiceDialog';
-import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import { TvFocusRow } from '@/components/tv/TvFocusRow';
 import { describeDataStatus } from '@/features/dataStatus/describeDataStatus';
 import { useContinueWatching } from '@/features/home/useContinueWatching';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
-import { useTvStartFocus } from '@/features/navigation/tvMainTabsFocus';
-import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
@@ -36,13 +33,11 @@ const LATEST_VIDEOS_PER_TOPIC = 10;
 /**
  * Home on Google TV, where the app opens, with the same content as the phone's: videos to
  * continue, the random viewing plan sized to the time picked with the time selector, as a row to
- * play through, then the newest videos of each topic. The app starts with the focus on the first
- * video.
+ * play through, then the newest videos of each topic. The app starts on Home's menu item, beside
+ * it.
  */
 export function HomeScreen() {
   const inbox = useChannelInbox();
-  const hasFailed = inbox.subscriptionsState.status === 'failed';
-  useTvStartFocus({ target: null, hasNothingToFocus: hasFailed });
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
     return <StatusView status="loading" message="Preparing your day…" />;
@@ -65,9 +60,7 @@ function HomeBriefingView() {
   const briefing = useTodayBriefing();
   const { subscribedChannels } = useChannelInbox();
   const { playVideo } = useWatchQueue();
-  const { isLoaded: isWatchProgressLoaded } = useWatchProgress();
   const unfinishedVideos = useContinueWatching();
-  const [firstCardView, setFirstCardView] = useState<TvFocusableView | null>(null);
   const now = useCurrentTime();
   const { feeds, isPlanReady } = briefing;
   const channelsById = useMemo(
@@ -118,20 +111,6 @@ function HomeBriefingView() {
     ],
     [briefing.plan, feeds.hasReadCache, isPlanReady, planVideos, topicRows, unfinishedVideos],
   );
-  const hasCheckedForVideos =
-    feeds.hasReadCache && feeds.checkProgress === null && !briefing.isCheckingForShorts;
-
-  useTvStartFocus({
-    // The queue comes first, then Continue watching, so the start waits until both are known.
-    target:
-      isWatchProgressLoaded && (isPlanReady || briefing.channelCount === 0)
-        ? firstCardView
-        : null,
-    hasNothingToFocus:
-      isWatchProgressLoaded &&
-      rows.length === 0 &&
-      (briefing.channelCount === 0 || hasCheckedForVideos),
-  });
 
   const firstUnwatchedItem = briefing.plan.items.find((item) => !item.isWatched);
   const playAll = useCallback(() => {
@@ -197,13 +176,7 @@ function HomeBriefingView() {
 
   return (
     <View style={styles.screen}>
-      <TvVideoRowList
-        rows={rows}
-        now={now}
-        onPlay={playVideo}
-        header={header}
-        onFirstCardView={setFirstCardView}
-      />
+      <TvVideoRowList rows={rows} now={now} onPlay={playVideo} header={header} />
     </View>
   );
 }

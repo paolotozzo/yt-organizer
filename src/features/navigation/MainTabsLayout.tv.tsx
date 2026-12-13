@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, Tabs, useIsFocused } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
@@ -44,8 +44,8 @@ const TV_MENU_ITEMS: readonly TvMenuItem[] = [
  * focus moves through the sections; once the focus goes into a screen, the menu folds to its
  * icons and the screen takes the space. Focus follows one model, the same as the YouTube app's:
  *
- * - The app starts in Home, on its first video (see useTvStartFocus). While Home is still
- *   loading the focus waits on Home's menu item, and after a moment the menu unfolds there.
+ * - The app starts on Home's item in the unfolded menu, with Home beside it; right or OK goes
+ *   into Home.
  * - The menu and the screen are two focus areas. Focus leaves the screen only by its left edge,
  *   into the menu; up, down and right at the screen's edges keep it where it is.
  * - Focus entering the menu, by pressing left or Back, lands straight on the open section's item,
@@ -60,8 +60,6 @@ const TV_MENU_ITEMS: readonly TvMenuItem[] = [
  */
 export function MainTabsLayout() {
   const [hasMenuFocus, setHasMenuFocus] = useState(false);
-  const [isStartFocusPending, setIsStartFocusPending] = useState(true);
-  const endStartFocus = useCallback(() => setIsStartFocusPending(false), []);
   const screenBackHandlerRef = useRef<TvScreenBackHandler | null>(null);
   const openScreenAreaRef = useRef<TvFocusableView | null>(null);
 
@@ -70,8 +68,6 @@ export function MainTabsLayout() {
       hasMenuFocus={hasMenuFocus}
       screenBackHandlerRef={screenBackHandlerRef}
       openScreenAreaRef={openScreenAreaRef}
-      isStartFocusPending={isStartFocusPending}
-      endStartFocus={endStartFocus}
     >
       <Tabs
         tabBar={(props) => (
@@ -79,8 +75,6 @@ export function MainTabsLayout() {
             {...props}
             hasMenuFocus={hasMenuFocus}
             onMenuFocusChange={setHasMenuFocus}
-            isStartFocusPending={isStartFocusPending}
-            endStartFocus={endStartFocus}
             screenBackHandlerRef={screenBackHandlerRef}
             openScreenAreaRef={openScreenAreaRef}
           />
@@ -126,31 +120,9 @@ const HOME_ROUTE_NAME = 'index';
 type TvSideMenuProps = BottomTabBarProps & {
   hasMenuFocus: boolean;
   onMenuFocusChange: (hasMenuFocus: boolean) => void;
-  /** True from the app's start until the focus goes into Home or is moved (see useTvStartFocus). */
-  isStartFocusPending: boolean;
-  endStartFocus: () => void;
   screenBackHandlerRef: React.RefObject<TvScreenBackHandler | null>;
   openScreenAreaRef: React.RefObject<TvFocusableView | null>;
 };
-
-/** How long the start may wait for Home before the menu, which has the focus, unfolds. */
-const START_WAIT_BEFORE_UNFOLDING_MS = 600;
-
-/** True once the app has waited a while at the start for Home to show something to focus. */
-function useIsStartWaitLong(isStartingInHome: boolean): boolean {
-  const [isStartWaitLong, setIsStartWaitLong] = useState(false);
-
-  useEffect(() => {
-    if (!isStartingInHome) {
-      return;
-    }
-
-    const timeout = setTimeout(() => setIsStartWaitLong(true), START_WAIT_BEFORE_UNFOLDING_MS);
-    return () => clearTimeout(timeout);
-  }, [isStartingInHome]);
-
-  return isStartWaitLong;
-}
 
 /**
  * The side menu, one focus area (see MainTabsLayout). The menu guide's destination is always the
@@ -158,8 +130,7 @@ function useIsStartWaitLong(isStartingInHome: boolean): boolean {
  * while the menu already has the focus opens the item's section.
  *
  * The menu sits beside the screens, never over them: unfolded while it has the focus, folded to
- * its icons while the focus is in a screen. At the start the focus waits in the menu on its way
- * into Home; the menu stays folded for a moment so that a quick start doesn't flash it open.
+ * its icons while the focus is in a screen.
  *
  * Items are keyed by route name, not route key: the tab navigator gives a section a new key the
  * first time it opens, and a new React key remounted the focused item, dropping the focus.
@@ -169,18 +140,14 @@ function TvSideMenu({
   navigateToTab,
   hasMenuFocus,
   onMenuFocusChange,
-  isStartFocusPending,
-  endStartFocus,
   screenBackHandlerRef,
   openScreenAreaRef,
 }: TvSideMenuProps) {
   const areTabsOnScreen = useIsFocused();
   const hasMenuFocusRef = useRef(false);
   const openRouteName = state.routes[state.index]?.name;
-  const isStartingInHome = isStartFocusPending && openRouteName === HOME_ROUTE_NAME;
-  const isStartWaitLong = useIsStartWaitLong(isStartingInHome);
   /** The menu shows its labels, beside the screen. */
-  const isUnfolded = hasMenuFocus && (!isStartingInHome || isStartWaitLong);
+  const isUnfolded = hasMenuFocus;
   // The tab navigator updates its state a few frames after navigateToTab. Until then the item the
   // focus just left would still render as the open section, a visible flash on the TV. So a move
   // within the menu marks its target open at once, in the same render as the focus change.
@@ -213,10 +180,6 @@ function TvSideMenu({
   function handleMenuFocusChange(isMenuFocused: boolean) {
     hasMenuFocusRef.current = isMenuFocused;
     onMenuFocusChange(isMenuFocused);
-
-    if (!isMenuFocused) {
-      endStartFocus();
-    }
   }
 
   useEffect(() => {
@@ -254,7 +217,6 @@ function TvSideMenu({
     }
 
     if (hasMenuFocusRef.current) {
-      endStartFocus();
       setMenuMove({ from: openRouteName, to: routeName });
       navigateToTab(routeKey);
     }

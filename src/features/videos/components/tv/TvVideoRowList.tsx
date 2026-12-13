@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { tvSpacing } from '@/theme/tvTheme';
 
@@ -21,22 +20,13 @@ type TvVideoRowListProps = {
   header?: ReactElement;
   /** Shown instead of the rows when there are none. */
   emptyContent?: ReactElement;
-  /** Called with the first row's first card, e.g. to send the focus to it. */
-  onFirstCardView?: (view: TvFocusableView | null) => void;
 };
 
 /**
  * Rows of videos stacked vertically, virtualized so only the rows near the screen are mounted:
  * a Chromecast has little memory, and every mounted thumbnail costs some.
  */
-export function TvVideoRowList({
-  rows,
-  now,
-  onPlay,
-  header,
-  emptyContent,
-  onFirstCardView,
-}: TvVideoRowListProps) {
+export function TvVideoRowList({ rows, now, onPlay, header, emptyContent }: TvVideoRowListProps) {
   return (
     <FlatList
       data={rows}
@@ -47,13 +37,7 @@ export function TvVideoRowList({
         // to the very top, and the first row to the bottom edge, which keeps the list at the top
         // whenever the header and the first row fit on screen together.
         <View {...(index === 0 ? SNAP_ROW_TO_END : SNAP_ROW_TO_START)}>
-          <TvVideoRow
-            title={item.title}
-            videos={item.videos}
-            now={now}
-            onPlay={onPlay}
-            onFirstCardView={index === 0 ? onFirstCardView : undefined}
-          />
+          <TvVideoRow title={item.title} videos={item.videos} now={now} onPlay={onPlay} />
         </View>
       )}
       ListHeaderComponent={header ? <View {...SNAP_TO_TOP}>{header}</View> : undefined}

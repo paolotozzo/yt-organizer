@@ -20,9 +20,6 @@ type TvMainTabsFocusContextValue = {
   screenBackHandlerRef: React.RefObject<TvScreenBackHandler | null>;
   /** The open section's focus area, so the menu can send the focus back into it. */
   openScreenAreaRef: React.RefObject<TvFocusableView | null>;
-  /** True from the app's start until the focus first settles (see useTvStartFocus). */
-  isStartFocusPending: boolean;
-  endStartFocus: () => void;
 };
 
 const TvMainTabsFocusContext = createContext<TvMainTabsFocusContextValue | null>(null);
@@ -34,8 +31,6 @@ export function TvMainTabsFocusProvider({
   hasMenuFocus,
   screenBackHandlerRef,
   openScreenAreaRef,
-  isStartFocusPending,
-  endStartFocus,
   children,
 }: TvMainTabsFocusProviderProps) {
   return (
@@ -44,8 +39,6 @@ export function TvMainTabsFocusProvider({
         hasMenuFocus,
         screenBackHandlerRef,
         openScreenAreaRef,
-        isStartFocusPending,
-        endStartFocus,
       }}
     >
       {children}
@@ -96,35 +89,6 @@ export function useTvScreenBackHandler(handler: TvScreenBackHandler): void {
       }
     };
   }, [isSectionOpen, screenBackHandlerRef]);
-}
-
-type TvStartFocus = {
-  /** Where the app starts, once it shows. */
-  target: TvFocusableView | null;
-  /** The screen turned out to have nothing to start on: the focus stays in the menu. */
-  hasNothingToFocus: boolean;
-};
-
-/**
- * Starts the app with the focus in Home instead of in the menu. Until the target shows, the focus
- * waits on Home's item in the folded menu; a press that moves it first wins.
- */
-export function useTvStartFocus({ target, hasNothingToFocus }: TvStartFocus): void {
-  const { isStartFocusPending, endStartFocus } = useTvMainTabsFocus();
-  const isSectionOpen = useIsFocused();
-
-  useEffect(() => {
-    if (!isStartFocusPending || !isSectionOpen) {
-      return;
-    }
-
-    if (target) {
-      // Leaving the menu ends the start.
-      target.requestTVFocus?.();
-    } else if (hasNothingToFocus) {
-      endStartFocus();
-    }
-  }, [endStartFocus, hasNothingToFocus, isSectionOpen, isStartFocusPending, target]);
 }
 
 /**

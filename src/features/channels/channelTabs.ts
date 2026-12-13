@@ -35,7 +35,7 @@ const UPLOADS_TABS: Record<
  * Both tabs split the same uploads, so a tab whose kind of video is rare loads a few more
  * pages on its own (2 quota units each) rather than showing a nearly empty list.
  */
-const UPLOADS_FILL_OPTIONS = { minimumVisibleCount: 8, maxAutoLoadedPages: 5 } as const;
+const UPLOADS_FILL_OPTIONS = { minimumVisibleCount: 8, maxAutoLoadedPages: 2 } as const;
 
 /**
  * The uploads one tab shows: the channel's longer videos, or only its Shorts. They come from

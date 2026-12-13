@@ -12,6 +12,7 @@ import {
 } from '@/features/player/components/EmbeddedYoutubePlayer';
 import { TvPlayerControlStrip } from '@/features/player/components/tv/TvPlayerControlStrip';
 import { TvVideoDescriptionPanel } from '@/features/player/components/tv/TvVideoDescriptionPanel';
+import { TvVideoSharePanel } from '@/features/player/components/tv/TvVideoSharePanel';
 import {
   useReleasePlayerReportsOnBlur,
   useWatchProgress,
@@ -36,14 +37,17 @@ const PLAYBACK_RATES: readonly number[] = [1, 1.25, 1.5, 2, 0.75];
 /** A playback failure belongs to the video it happened on, so the next video gets a fresh try. */
 type PlaybackError = { videoId: string; errorCode: number };
 
+/** What shows beside the shrunk video. */
+type SidePanel = 'description' | 'share';
+
 /**
  * The Google TV player: YouTube's embedded player filling the screen, driven by the remote.
  * Any button brings up a control strip below the video (see useTvPlayerControls), with the
- * video's chapters when its description lists them, and a Description button that shrinks the
- * video beside a panel with its details (see TvVideoDescriptionPanel); select or
- * play/pause toggles playback, and Back returns to the list. The rest of the row it was opened
- * from plays next on its own, after a short countdown. Videos that can't be embedded open in the
- * YouTube app instead.
+ * video's chapters when its description lists them, and Description and Share buttons that shrink
+ * the video beside a panel with its details or a QR code of its link (see TvPlayerSidePanel);
+ * select or play/pause toggles playback, and Back returns to the list. The rest of the row it was
+ * opened from plays next on its own, after a short countdown. Videos that can't be embedded open
+ * in the YouTube app instead.
  */
 export function WatchVideoScreen() {
   const { videoId } = useLocalSearchParams<{ videoId: string }>();
@@ -104,15 +108,16 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
   const currentError = playbackError?.videoId === video.videoId ? playbackError : null;
   const canPlayHere = video.isEmbeddable !== false && currentError === null;
 
-  const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
+  const [openPanel, setOpenPanel] = useState<SidePanel | null>(null);
+  const isPanelOpen = openPanel !== null;
   const controls = useTvPlayerControls(
     playerRef,
     video.videoId,
-    canPlayHere && !isCountingDown && !isDescriptionOpen,
+    canPlayHere && !isCountingDown && !isPanelOpen,
   );
   const { showControls, seekTo, statusStore } = controls;
-  const closeDescription = useCallback(() => {
-    setIsDescriptionOpen(false);
+  const closePanel = useCallback(() => {
+    setOpenPanel(null);
     // Back on the strip, as in YouTube's TV app, rather than on the hidden focus holder.
     showControls();
   }, [showControls]);
@@ -145,14 +150,14 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
       switchToVideo(nextVideo.videoId);
     }
   });
-  const openDescription = useCallback(() => setIsDescriptionOpen(true), []);
+  const openDescription = useCallback(() => setOpenPanel('description'), []);
+  const openSharing = useCallback(() => setOpenPanel('share'), []);
   const seekToChapter = useCallback(
     (chapter: VideoChapter) => seekTo(chapter.startSeconds),
     [seekTo],
   );
 
-  const isFocusHolderInUse =
-    !controls.areControlsVisible && !isCountingDown && !isDescriptionOpen;
+  const isFocusHolderInUse = !controls.areControlsVisible && !isCountingDown && !isPanelOpen;
   const focusHolderRef = useRef<TvFocusableView | null>(null);
   const focusHolderFocus = useTvFocusWhen(focusHolderRef, isFocusHolderInUse);
 
@@ -174,8 +179,8 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
   }
 
   return (
-    <View style={[styles.screen, isDescriptionOpen && styles.screenWithPanel]}>
-      <View style={[styles.video, isDescriptionOpen && styles.videoBesidePanel]}>
+    <View style={[styles.screen, isPanelOpen && styles.screenWithPanel]}>
+      <View style={[styles.video, isPanelOpen && styles.videoBesidePanel]}>
         <EmbeddedYoutubePlayer
           ref={playerRef}
           videoId={video.videoId}
@@ -219,18 +224,21 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
         onCyclePlaybackRate={cyclePlaybackRate}
         onOpenInYoutube={openInYoutube}
         onShowDescription={openDescription}
+        onShare={openSharing}
         chapters={chapters}
         onChapterSelect={seekToChapter}
       />
 
-      {isDescriptionOpen ? (
+      {openPanel === 'description' ? (
         <TvVideoDescriptionPanel
           video={video}
           description={description}
           hasDescriptionFailed={hasDescriptionFailed}
           now={now}
-          onClose={closeDescription}
+          onClose={closePanel}
         />
+      ) : openPanel === 'share' ? (
+        <TvVideoSharePanel video={video} onClose={closePanel} />
       ) : null}
 
       {isCountingDown ? (
@@ -287,7 +295,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.videoBackdrop,
   },
-  // With the description open, the video shrinks to a 16:9 box on the left, as in YouTube's TV app.
+  // With a panel open, the video shrinks to a 16:9 box on the left, as in YouTube's TV app.
   screenWithPanel: {
     flexDirection: 'row',
     alignItems: 'center',

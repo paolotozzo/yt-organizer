@@ -5,10 +5,10 @@ import type { ChannelVideo, VideosPage } from './channelVideo';
 import { mergeNewerFirstPage } from './mergeNewerFirstPage';
 
 /**
- * A list keeps at most this many videos on the device, five pages of 20: enough for the pages
- * a person scrolls through and for a Videos tab that loads more to make up for its Shorts.
+ * A list keeps at most this many videos on the device, three pages of 50: enough for the
+ * pages a person scrolls through and for a Videos tab that loads more to make up for its Shorts.
  */
-export const MAX_CACHED_VIDEOS = 100;
+export const MAX_CACHED_VIDEOS = 150;
 
 /** Whether the list is small enough to keep on the device. */
 export function fitsInVideoCache(page: VideosPage): boolean {

@@ -9,7 +9,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
 import type { ChannelPlaylist } from '@/features/playlists/channelPlaylist';
 import { useChannelPlaylists } from '@/features/playlists/useChannelPlaylists';
-import { TV_VIDEO_GRID_COLUMNS } from '@/features/videos/components/tv/TvPagedVideoGrid';
+import { TV_VIDEO_GRID_COLUMNS } from '@/features/videos/components/tv/TvVideoGrid';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 

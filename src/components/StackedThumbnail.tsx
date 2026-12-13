@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Image } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
 import { colors } from '@/theme/colors';
@@ -10,6 +10,13 @@ type StackedThumbnailProps = {
   /** Shown in a small badge in the corner, saying what kind of collection this is. */
   badgeIconName: IconName;
   width: number;
+  /**
+   * False leaves the card behind in one plain color. Blurring an image for each card is too much
+   * for a Chromecast.
+   */
+  tintsBackCard?: boolean;
+  /** Border only, e.g. to mark the focused card on the TV. */
+  frontCardStyle?: StyleProp<ViewStyle>;
 };
 
 const ASPECT_RATIO = 16 / 9;
@@ -25,9 +32,16 @@ const TINT_BLUR_RADIUS = 40;
 
 /**
  * A rounded thumbnail with a narrower card peeking out above it, like the top video of a
- * deck. The card behind is the same image blurred into a muted tint of its colors.
+ * deck, standing for a collection of videos. The card behind is the same image blurred into a
+ * muted tint of its colors.
  */
-export function StackedThumbnail({ imageUrl, badgeIconName, width }: StackedThumbnailProps) {
+export function StackedThumbnail({
+  imageUrl,
+  badgeIconName,
+  width,
+  tintsBackCard = true,
+  frontCardStyle,
+}: StackedThumbnailProps) {
   const height = width / ASPECT_RATIO;
   const peekHeight = Math.round(height * PEEK_FRACTION);
   const backCardInset = Math.round(width * BACK_CARD_INSET_FRACTION);
@@ -40,7 +54,7 @@ export function StackedThumbnail({ imageUrl, badgeIconName, width }: StackedThum
           { left: backCardInset, right: backCardInset, height: peekHeight + CORNER_RADIUS },
         ]}
       >
-        {imageUrl ? (
+        {imageUrl && tintsBackCard ? (
           <>
             <Image
               source={{ uri: imageUrl }}
@@ -55,7 +69,7 @@ export function StackedThumbnail({ imageUrl, badgeIconName, width }: StackedThum
       </View>
       {/* Cuts the gap line out of the card behind, just above the front card. */}
       <View style={[styles.layerGap, { top: peekHeight - LAYER_GAP, height: height + LAYER_GAP }]} />
-      <View style={[styles.frontCard, { height }]}>
+      <View style={[styles.frontCard, { height }, frontCardStyle]}>
         {imageUrl ? (
           <Image
             source={{ uri: imageUrl }}

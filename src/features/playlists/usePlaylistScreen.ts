@@ -12,7 +12,7 @@ import { usePlaylistVideos } from '@/features/videos/usePlaylistVideos';
 type PlaylistScreenParams = {
   playlistId: string;
   title?: string;
-  /** The channel whose page the playlist was opened from. */
+  /** The channel whose page the playlist was opened from; absent for the user's own playlists. */
   channelId?: string;
 };
 

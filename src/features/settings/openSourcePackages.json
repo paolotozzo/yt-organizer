@@ -2508,6 +2508,12 @@
     "url": "https://github.com/terkelg/prompts"
   },
   {
+    "name": "qrcode-generator",
+    "version": "2.0.4",
+    "license": "MIT",
+    "url": "https://github.com/kazuhikoarase/qrcode-generator"
+  },
+  {
     "name": "range-parser",
     "version": "1.2.1",
     "license": "MIT",

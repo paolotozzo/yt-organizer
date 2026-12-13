@@ -6,7 +6,7 @@ import { TvFocusRow } from '@/components/tv/TvFocusRow';
 import { TvGrid } from '@/components/tv/TvGrid';
 import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
-import { TV_VIDEO_GRID_COLUMNS } from '@/features/videos/components/tv/TvPagedVideoGrid';
+import { TV_VIDEO_GRID_COLUMNS } from '@/features/videos/components/tv/TvVideoGrid';
 import { TvVideoCard } from '@/features/videos/components/tv/TvVideoCard';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';

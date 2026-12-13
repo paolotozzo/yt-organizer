@@ -37,6 +37,7 @@ type TvPlayerControlStripProps = {
   onCyclePlaybackRate: () => void;
   onOpenInYoutube: () => void;
   onShowDescription: () => void;
+  onShare: () => void;
   /** The video's chapters; empty when it has none, which leaves out the chapter row and marks. */
   chapters: readonly VideoChapter[];
   onChapterSelect: (chapter: VideoChapter) => void;
@@ -45,10 +46,11 @@ type TvPlayerControlStripProps = {
 /**
  * The TV player's controls, below the video: what's playing, a progress bar that left and right
  * move along (hold to go faster), and buttons for the previous and next video of the list,
- * play/pause, playback speed, opening the video in the YouTube app and its description panel. A video with chapters also
- * shows the chapter at the shown position beside its title, marks where chapters start on the
- * progress bar, and lists the chapters in a row below the buttons. The strip sits below the
- * video, never over it, since YouTube doesn't allow drawing over its embedded player.
+ * play/pause, playback speed, opening the video in the YouTube app, its description panel and
+ * sharing it. A video with chapters also shows the chapter at the shown position beside its title,
+ * marks where chapters start on the progress bar, and lists the chapters in a row below the
+ * buttons. The strip sits below the video, never over it, since YouTube doesn't allow drawing over
+ * its embedded player.
  *
  * The remote's moves are set explicitly: from the progress bar, down goes to play/pause, and left,
  * right and up stay on it (they seek or do nothing); from the buttons, up returns to the bar and
@@ -76,6 +78,7 @@ export const TvPlayerControlStrip = memo(function TvPlayerControlStrip({
   onCyclePlaybackRate,
   onOpenInYoutube,
   onShowDescription,
+  onShare,
   chapters,
   onChapterSelect,
 }: TvPlayerControlStripProps) {
@@ -174,6 +177,14 @@ export const TvPlayerControlStrip = memo(function TvPlayerControlStrip({
           label="Show the description"
           caption="Description"
           onPress={onShowDescription}
+        />
+        <ControlButton
+          upTarget={progressBarTag}
+          downTarget={currentChapterTag}
+          iconName="share-variant-outline"
+          label="Share the video"
+          caption="Share"
+          onPress={onShare}
         />
       </View>
 

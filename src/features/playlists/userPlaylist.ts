@@ -3,6 +3,8 @@ export type UserPlaylist = {
   playlistId: string;
   title: string;
   itemCount: number;
+  /** The playlist's cover on YouTube; null while the playlist is empty. */
+  thumbnailUrl: string | null;
   privacyStatus: 'public' | 'unlisted' | 'private';
 };
 
@@ -22,6 +24,8 @@ function isUserPlaylist(value: unknown): value is UserPlaylist {
     typeof candidate.playlistId === 'string' &&
     typeof candidate.title === 'string' &&
     typeof candidate.itemCount === 'number' &&
+    // Also turns down lists cached before covers were kept, so they are fetched again.
+    (candidate.thumbnailUrl === null || typeof candidate.thumbnailUrl === 'string') &&
     (candidate.privacyStatus === 'public' ||
       candidate.privacyStatus === 'unlisted' ||
       candidate.privacyStatus === 'private')

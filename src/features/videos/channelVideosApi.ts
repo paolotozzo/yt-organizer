@@ -10,8 +10,11 @@ import {
   type YoutubePlayerPart,
 } from './videoShape';
 
-/** Videos per page. Each page costs 2 quota units: one for the playlist, one for details. */
-const VIDEOS_PER_PAGE = 20;
+/**
+ * Videos per page, the most YouTube allows. Each page costs 2 quota units whatever its size: one
+ * for the playlist, one for details.
+ */
+const VIDEOS_PER_PAGE = 50;
 
 type YoutubeThumbnail = { url?: string };
 type YoutubeThumbnails = {

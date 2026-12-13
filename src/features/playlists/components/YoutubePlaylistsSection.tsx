@@ -3,10 +3,10 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
+import { describeUserPlaylist } from '@/features/playlists/describeUserPlaylist';
 import { useSaveToPlaylists } from '@/features/playlists/useSaveToPlaylists';
 import { useUserPlaylists } from '@/features/playlists/useUserPlaylists';
-import type { UserPlaylist } from '@/features/playlists/userPlaylist';
-import { SaveTargetOption, formatVideoCount } from '@/features/videos/components/SaveTargetOption';
+import { SaveTargetOption } from '@/features/videos/components/SaveTargetOption';
 import { saveSheetStyles } from '@/features/videos/components/saveSheetStyles';
 import { colors } from '@/theme/colors';
 
@@ -56,7 +56,7 @@ export function YoutubePlaylistsSection({ videoId }: { videoId: string }) {
             // A generic icon: YouTube's logo may only be used as its branding rules allow.
             iconName={playlist.privacyStatus === 'private' ? 'lock-outline' : 'playlist-play'}
             title={playlist.title}
-            details={describePlaylist(playlist)}
+            details={describeUserPlaylist(playlist)}
             status={saveStatusByPlaylistId.get(playlist.playlistId) ?? 'notSaved'}
             onPress={() => saveToPlaylist(playlist)}
           />
@@ -64,12 +64,4 @@ export function YoutubePlaylistsSection({ videoId }: { videoId: string }) {
       )}
     </View>
   );
-}
-
-function describePlaylist(playlist: UserPlaylist): string {
-  const videoCount = formatVideoCount(playlist.itemCount);
-
-  return playlist.privacyStatus === 'public'
-    ? videoCount
-    : `${videoCount} · ${playlist.privacyStatus}`;
 }

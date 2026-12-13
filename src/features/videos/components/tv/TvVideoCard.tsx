@@ -15,7 +15,7 @@ export const TV_VIDEO_CARD_WIDTH = 208;
  * YouTube's 320 x 180 thumbnail, which matches the card on a 1080p TV. The feeds give the
  * 480 x 360 one, which takes twice the memory once decoded, and a Chromecast has little to spare.
  */
-function buildTvThumbnailUrl(videoId: string): string {
+export function buildTvThumbnailUrl(videoId: string): string {
   return `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/mqdefault.jpg`;
 }
 

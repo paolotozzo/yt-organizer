@@ -8,7 +8,7 @@ import { colors } from '@/theme/colors';
 
 import { usePlaylistScreen } from '../usePlaylistScreen';
 
-/** A channel's playlist, in its own order. Its videos may come from other channels. */
+/** A channel's playlist or one of the user's own, in its own order. Its videos may come from other channels. */
 export function PlaylistScreen() {
   const { title, owningChannel, videos, getVideoChannel } = usePlaylistScreen();
 
@@ -18,7 +18,7 @@ export function PlaylistScreen() {
       <PagedVideoList
         pagedVideos={videos}
         getVideoChannel={getVideoChannel}
-        emptyMessage="This playlist has no public videos."
+        emptyMessage="This playlist has no videos to show."
       />
       <NavigationBarScrim />
     </SafeAreaView>

@@ -122,6 +122,7 @@ function toUserPlaylist(resource: PlaylistResource): UserPlaylist | null {
     playlistId: resource.id,
     title: resource.snippet?.title || 'Untitled playlist',
     itemCount: resource.contentDetails?.itemCount ?? 0,
+    thumbnailUrl: pickCoverUrl(resource),
     privacyStatus: toPrivacyStatus(resource.status?.privacyStatus),
   };
 }
@@ -131,15 +132,22 @@ function toChannelPlaylist(resource: PlaylistResource): ChannelPlaylist | null {
     return null;
   }
 
-  const thumbnails = resource.snippet?.thumbnails;
-
   return {
     playlistId: resource.id,
     title: resource.snippet?.title || 'Untitled playlist',
     itemCount: resource.contentDetails?.itemCount ?? 0,
-    thumbnailUrl:
-      thumbnails?.medium?.url ?? thumbnails?.high?.url ?? thumbnails?.default?.url ?? null,
+    thumbnailUrl: pickCoverUrl(resource),
   };
+}
+
+/** The playlist's cover. An empty playlist has none: YouTube sends a gray placeholder for it. */
+function pickCoverUrl({ snippet, contentDetails }: PlaylistResource): string | null {
+  if (!contentDetails?.itemCount) {
+    return null;
+  }
+
+  const thumbnails = snippet?.thumbnails;
+  return thumbnails?.medium?.url ?? thumbnails?.high?.url ?? thumbnails?.default?.url ?? null;
 }
 
 function toPrivacyStatus(privacyStatus: string | undefined): UserPlaylist['privacyStatus'] {

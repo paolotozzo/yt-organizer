@@ -1,12 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { useCallback, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import {
-  BackHandler,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   useTVEventHandler,
-  View,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -17,6 +14,8 @@ import { describeStatistics } from '@/features/player/components/VideoSummary';
 import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+
+import { TvPlayerSidePanel } from './TvPlayerSidePanel';
 
 /** Up and down scroll the description by this share of its visible height, as YouTube does. */
 const SCROLL_STEP_SHARE = 0.33;
@@ -32,8 +31,7 @@ type TvVideoDescriptionPanelProps = {
 
 /**
  * The video's details beside the shrunk video, like the Description panel of YouTube's TV app:
- * title, counts and date, channel, then the whole description. Up and down scroll it, and Back
- * closes it. The panel is the only thing the focus can reach while it is open.
+ * title, counts and date, channel, then the whole description. Up and down scroll it.
  */
 export function TvVideoDescriptionPanel({
   video,
@@ -45,26 +43,10 @@ export function TvVideoDescriptionPanel({
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const { handleLayout, handleContentSizeChange, handleScroll } = useStepScrolling(scrollViewRef);
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose();
-      return true;
-    });
-    return () => subscription.remove();
-  }, [onClose]);
-
   const trimmedDescription = description?.trim();
 
   return (
-    <View style={styles.panel}>
-      {/* Holds the focus, so the remote's up and down reach the scrolling below. */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Close description"
-        hasTVPreferredFocus
-        onPress={onClose}
-        style={styles.focusHolder}
-      />
+    <TvPlayerSidePanel closeLabel="Close description" onClose={onClose}>
       <ScrollView
         ref={scrollViewRef}
         onLayout={handleLayout}
@@ -81,7 +63,7 @@ export function TvVideoDescriptionPanel({
           {describeText(trimmedDescription, hasDescriptionFailed)}
         </Text>
       </ScrollView>
-    </View>
+    </TvPlayerSidePanel>
   );
 }
 
@@ -135,20 +117,6 @@ function useStepScrolling(scrollViewRef: ScrollViewRef) {
 }
 
 const styles = StyleSheet.create({
-  panel: {
-    width: '34%',
-    paddingVertical: tvSpacing.screenVertical,
-    paddingRight: tvSpacing.screenHorizontal,
-    paddingLeft: tvSpacing.medium,
-    backgroundColor: colors.background,
-  },
-  focusHolder: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: 1,
-    height: 1,
-  },
   content: {
     gap: tvSpacing.small,
     paddingBottom: tvSpacing.large,

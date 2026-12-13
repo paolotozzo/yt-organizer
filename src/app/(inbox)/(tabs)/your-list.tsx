@@ -1,1 +1,1 @@
-export { YourListScreen as default } from '@/features/savedLists/screens/YourListScreen';
+export { YourListScreen as default } from '@/features/yourList/screens/YourListScreen';

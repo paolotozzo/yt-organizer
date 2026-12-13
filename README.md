@@ -18,12 +18,15 @@ The app has four tabs, plus a player and a settings screen.
   upload or A to Z, pin topics and channels, and drag topics to reorder them. Channels with no
   topic stay under "Unassigned". A channel's page has Videos, Shorts and Playlists tabs.
 - **Topics.** Each topic as one feed: the newest uploads of all its channels, newest first.
-- **Your list.** Continue watching (videos started in the app and not finished, for 30 days)
-  and lists the user keeps in the app, such as Watch later. Saving a video can also add it to
-  one of the user's YouTube playlists.
+- **Your list.** Every list of videos as a stacked thumbnail that opens it: Continue watching
+  (videos started in the app and not finished, for 30 days), the lists the user keeps in the app,
+  such as Watch later, then the user's own YouTube playlists. YouTube's own Watch later isn't among
+  them, since YouTube doesn't let apps read it. Saving a video can also add it to a YouTube
+  playlist.
 - **Player.** Videos play in the app with YouTube's embedded player (the privacy-enhanced
   player for Made for Kids videos). It shows chapters from description timestamps and counts
-  down to the next video in a list or plan.
+  down to the next video in a list or plan. Share sends the video's link from the phone; the TV
+  shows it as a QR code to scan.
 - **Settings.** Hide Shorts, Clear cached data, Sign out, Disconnect YouTube account (revokes
   the app's Google access and deletes the user's data on the device) and Delete my data.
 
@@ -227,6 +230,7 @@ src/
   features/topics/        Topic feeds built from the channels' uploads feeds
   features/today/         The daily viewing plan
   features/savedLists/    Lists kept in the app (pure, unit tested) behind a store
+  features/yourList/      The Your list tab: lists kept in the app and YouTube playlists together
   features/playlists/     The user's and channels' YouTube playlists, saving to them
   features/dataStatus/    What screens say about checks going on and failed refreshes
   features/network/       Whether the app is offline, judged by its own requests

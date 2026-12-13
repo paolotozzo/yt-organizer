@@ -126,3 +126,28 @@ export function useOpenScreenAreaRegistration(): (view: TvFocusableView | null) 
     [isSectionOpen, openScreenAreaRef],
   );
 }
+
+type TvScreenFirstFocusContextValue = {
+  setFirstFocusTarget: (view: TvFocusableView | null) => void;
+};
+
+/** Provided by each section's focus area (see TvScreenFocusArea in MainTabsLayout.tv.tsx). */
+export const TvScreenFirstFocusContext = createContext<TvScreenFirstFocusContextValue | null>(null);
+
+/**
+ * Where the focus lands the first time it enters the section from the menu, e.g. Home's first
+ * video. Without one, the focus goes to the section's first control, which can be a button off
+ * to the side. Later entries go back to where the focus was last.
+ */
+export function useTvScreenFirstFocus(target: TvFocusableView | null): void {
+  const setFirstFocusTarget = useContext(TvScreenFirstFocusContext)?.setFirstFocusTarget;
+
+  useEffect(() => {
+    if (!setFirstFocusTarget) {
+      return;
+    }
+
+    setFirstFocusTarget(target);
+    return () => setFirstFocusTarget(null);
+  }, [setFirstFocusTarget, target]);
+}

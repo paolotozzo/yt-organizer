@@ -4,9 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { StatusView } from '@/components/StatusView';
 import { TvButton } from '@/components/tv/TvButton';
 import { type TvChoice, TvChoiceDialog } from '@/components/tv/TvChoiceDialog';
+import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import { TvFocusRow } from '@/components/tv/TvFocusRow';
 import { describeDataStatus } from '@/features/dataStatus/describeDataStatus';
 import { useContinueWatching } from '@/features/home/useContinueWatching';
+import { useTvScreenFirstFocus } from '@/features/navigation/tvMainTabsFocus';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
@@ -34,7 +36,7 @@ const LATEST_VIDEOS_PER_TOPIC = 10;
  * Home on Google TV, where the app opens, with the same content as the phone's: videos to
  * continue, the random viewing plan sized to the time picked with the time selector, as a row to
  * play through, then the newest videos of each topic. The app starts on Home's menu item, beside
- * it.
+ * it, and Right from there goes to the first video.
  */
 export function HomeScreen() {
   const inbox = useChannelInbox();
@@ -61,6 +63,8 @@ function HomeBriefingView() {
   const { subscribedChannels } = useChannelInbox();
   const { playVideo } = useWatchQueue();
   const unfinishedVideos = useContinueWatching();
+  const [firstCardView, setFirstCardView] = useState<TvFocusableView | null>(null);
+  useTvScreenFirstFocus(firstCardView);
   const now = useCurrentTime();
   const { feeds, isPlanReady } = briefing;
   const channelsById = useMemo(
@@ -176,7 +180,13 @@ function HomeBriefingView() {
 
   return (
     <View style={styles.screen}>
-      <TvVideoRowList rows={rows} now={now} onPlay={playVideo} header={header} />
+      <TvVideoRowList
+        rows={rows}
+        now={now}
+        onPlay={playVideo}
+        header={header}
+        onFirstCardView={setFirstCardView}
+      />
     </View>
   );
 }

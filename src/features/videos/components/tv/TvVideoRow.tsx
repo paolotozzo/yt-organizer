@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
+import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import { TvFocusRow } from '@/components/tv/TvFocusRow';
 import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { colors } from '@/theme/colors';
@@ -16,10 +17,18 @@ type TvVideoRowProps = {
   now: number;
   /** Plays a video with the rest of the row as "Up next". */
   onPlay: (videoId: string, queue: QueuedVideo[]) => void;
+  /** Called with the first card's view, e.g. to send the focus to it. */
+  onFirstCardView?: (view: TvFocusableView | null) => void;
 };
 
 /** A titled, horizontally scrolling row of videos, the building block of the TV screens. */
-export function TvVideoRow({ title, videos, now, onPlay }: TvVideoRowProps) {
+export function TvVideoRow({
+  title,
+  videos,
+  now,
+  onPlay,
+  onFirstCardView,
+}: TvVideoRowProps) {
   const playFromRow = useCallback((videoId: string) => onPlay(videoId, videos), [onPlay, videos]);
 
   return (
@@ -32,12 +41,17 @@ export function TvVideoRow({ title, videos, now, onPlay }: TvVideoRowProps) {
           horizontal
           data={videos}
           keyExtractor={(video) => video.videoId}
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => (
             // Like the YouTube app, the focused card always sits at the start of the row, in line
             // with the title, and the row slides under it: each card is a snap target ("start",
             // with the row's padding) for the native list ("item" alignment, TV only).
             <View scrollSnapAlign="start">
-              <TvVideoCard video={item} now={now} onPress={playFromRow} />
+              <TvVideoCard
+                video={item}
+                now={now}
+                onPress={playFromRow}
+                viewRef={index === 0 ? onFirstCardView : undefined}
+              />
             </View>
           )}
           getItemLayout={(_, index) => ({ length: CARD_STEP, offset: CARD_STEP * index, index })}

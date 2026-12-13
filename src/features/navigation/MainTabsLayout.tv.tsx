@@ -8,6 +8,7 @@ import type { IconName } from '@/components/IconButton';
 import { TvFocusGuide, type TvFocusableView } from '@/components/tv/TvFocusGuide';
 import {
   TvMainTabsFocusProvider,
+  TvScreenFirstFocusContext,
   useOpenScreenAreaRegistration,
   type TvScreenBackHandler,
 } from '@/features/navigation/tvMainTabsFocus';
@@ -97,21 +98,36 @@ export function MainTabsLayout() {
   );
 }
 
-/** A section's screen as one focus area: see MainTabsLayout. */
+/**
+ * A section's screen as one focus area: see MainTabsLayout. The first time the focus enters, it
+ * goes to the screen's first-focus target if it set one (see useTvScreenFirstFocus); after that
+ * the guide sends it back to where it was last.
+ */
 function TvScreenFocusArea({ children }: { children: React.ReactNode }) {
   const registerOpenScreenArea = useOpenScreenAreaRegistration();
+  const [firstFocusTarget, setFirstFocusTarget] = useState<TvFocusableView | null>(null);
+  const [hasBeenEntered, setHasBeenEntered] = useState(false);
+  const firstFocusContext = useMemo(() => ({ setFirstFocusTarget }), []);
+  const destinations = useMemo(
+    () => (firstFocusTarget && !hasBeenEntered ? [firstFocusTarget] : []),
+    [firstFocusTarget, hasBeenEntered],
+  );
 
   return (
-    <TvFocusGuide
-      ref={registerOpenScreenArea}
-      autoFocus
-      trapFocusUp
-      trapFocusDown
-      trapFocusRight
-      style={styles.screenArea}
-    >
-      {children}
-    </TvFocusGuide>
+    <TvScreenFirstFocusContext.Provider value={firstFocusContext}>
+      <TvFocusGuide
+        ref={registerOpenScreenArea}
+        autoFocus
+        destinations={destinations}
+        onFocusEnter={() => setHasBeenEntered(true)}
+        trapFocusUp
+        trapFocusDown
+        trapFocusRight
+        style={styles.screenArea}
+      >
+        {children}
+      </TvFocusGuide>
+    </TvScreenFirstFocusContext.Provider>
   );
 }
 

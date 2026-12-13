@@ -12,16 +12,20 @@ type FetchedDescription = { videoId: string; description: string };
 /**
  * The video's description as the player shows it and reads chapters from. A description
  * shortened in the cache is shown as is at first and replaced by the full text once fetched.
+ * Videos opened from Continue watching or a saved list carry no description at all (they are
+ * stored without one), so theirs is fetched the same way.
  */
 export function useFullVideoDescription(video: QueuedVideo): string | undefined {
   const { getAccessToken } = useAuth();
   const feedStore = useChannelFeedStore();
   const [fetchedDescription, setFetchedDescription] = useState<FetchedDescription | null>(null);
-  const { videoId, channelId, isDescriptionTruncated } = video;
+  const { videoId, channelId } = video;
+  const needsFullDescription =
+    video.isDescriptionTruncated === true || video.description === undefined;
   const rememberedDescription = getRememberedFullDescription(videoId);
 
   useEffect(() => {
-    if (!isDescriptionTruncated || getRememberedFullDescription(videoId) !== undefined) {
+    if (!needsFullDescription || getRememberedFullDescription(videoId) !== undefined) {
       return;
     }
 
@@ -43,9 +47,9 @@ export function useFullVideoDescription(video: QueuedVideo): string | undefined 
     return () => {
       isCurrent = false;
     };
-  }, [channelId, feedStore, getAccessToken, isDescriptionTruncated, videoId]);
+  }, [channelId, feedStore, getAccessToken, needsFullDescription, videoId]);
 
-  if (!isDescriptionTruncated) {
+  if (!needsFullDescription) {
     return video.description;
   }
 

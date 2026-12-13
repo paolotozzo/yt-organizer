@@ -74,21 +74,25 @@ function useFeedWhenNothingLoaded(
     [feedVideos],
   );
   const { lengthsByVideoId } = useVideoLengths(feedVideoIds);
+  const { refresh: refreshUploads } = pagedVideos;
+  const { refresh: refreshFeed, videosUpdatedAt } = feed;
+  // Try again asks the free feed too, which may answer while the API can't.
+  const refreshUploadsAndFeed = useCallback(async () => {
+    await Promise.all([refreshUploads(), refreshFeed()]);
+  }, [refreshFeed, refreshUploads]);
 
   return useMemo(() => {
-    const { videosUpdatedAt } = feed;
-
-    if (
-      state.status !== 'failed' ||
-      !feedVideos ||
-      feedVideos.length === 0 ||
-      videosUpdatedAt === null
-    ) {
+    if (state.status !== 'failed') {
       return pagedVideos;
+    }
+
+    if (!feedVideos || feedVideos.length === 0 || videosUpdatedAt === null) {
+      return { ...pagedVideos, refresh: refreshUploadsAndFeed };
     }
 
     return {
       ...pagedVideos,
+      refresh: refreshUploadsAndFeed,
       state: {
         status: 'loaded',
         value: {
@@ -103,7 +107,7 @@ function useFeedWhenNothingLoaded(
         shownValueUpdatedAt: videosUpdatedAt,
       },
     };
-  }, [feed.videosUpdatedAt, feedVideos, lengthsByVideoId, pagedVideos, state]);
+  }, [feedVideos, lengthsByVideoId, pagedVideos, refreshUploadsAndFeed, state, videosUpdatedAt]);
 }
 
 /**

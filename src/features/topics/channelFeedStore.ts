@@ -558,9 +558,19 @@ export class ChannelFeedStore {
     this.cancelScheduledRetry = null;
   }
 
+  /**
+   * The channels the screens watch, those watched last first: after a pause they are asked for
+   * in this order, so the screen being looked at, such as an open channel, fills in first.
+   */
   private listWatchedChannelIds(): string[] {
+    const newestFirst = <Item>(items: Set<Item>) => [...items].reverse();
     return [
-      ...new Set([...this.watchedChannelLists, ...this.watchedLatestUploadLists].flat()),
+      ...new Set(
+        [
+          ...newestFirst(this.watchedChannelLists),
+          ...newestFirst(this.watchedLatestUploadLists),
+        ].flat(),
+      ),
     ];
   }
 

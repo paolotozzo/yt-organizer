@@ -231,6 +231,20 @@ describe('ChannelFeedStore', () => {
     expect(store.getSnapshot().failedChannelIds.size).toBe(0);
   });
 
+  it('after a pause, asks first for the channel the screen opened last', async () => {
+    const { store, requestFeed } = buildStore();
+    requestFeed.mockResolvedValue(BUSY);
+    store.watch(Array.from({ length: 40 }, (_, index) => `topic-channel-${index}`));
+    await settle();
+    store.watch(['open-channel']);
+    await settle();
+
+    requestFeed.mockClear();
+    requestFeed.mockResolvedValue({ kind: 'feed', videos: [] });
+    await jest.advanceTimersByTimeAsync(feedRequestLimits.firstPauseMilliseconds);
+    expect(requestFeed.mock.calls[0][0]).toBe('open-channel');
+  });
+
   it('still loads feeds after the device storage failed once', async () => {
     const { store, readCachedFeeds } = buildStore();
     readCachedFeeds.mockRejectedValueOnce(new Error('storage'));

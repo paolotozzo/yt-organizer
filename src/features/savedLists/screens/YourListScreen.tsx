@@ -11,7 +11,7 @@ import {
   useUnfinishedVideos,
   useWatchProgress,
 } from '@/features/player/WatchProgressProvider';
-import { useWatchQueue } from '@/features/player/WatchQueueProvider';
+import { usePlayVideo } from '@/features/player/WatchQueueProvider';
 import type { UnfinishedVideo } from '@/features/player/watchProgress';
 import { SavedListRow } from '@/features/savedLists/components/SavedListRow';
 import { useSavedVideoLists } from '@/features/savedLists/SavedVideoListsProvider';
@@ -50,7 +50,7 @@ export function YourListScreen() {
 function ContinueWatchingSection() {
   const { removeFromContinueWatching } = useWatchProgress();
   const unfinishedVideos = useUnfinishedVideos();
-  const { playVideo } = useWatchQueue();
+  const playVideo = usePlayVideo();
 
   const continueVideo = useCallback(
     ({ video }: UnfinishedVideo) =>

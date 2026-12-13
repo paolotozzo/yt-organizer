@@ -1,12 +1,19 @@
 import { useFocusEffect } from 'expo-router';
-import { createContext, useCallback, useContext, useMemo, type PropsWithChildren } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+  type PropsWithChildren,
+} from 'react';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { CurrentVideoDetails } from '@/features/videos/currentVideoDetailsApi';
 import { refreshStoredVideoDetails } from '@/features/videos/storedVideoDetailsRefresh';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 import { useDailyMaintenance } from '@/utils/useDailyMaintenance';
-import { usePersistedReducer } from '@/utils/usePersistedReducer';
+import { usePersistedReducer, type HeldBackActions } from '@/utils/usePersistedReducer';
 
 import type { QueuedVideo } from './WatchQueueProvider';
 import {
@@ -50,7 +57,13 @@ type WatchProgressAction =
 
 type WatchProgressContextValue = {
   isLoaded: boolean;
+  /**
+   * The progress the screens show. It leaves out what the open player has reported so far (see
+   * PLAYER_REPORTS), and it is a new function whenever that progress changes.
+   */
   getProgress: (videoId: string) => WatchProgress | undefined;
+  /** The progress including what the open player has reported so far. Stable. */
+  getLatestProgress: (videoId: string) => WatchProgress | undefined;
   /**
    * Positions reported while playing are saved at most every 30 seconds; a position reported
    * as playback pauses is saved at once.
@@ -61,27 +74,43 @@ type WatchProgressContextValue = {
     durationSeconds: number,
     isPlaying?: boolean,
   ) => void;
-  /** Saves positions held back during playback, e.g. when the player closes. Stable. */
-  saveProgressNow: () => void;
+  /** Saves what the player reported and shows it on the other screens. Stable. */
+  releasePlayerReports: () => void;
   markWatched: (videoId: string) => void;
   /** Keeps what the player shows about a video, for "Continue watching". Stable. */
   rememberVideo: (video: QueuedVideo) => void;
+  /** What the screens show; like `getProgress`, without the open player's reports so far. */
   library: WatchProgressLibrary;
   /** Hides a video from "Continue watching" until it is played again. */
   removeFromContinueWatching: (videoId: string) => void;
 };
 
+/** The latest progress of every video, for components that follow a single video. Stable. */
+type LatestWatchProgressStore = {
+  getProgress: (videoId: string) => WatchProgress | undefined;
+  subscribe: (listener: () => void) => () => void;
+};
+
 const WatchProgressContext = createContext<WatchProgressContextValue | null>(null);
+const LatestWatchProgressContext = createContext<LatestWatchProgressStore | null>(null);
 
 /**
  * Progress arrives every 5 seconds during playback, and each save writes the whole library (up
- * to 1,000 videos), which is slow on a low-memory TV. Positions while playing are saved this often.
+ * to 200 videos), which is slow on a low-memory TV. Positions while playing are saved this often.
  */
 const PLAYING_POSITION_SAVE_INTERVAL_MS = 30_000;
 
-function isPositionWhilePlaying(action: WatchProgressAction): boolean {
-  return action.type === 'positionRecorded' && action.isPlaying;
-}
+/**
+ * What the open player reports: the video it opened and where playback is. The screens under
+ * the player would all render again for each report (about 1,200 components every 5 seconds on
+ * the TV, half a second of work), unseen. So the reports wait until the player closes or the
+ * video ends; only the progress bars of that one video follow them live.
+ */
+const PLAYER_REPORTS: HeldBackActions<WatchProgressAction> = {
+  isHeldBack: (action) => action.type === 'positionRecorded' || action.type === 'videoOpened',
+  canSaveLater: (action) => action.type === 'positionRecorded' && action.isPlaying,
+  saveDelayMs: PLAYING_POSITION_SAVE_INTERVAL_MS,
+};
 
 function watchProgressReducer(
   library: WatchProgressLibrary,
@@ -126,7 +155,9 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
     state: library,
     isLoaded,
     dispatch,
-    flushPendingSave,
+    getLatestState,
+    subscribeToLatestState,
+    releaseHeldBackActions,
   } = usePersistedReducer({
     storageKey: userId,
     reducer: watchProgressReducer,
@@ -135,10 +166,7 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
     loadState: loadWatchProgressLibrary,
     saveState: saveWatchProgressLibrary,
     description: 'watch progress',
-    deferredSave: {
-      delayMs: PLAYING_POSITION_SAVE_INTERVAL_MS,
-      isDeferrable: isPositionWhilePlaying,
-    },
+    heldBackActions: PLAYER_REPORTS,
   });
   const { getAccessToken } = useAuth();
 
@@ -171,10 +199,20 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
     [dispatch, isLoaded],
   );
 
+  const getLatestProgress = useCallback(
+    (videoId: string) => getLatestState().progressByVideoId[videoId],
+    [getLatestState],
+  );
+  const latestProgressStore = useMemo<LatestWatchProgressStore>(
+    () => ({ getProgress: getLatestProgress, subscribe: subscribeToLatestState }),
+    [getLatestProgress, subscribeToLatestState],
+  );
+
   const contextValue = useMemo<WatchProgressContextValue>(
     () => ({
       isLoaded,
       getProgress: (videoId) => library.progressByVideoId[videoId],
+      getLatestProgress,
       // Changes made before the stored record arrives would be overwritten by it, so wait.
       recordPosition: (videoId, positionSeconds, durationSeconds, isPlaying = false) => {
         if (isLoaded) {
@@ -188,7 +226,7 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
           });
         }
       },
-      saveProgressNow: flushPendingSave,
+      releasePlayerReports: releaseHeldBackActions,
       markWatched: (videoId) => {
         if (isLoaded) {
           dispatch({ type: 'videoEnded', videoId, now: Date.now() });
@@ -202,11 +240,13 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
         }
       },
     }),
-    [dispatch, flushPendingSave, isLoaded, library, rememberVideo],
+    [dispatch, getLatestProgress, isLoaded, library, releaseHeldBackActions, rememberVideo],
   );
 
   return (
-    <WatchProgressContext.Provider value={contextValue}>{children}</WatchProgressContext.Provider>
+    <LatestWatchProgressContext.Provider value={latestProgressStore}>
+      <WatchProgressContext.Provider value={contextValue}>{children}</WatchProgressContext.Provider>
+    </LatestWatchProgressContext.Provider>
   );
 }
 
@@ -220,11 +260,28 @@ export function useWatchProgress(): WatchProgressContextValue {
   return contextValue;
 }
 
-/** Saves the positions held back during playback when the player screen loses focus or closes. */
-export function useSaveWatchProgressOnBlur(): void {
-  const { saveProgressNow } = useWatchProgress();
+/**
+ * One video's latest progress, including what the open player has reported so far. The
+ * component renders again only when that video's progress changes, not for any other video.
+ */
+export function useLatestVideoProgress(videoId: string): WatchProgress | undefined {
+  const store = useContext(LatestWatchProgressContext);
 
-  useFocusEffect(useCallback(() => saveProgressNow, [saveProgressNow]));
+  if (!store) {
+    throw new Error('useLatestVideoProgress must be used inside a WatchProgressProvider.');
+  }
+
+  return useSyncExternalStore(store.subscribe, () => store.getProgress(videoId));
+}
+
+/**
+ * Saves what the player reported, and shows it on the other screens, when the player screen
+ * loses focus or closes.
+ */
+export function useReleasePlayerReportsOnBlur(): void {
+  const { releasePlayerReports } = useWatchProgress();
+
+  useFocusEffect(useCallback(() => releasePlayerReports, [releasePlayerReports]));
 }
 
 /** Started, unfinished videos played in the last 30 days, most recently played first. */

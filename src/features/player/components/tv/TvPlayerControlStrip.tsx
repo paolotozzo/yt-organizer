@@ -1,27 +1,35 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { memo, useCallback, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
-import type { PlayerStatus } from '@/features/player/components/EmbeddedYoutubePlayer';
+import { TvFocusGuide, type TvFocusableView } from '@/components/tv/TvFocusGuide';
+import { useTvFocusWhen } from '@/components/tv/useTvFocusWhen';
 import { TvChapterRow } from '@/features/player/components/tv/TvChapterRow';
+import { TvPlayerProgressBar } from '@/features/player/components/tv/TvPlayerProgressBar';
 import {
   useFocusTarget,
   type FocusTargetRef,
 } from '@/features/player/components/tv/useFocusTarget';
-import { findCurrentChapterIndex, type VideoChapter } from '@/features/player/videoChapters';
+import {
+  useCurrentChapterIndex,
+  useTvPlayerStatus,
+  type TvPlayerStatusStore,
+} from '@/features/player/tvPlayerStatusStore';
+import type { VideoChapter } from '@/features/player/videoChapters';
 import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { formatTimeAgo } from '@/features/sorting/formatRelativeTime';
-import { formatCompactCount, formatDuration } from '@/features/videos/videoFormatting';
+import { formatCompactCount } from '@/features/videos/videoFormatting';
 import { colors } from '@/theme/colors';
 import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 type TvPlayerControlStripProps = {
   video: QueuedVideo;
   now: number;
-  /** Null until the player first reports its position. */
-  status: PlayerStatus | null;
-  /** While seeking with left and right, the position the video will jump to. */
-  scrubTargetSeconds: number | null;
+  /** False hides the strip, which then takes no room and no focus, but stays built and laid out. */
+  isVisible: boolean;
+  /** The player's status and seek target, which the parts that show them follow on their own. */
+  statusStore: TvPlayerStatusStore;
   onProgressBarFocusChange: (isFocused: boolean) => void;
   onTogglePlayback: () => void;
   onPrevious: (() => void) | null;
@@ -46,12 +54,21 @@ type TvPlayerControlStripProps = {
  * right and up stay on it (they seek or do nothing); from the buttons, up returns to the bar and
  * down goes to the current chapter; from the chapters, up goes to play/pause.
  * Left to Android's own search, the focus sometimes skipped a press or left the strip.
+ *
+ * The strip is built once per video and only hidden in between. Building it on each show
+ * (about 120 components and 64 native views) took the Chromecast long enough for the video to
+ * skip 3 or 4 frames. While hidden it stays laid out where it will show, transparent and out of
+ * the focus's reach, so that showing it changes two views and not all of them: hidden with
+ * `display: 'none'`, Android measured and drew every text again on each show, which froze the
+ * video for up to 0.4 s. For the same reason the strip is memoized and its parts follow the
+ * player's status themselves: give it stable handlers, or it renders whenever the player screen
+ * does. Each time it shows, the focus starts on the progress bar.
  */
-export function TvPlayerControlStrip({
+export const TvPlayerControlStrip = memo(function TvPlayerControlStrip({
   video,
   now,
-  status,
-  scrubTargetSeconds,
+  isVisible,
+  statusStore,
   onProgressBarFocusChange,
   onTogglePlayback,
   onPrevious,
@@ -62,64 +79,57 @@ export function TvPlayerControlStrip({
   chapters,
   onChapterSelect,
 }: TvPlayerControlStripProps) {
-  const durationSeconds = status?.durationSeconds ?? video.durationSeconds ?? 0;
-  const shownSeconds = scrubTargetSeconds ?? status?.positionSeconds ?? 0;
-  const playedPercent =
-    durationSeconds > 0 ? `${Math.min(100, (shownSeconds / durationSeconds) * 100)}%` : '0%';
-  const isPlaying = status?.isPlaying ?? true;
-  const playbackRate = status?.playbackRate ?? 1;
-  const isSeeking = scrubTargetSeconds !== null;
-  const [progressBarTag, setProgressBarView] = useFocusTarget();
+  const [progressBarTag, setProgressBarTarget] = useFocusTarget();
   const [playButtonTag, setPlayButtonView] = useFocusTarget();
   const [currentChapterTag, setCurrentChapterView] = useFocusTarget();
-  const currentChapterIndex = findCurrentChapterIndex(chapters, shownSeconds);
-  const currentChapter = chapters[currentChapterIndex] ?? null;
+  const progressBarRef = useRef<TvFocusableView | null>(null);
+  const progressBarFocus = useTvFocusWhen(progressBarRef, isVisible);
+
+  const setProgressBarView = useCallback<FocusTargetRef>(
+    (view) => {
+      progressBarRef.current = view;
+      setProgressBarTarget(view);
+    },
+    [setProgressBarTarget],
+  );
+  const handleProgressBarFocus = useCallback(() => {
+    progressBarFocus.onFocus();
+    onProgressBarFocusChange(true);
+  }, [onProgressBarFocusChange, progressBarFocus]);
+  const handleProgressBarBlur = useCallback(() => {
+    progressBarFocus.onBlur();
+    onProgressBarFocusChange(false);
+  }, [onProgressBarFocusChange, progressBarFocus]);
 
   return (
-    <View style={styles.strip}>
+    <TvFocusGuide
+      autoFocus
+      focusable={isVisible}
+      accessibilityElementsHidden={!isVisible}
+      importantForAccessibility={isVisible ? 'auto' : 'no-hide-descendants'}
+      style={[styles.strip, !isVisible && styles.hiddenStrip]}
+    >
       <View style={styles.heading}>
         <Text style={styles.title} numberOfLines={1}>
           {video.title}
         </Text>
-        {currentChapter ? (
-          <Text style={styles.chapterTitle} numberOfLines={1}>
-            {currentChapter.title}
-          </Text>
-        ) : null}
+        <CurrentChapterTitle statusStore={statusStore} chapters={chapters} />
         <Text style={styles.details} numberOfLines={1}>
           {describeVideo(video, now)}
         </Text>
       </View>
 
-      <Pressable
+      <TvPlayerProgressBar
         ref={setProgressBarView}
-        nextFocusDown={playButtonTag}
-        nextFocusUp={progressBarTag}
-        nextFocusLeft={progressBarTag}
-        nextFocusRight={progressBarTag}
-        accessibilityRole="adjustable"
-        accessibilityLabel={`${formatDuration(shownSeconds)} of ${formatDuration(durationSeconds)}`}
-        accessibilityHint="Left and right seek; hold to seek faster"
-        hasTVPreferredFocus
-        onFocus={() => onProgressBarFocusChange(true)}
-        onBlur={() => onProgressBarFocusChange(false)}
+        statusStore={statusStore}
+        listedDurationSeconds={video.durationSeconds}
+        chapters={chapters}
+        ownTag={progressBarTag}
+        downTarget={playButtonTag}
+        onFocus={handleProgressBarFocus}
+        onBlur={handleProgressBarBlur}
         onPress={onTogglePlayback}
-        style={styles.progressBar}
-      >
-        {({ focused }) => (
-          <>
-            <Text style={[styles.time, isSeeking && styles.seekingTime]}>
-              {formatDuration(shownSeconds)}
-            </Text>
-            <View style={[styles.track, focused && styles.focusedTrack]}>
-              <View style={[styles.played, { width: playedPercent }]} />
-              <ChapterMarks chapters={chapters} durationSeconds={durationSeconds} />
-              {focused ? <View style={[styles.thumb, { left: playedPercent }]} /> : null}
-            </View>
-            <Text style={styles.time}>{formatDuration(durationSeconds)}</Text>
-          </>
-        )}
-      </Pressable>
+      />
 
       <View style={styles.buttons}>
         <ControlButton
@@ -129,12 +139,11 @@ export function TvPlayerControlStrip({
           upTarget={progressBarTag}
           downTarget={currentChapterTag}
         />
-        <ControlButton
+        <PlayPauseButton
           ref={setPlayButtonView}
+          statusStore={statusStore}
           upTarget={progressBarTag}
           downTarget={currentChapterTag}
-          iconName={isPlaying ? 'pause' : 'play'}
-          label={isPlaying ? 'Pause' : 'Play'}
           onPress={onTogglePlayback}
         />
         <ControlButton
@@ -144,12 +153,10 @@ export function TvPlayerControlStrip({
           upTarget={progressBarTag}
           downTarget={currentChapterTag}
         />
-        <ControlButton
+        <PlaybackRateButton
+          statusStore={statusStore}
           upTarget={progressBarTag}
           downTarget={currentChapterTag}
-          iconName="speedometer"
-          label={`Speed ${formatPlaybackRate(playbackRate)}`}
-          caption={formatPlaybackRate(playbackRate)}
           onPress={onCyclePlaybackRate}
         />
         <ControlButton
@@ -172,38 +179,72 @@ export function TvPlayerControlStrip({
 
       {chapters.length > 0 ? (
         <TvChapterRow
+          isVisible={isVisible}
+          statusStore={statusStore}
           chapters={chapters}
-          currentChapterIndex={currentChapterIndex}
           onChapterSelect={onChapterSelect}
           upTarget={playButtonTag}
           currentChapterRef={setCurrentChapterView}
         />
       ) : null}
-    </View>
+    </TvFocusGuide>
   );
-}
+});
 
-/** Thin gaps in the progress bar where each chapter after the first begins. */
-function ChapterMarks({
+/** The title of the chapter at the shown position, beside the video's title. */
+function CurrentChapterTitle({
+  statusStore,
   chapters,
-  durationSeconds,
 }: {
+  statusStore: TvPlayerStatusStore;
   chapters: readonly VideoChapter[];
-  durationSeconds: number;
 }) {
-  if (durationSeconds <= 0) {
+  const currentChapter = chapters[useCurrentChapterIndex(statusStore, chapters)];
+
+  if (!currentChapter) {
     return null;
   }
 
-  return chapters
-    .slice(1)
-    .filter((chapter) => chapter.startSeconds < durationSeconds)
-    .map((chapter) => (
-      <View
-        key={chapter.startSeconds}
-        style={[styles.chapterMark, { left: `${(chapter.startSeconds / durationSeconds) * 100}%` }]}
-      />
-    ));
+  return (
+    <Text style={styles.chapterTitle} numberOfLines={1}>
+      {currentChapter.title}
+    </Text>
+  );
+}
+
+type StatusButtonProps = Pick<ControlButtonProps, 'upTarget' | 'downTarget' | 'ref'> & {
+  statusStore: TvPlayerStatusStore;
+  onPress: () => void;
+};
+
+/** Pauses or resumes; it shows what a press will do. Playing is assumed until the player says. */
+function PlayPauseButton({ statusStore, ...buttonProps }: StatusButtonProps) {
+  const isPlaying = useTvPlayerStatus(statusStore, (snapshot) => snapshot.status?.isPlaying ?? true);
+
+  return (
+    <ControlButton
+      {...buttonProps}
+      iconName={isPlaying ? 'pause' : 'play'}
+      label={isPlaying ? 'Pause' : 'Play'}
+    />
+  );
+}
+
+/** Steps through the playback speeds, showing the current one. */
+function PlaybackRateButton({ statusStore, ...buttonProps }: StatusButtonProps) {
+  const playbackRate = useTvPlayerStatus(
+    statusStore,
+    (snapshot) => snapshot.status?.playbackRate ?? 1,
+  );
+
+  return (
+    <ControlButton
+      {...buttonProps}
+      iconName="speedometer"
+      label={`Speed ${formatPlaybackRate(playbackRate)}`}
+      caption={formatPlaybackRate(playbackRate)}
+    />
+  );
 }
 
 type ControlButtonProps = {
@@ -220,7 +261,7 @@ type ControlButtonProps = {
   ref?: FocusTargetRef;
 };
 
-function ControlButton({
+const ControlButton = memo(function ControlButton({
   iconName,
   label,
   caption,
@@ -263,7 +304,7 @@ function ControlButton({
       }}
     </Pressable>
   );
-}
+});
 
 /** "Channel · 12K views · 3 days ago", leaving out what isn't known. */
 function describeVideo(video: QueuedVideo, now: number): string {
@@ -280,10 +321,6 @@ function formatPlaybackRate(rate: number): string {
   return `${rate}x`;
 }
 
-const TRACK_HEIGHT = 4;
-const FOCUSED_TRACK_HEIGHT = 6;
-const THUMB_SIZE = 14;
-const CHAPTER_MARK_WIDTH = 3;
 const BUTTON_SIZE = 40;
 
 const styles = StyleSheet.create({
@@ -293,6 +330,15 @@ const styles = StyleSheet.create({
     paddingTop: tvSpacing.medium,
     paddingBottom: tvSpacing.screenVertical,
     backgroundColor: colors.background,
+  },
+  // Out of the layout, over the bottom of the video, where nothing of it is drawn. Its size and
+  // place are the ones it has when shown, so showing it lays out nothing but the video above.
+  hiddenStrip: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0,
   },
   heading: {
     flexDirection: 'row',
@@ -317,57 +363,6 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     color: colors.textSecondary,
     fontSize: tvFontSizes.body,
-  },
-  progressBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: tvSpacing.medium,
-    paddingVertical: tvSpacing.small,
-  },
-  time: {
-    minWidth: 56,
-    color: colors.textPrimary,
-    fontSize: tvFontSizes.body,
-    fontVariant: ['tabular-nums'],
-    textAlign: 'center',
-  },
-  seekingTime: {
-    color: colors.accent,
-    fontWeight: '700',
-  },
-  track: {
-    flex: 1,
-    height: TRACK_HEIGHT,
-    justifyContent: 'center',
-    borderRadius: TRACK_HEIGHT,
-    backgroundColor: colors.surfaceBorder,
-  },
-  focusedTrack: {
-    height: FOCUSED_TRACK_HEIGHT,
-  },
-  played: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    borderRadius: FOCUSED_TRACK_HEIGHT,
-    backgroundColor: colors.accent,
-  },
-  chapterMark: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: CHAPTER_MARK_WIDTH,
-    marginLeft: -CHAPTER_MARK_WIDTH / 2,
-    backgroundColor: colors.background,
-  },
-  thumb: {
-    position: 'absolute',
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    marginLeft: -THUMB_SIZE / 2,
-    borderRadius: THUMB_SIZE / 2,
-    backgroundColor: colors.accent,
   },
   buttons: {
     flexDirection: 'row',

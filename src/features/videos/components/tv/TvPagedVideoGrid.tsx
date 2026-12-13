@@ -6,7 +6,7 @@ import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import { TvGrid } from '@/components/tv/TvGrid';
 import { TvLoadingMessage } from '@/components/tv/TvLoadingMessage';
 import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
-import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { usePlayVideo, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import type { PagedVideos } from '@/features/videos/usePagedVideos';
@@ -52,7 +52,7 @@ export function TvPagedVideoGrid<Video extends ChannelVideo>({
 }: TvPagedVideoGridProps<Video>) {
   const { state, isLoadingMore, loadMore } = pagedVideos;
   const now = useCurrentTime();
-  const { playVideo } = useWatchQueue();
+  const playVideo = usePlayVideo();
 
   const queue = useMemo<QueuedVideo[]>(
     () =>

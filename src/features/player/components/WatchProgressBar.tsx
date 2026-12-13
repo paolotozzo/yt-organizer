@@ -1,16 +1,16 @@
 import { StyleSheet, View } from 'react-native';
 
-import { useWatchProgress } from '@/features/player/WatchProgressProvider';
+import { useLatestVideoProgress } from '@/features/player/WatchProgressProvider';
 import { getWatchedFraction } from '@/features/player/watchProgress';
 import { colors } from '@/theme/colors';
 
 /**
  * A thin bar along the bottom of a thumbnail showing how much of the video was seen. Place it
- * inside a thumbnail container; it draws nothing for unseen videos.
+ * inside a thumbnail container; it draws nothing for unseen videos. It follows its own video
+ * only, so a position reported by the player renders one bar, not every bar on every screen.
  */
 export function WatchProgressBar({ videoId }: { videoId: string }) {
-  const { getProgress } = useWatchProgress();
-  const watchedFraction = getWatchedFraction(getProgress(videoId));
+  const watchedFraction = getWatchedFraction(useLatestVideoProgress(videoId));
   const watchedPercent = Math.round(watchedFraction * 100);
 
   if (watchedFraction <= 0) {

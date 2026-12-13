@@ -10,7 +10,7 @@ import { describeDataStatus } from '@/features/dataStatus/describeDataStatus';
 import { useContinueWatching } from '@/features/home/useContinueWatching';
 import { useTvScreenFirstFocus } from '@/features/navigation/tvMainTabsFocus';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
-import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { usePlayVideo, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import type { TopicVideo } from '@/features/topics/topicFeed';
@@ -61,7 +61,7 @@ export function HomeScreen() {
 function HomeBriefingView() {
   const briefing = useTodayBriefing();
   const { subscribedChannels } = useChannelInbox();
-  const { playVideo } = useWatchQueue();
+  const playVideo = usePlayVideo();
   const unfinishedVideos = useContinueWatching();
   const [firstCardView, setFirstCardView] = useState<TvFocusableView | null>(null);
   useTvScreenFirstFocus(firstCardView);

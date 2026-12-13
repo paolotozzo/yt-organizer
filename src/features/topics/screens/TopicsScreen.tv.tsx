@@ -5,7 +5,7 @@ import { StatusView } from '@/components/StatusView';
 import { TvButton } from '@/components/tv/TvButton';
 import { describeDataStatus, SHORTS_CHECK_MESSAGE } from '@/features/dataStatus/describeDataStatus';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
-import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { usePlayVideo, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
 import { useShortsFilter } from '@/features/shorts/useShortsFilter';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
@@ -41,7 +41,7 @@ export function TopicsScreen() {
 
 function TopicRows() {
   const { library, subscribedChannels } = useChannelInbox();
-  const { playVideo } = useWatchQueue();
+  const playVideo = usePlayVideo();
   const now = useCurrentTime();
   const [isManageDialogVisible, setIsManageDialogVisible] = useState(false);
 

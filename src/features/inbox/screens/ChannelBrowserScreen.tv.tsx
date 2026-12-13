@@ -49,7 +49,7 @@ import {
 import { TvLatestUploadsPanel } from '@/features/inbox/components/tv/TvLatestUploadsPanel';
 import { useTvScreenBackHandler } from '@/features/navigation/tvMainTabsFocus';
 import { TV_FOLDED_MENU_WIDTH } from '@/features/navigation/tvSideMenuSizes';
-import { useWatchQueue } from '@/features/player/WatchQueueProvider';
+import { usePlayVideo } from '@/features/player/WatchQueueProvider';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { colors } from '@/theme/colors';
 import { tvSpacing } from '@/theme/tvTheme';
@@ -112,7 +112,7 @@ type RowFocus = { listKey: string; channelId: string | null };
 
 function ChannelBrowser() {
   const { library, subscribedChannels, subscriptionsProblem, sortErrorMessage } = useChannelInbox();
-  const { playVideo } = useWatchQueue();
+  const playVideo = usePlayVideo();
   const now = useCurrentTime();
   const { width: windowWidth } = useWindowDimensions();
   const paneWidth = windowWidth - TV_FOLDED_MENU_WIDTH;

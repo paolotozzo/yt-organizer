@@ -8,7 +8,7 @@ import { IconButton } from '@/components/IconButton';
 import { NameSheet } from '@/components/NameSheet';
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
-import { useWatchQueue } from '@/features/player/WatchQueueProvider';
+import { usePlayVideo } from '@/features/player/WatchQueueProvider';
 import { useSavedVideoLists } from '@/features/savedLists/SavedVideoListsProvider';
 import {
   LIST_NAME_FIELD,
@@ -47,7 +47,7 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
   const now = useCurrentTime();
   const listBottomPadding = useNavigationBarClearance(spacing.extraLarge);
 
-  const { playVideo } = useWatchQueue();
+  const playVideo = usePlayVideo();
   const openVideo = useCallback(
     (video: ChannelVideo) => playVideo(video.videoId, list.videos),
     [list.videos, playVideo],

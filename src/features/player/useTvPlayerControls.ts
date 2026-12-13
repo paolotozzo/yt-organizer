@@ -5,6 +5,7 @@ import type {
   EmbeddedYoutubePlayerHandle,
   PlayerStatus,
 } from '@/features/player/components/EmbeddedYoutubePlayer';
+import { TvPlayerStatusStore } from '@/features/player/tvPlayerStatusStore';
 import { estimateCurrentPosition, moveScrubTarget } from '@/features/player/tvScrubbing';
 
 /** The controls hide after this long without a button press while the video plays. */
@@ -22,9 +23,11 @@ type Scrub = { targetSeconds: number };
 
 export type TvPlayerControls = {
   areControlsVisible: boolean;
-  status: PlayerStatus | null;
-  /** While left or right moves a target position, the position the video will jump to. */
-  scrubTargetSeconds: number | null;
+  /**
+   * The player's last reported status and, while left or right moves a target position, where
+   * the video will jump to. A store, not state, so a new position renders only what shows it.
+   */
+  statusStore: TvPlayerStatusStore;
   /** Pass to the player's onStatus. */
   handleStatus: (status: PlayerStatus) => void;
   setIsProgressBarFocused: (isFocused: boolean) => void;
@@ -49,11 +52,10 @@ export function useTvPlayerControls(
   isEnabled: boolean,
 ): TvPlayerControls {
   const [isShown, setIsShown] = useState(false);
-  const [status, setStatus] = useState<PlayerStatus | null>(null);
-  const [scrubTargetSeconds, setScrubTargetSeconds] = useState<number | null>(null);
+  const isShownRef = useRef(false);
+  const [statusStore] = useState(() => new TvPlayerStatusStore());
   const scrubRef = useRef<Scrub | null>(null);
   const isProgressBarFocusedRef = useRef(false);
-  const statusRef = useRef<PlayerStatus | null>(null);
   const statusReceivedAtRef = useRef(0);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,22 +80,55 @@ export function useTvPlayerControls(
     }
   }, []);
 
+  const setShown = useCallback((isNowShown: boolean) => {
+    isShownRef.current = isNowShown;
+    setIsShown(isNowShown);
+  }, []);
+
+  /**
+   * The strip asks for the position only while it shows, so its last report is as old as the
+   * strip was hidden. Until the next report arrives, it shows where playback must be by now.
+   */
+  const showEstimatedPosition = useCallback(() => {
+    const { status } = statusStore.getSnapshot();
+    if (!status?.isPlaying) {
+      return;
+    }
+
+    const now = Date.now();
+    const estimatedSeconds = estimateCurrentPosition(
+      status.positionSeconds,
+      statusReceivedAtRef.current,
+      now,
+      status.isPlaying,
+      status.playbackRate,
+    );
+    statusReceivedAtRef.current = now;
+    statusStore.setStatus({
+      ...status,
+      positionSeconds: Math.min(estimatedSeconds, status.durationSeconds),
+    });
+  }, [statusStore]);
+
   /** Shows the strip and restarts its hide timer, which only runs while the video plays. */
   const showControls = useCallback(() => {
     clearHideTimer();
-    setIsShown(true);
+    if (!isShownRef.current) {
+      showEstimatedPosition();
+    }
+    setShown(true);
     hideTimerRef.current = setTimeout(() => {
-      const isPaused = statusRef.current?.isPlaying === false;
+      const isPaused = statusStore.getSnapshot().status?.isPlaying === false;
       if (!isPaused && !scrubRef.current) {
-        setIsShown(false);
+        setShown(false);
       }
     }, CONTROLS_HIDE_DELAY_MILLISECONDS);
-  }, [clearHideTimer]);
+  }, [clearHideTimer, setShown, showEstimatedPosition, statusStore]);
 
   const hideControls = useCallback(() => {
     clearHideTimer();
-    setIsShown(false);
-  }, [clearHideTimer]);
+    setShown(false);
+  }, [clearHideTimer, setShown]);
 
   useEffect(
     () => () => {
@@ -107,16 +142,17 @@ export function useTvPlayerControls(
   );
 
   // A status from the previous video must not show on the next one.
+  useEffect(() => statusStore.reset(), [statusStore, videoId]);
+
   const handleStatus = useCallback(
     (nextStatus: PlayerStatus) => {
       if (nextStatus.videoId !== videoId) {
         return;
       }
-      statusRef.current = nextStatus;
       statusReceivedAtRef.current = Date.now();
-      setStatus(nextStatus);
+      statusStore.setStatus(nextStatus);
     },
-    [videoId],
+    [statusStore, videoId],
   );
 
   const areControlsVisible = isShown && isEnabled;
@@ -142,7 +178,7 @@ export function useTvPlayerControls(
   /** Moves the target one step from where it is (or from the playing position). */
   const stepScrub = useCallback(
     (direction: 1 | -1, heldRepeats: number) => {
-      const status = statusRef.current;
+      const { status } = statusStore.getSnapshot();
       const startSeconds =
         scrubRef.current?.targetSeconds ??
         (status
@@ -158,14 +194,14 @@ export function useTvPlayerControls(
         startSeconds,
         direction,
         heldRepeats,
-        statusRef.current?.durationSeconds ?? 0,
+        status?.durationSeconds ?? 0,
       );
 
       scrubRef.current = { targetSeconds };
-      setScrubTargetSeconds(targetSeconds);
+      statusStore.setScrubTarget(targetSeconds);
       showControls();
     },
-    [showControls],
+    [showControls, statusStore],
   );
 
   /** Jumps to the target, and keeps showing it until the player has caught up. */
@@ -182,19 +218,19 @@ export function useTvPlayerControls(
       clearTimeout(settleTimerRef.current);
     }
     settleTimerRef.current = setTimeout(() => {
-      setScrubTargetSeconds(null);
+      statusStore.setScrubTarget(null);
       playerRef.current?.requestStatus();
     }, SEEK_SETTLE_MILLISECONDS);
     showControls();
-  }, [clearScrubTimers, playerRef, showControls]);
+  }, [clearScrubTimers, playerRef, showControls, statusStore]);
 
   const seekTo = useCallback(
     (seconds: number) => {
       scrubRef.current = { targetSeconds: seconds };
-      setScrubTargetSeconds(seconds);
+      statusStore.setScrubTarget(seconds);
       commitScrub();
     },
-    [commitScrub],
+    [commitScrub, statusStore],
   );
 
   /** A short press: one step, and the jump once the presses stop. */
@@ -290,8 +326,7 @@ export function useTvPlayerControls(
 
   return {
     areControlsVisible,
-    status,
-    scrubTargetSeconds,
+    statusStore,
     handleStatus,
     setIsProgressBarFocused,
     showControls,

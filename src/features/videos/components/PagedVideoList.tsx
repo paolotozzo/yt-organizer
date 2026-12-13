@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState, type ReactElement } from 'react';
 import { AccentRefreshControl } from '@/components/AccentRefreshControl';
 import { ListStatus, LoadMoreFooter } from '@/components/ListStatus';
 import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
-import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { usePlayVideo, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { SaveVideoSheet } from '@/features/videos/components/SaveVideoSheet';
@@ -39,7 +39,7 @@ export function PagedVideoList<Video extends ChannelVideo>({
   const [videoToSave, setVideoToSave] = useState<Video | null>(null);
   const listBottomPadding = useNavigationBarClearance(spacing.extraLarge);
 
-  const { playVideo } = useWatchQueue();
+  const playVideo = usePlayVideo();
   const openVideo = useCallback(
     (video: ChannelVideo) => {
       const queue = (loadedVideos ?? []).map((loadedVideo) =>

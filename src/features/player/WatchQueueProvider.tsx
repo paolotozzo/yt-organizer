@@ -1,12 +1,5 @@
 import { router } from 'expo-router';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-  type PropsWithChildren,
-} from 'react';
+import { createContext, useCallback, useContext, useState, type PropsWithChildren } from 'react';
 
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 
@@ -17,14 +10,12 @@ export type QueuedVideo = ChannelVideo & {
   channelThumbnailUrl: string | null;
 };
 
-type WatchQueueContextValue = {
-  /** The list the current video was opened from, in its order; it feeds "Up next". */
-  queue: QueuedVideo[];
-  /** Opens the player screen on one video of a list, keeping the list as the queue. */
-  playVideo: (videoId: string, queue: QueuedVideo[]) => void;
-};
+type PlayVideo = (videoId: string, queue: QueuedVideo[]) => void;
 
-const WatchQueueContext = createContext<WatchQueueContextValue | null>(null);
+// Two contexts, so that the lists, which only start videos, don't all render again each time a
+// video opens and the queue changes.
+const WatchQueueContext = createContext<QueuedVideo[] | null>(null);
+const PlayVideoContext = createContext<PlayVideo | null>(null);
 
 /**
  * Remembers which list the playing video came from (a channel's uploads, a saved list), so
@@ -33,22 +24,36 @@ const WatchQueueContext = createContext<WatchQueueContextValue | null>(null);
 export function WatchQueueProvider({ children }: PropsWithChildren) {
   const [queue, setQueue] = useState<QueuedVideo[]>([]);
 
-  const playVideo = useCallback((videoId: string, nextQueue: QueuedVideo[]) => {
+  const playVideo = useCallback<PlayVideo>((videoId, nextQueue) => {
     setQueue(nextQueue);
     router.push({ pathname: '/watch/[videoId]', params: { videoId } });
   }, []);
 
-  const contextValue = useMemo(() => ({ queue, playVideo }), [playVideo, queue]);
-
-  return <WatchQueueContext.Provider value={contextValue}>{children}</WatchQueueContext.Provider>;
+  return (
+    <PlayVideoContext.Provider value={playVideo}>
+      <WatchQueueContext.Provider value={queue}>{children}</WatchQueueContext.Provider>
+    </PlayVideoContext.Provider>
+  );
 }
 
-export function useWatchQueue(): WatchQueueContextValue {
-  const contextValue = useContext(WatchQueueContext);
+/** The list the current video was opened from, in its order; it feeds "Up next". */
+export function useWatchQueue(): QueuedVideo[] {
+  const queue = useContext(WatchQueueContext);
 
-  if (!contextValue) {
+  if (!queue) {
     throw new Error('useWatchQueue must be used inside a WatchQueueProvider.');
   }
 
-  return contextValue;
+  return queue;
+}
+
+/** Opens the player screen on one video of a list, keeping the list as the queue. Stable. */
+export function usePlayVideo(): PlayVideo {
+  const playVideo = useContext(PlayVideoContext);
+
+  if (!playVideo) {
+    throw new Error('usePlayVideo must be used inside a WatchQueueProvider.');
+  }
+
+  return playVideo;
 }

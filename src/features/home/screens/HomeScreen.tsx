@@ -13,7 +13,7 @@ import { AccountMenuButton } from '@/features/home/components/AccountMenuButton'
 import { ContinueWatchingRow } from '@/features/home/components/ContinueWatchingRow';
 import { useContinueWatching } from '@/features/home/useContinueWatching';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
-import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { usePlayVideo, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import type { TopicVideo } from '@/features/topics/topicFeed';
@@ -297,7 +297,7 @@ function LatestByTopicSection({
 /** Plays one video of a list in the app, with the list as "Up next". */
 function usePlayFromList(): (videoId: string, videos: readonly TopicVideo[]) => void {
   const { subscribedChannels } = useChannelInbox();
-  const { playVideo } = useWatchQueue();
+  const playVideo = usePlayVideo();
   const channelsById = useChannelsById(subscribedChannels);
 
   return useCallback(

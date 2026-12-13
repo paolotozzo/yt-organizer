@@ -4,7 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { WatchProgressBar } from '@/features/player/components/WatchProgressBar';
 import { describeUnfinishedVideo } from '@/features/player/describeUnfinishedVideo';
-import { useWatchQueue } from '@/features/player/WatchQueueProvider';
+import { usePlayVideo } from '@/features/player/WatchQueueProvider';
 import type { UnfinishedVideo } from '@/features/player/watchProgress';
 import { colors, spacing } from '@/theme/colors';
 
@@ -17,7 +17,7 @@ type ContinueWatchingRowProps = {
 
 /** Videos to pick up where they were left, as cards that scroll sideways. */
 export function ContinueWatchingRow({ unfinishedVideos }: ContinueWatchingRowProps) {
-  const { playVideo } = useWatchQueue();
+  const playVideo = usePlayVideo();
   const continueVideo = useCallback(
     (videoId: string) =>
       playVideo(

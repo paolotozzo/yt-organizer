@@ -29,7 +29,7 @@ import { VideoChapterList } from '@/features/player/components/VideoChapterList'
 import { VideoDescription } from '@/features/player/components/VideoDescription';
 import { VideoSummary } from '@/features/player/components/VideoSummary';
 import {
-  useSaveWatchProgressOnBlur,
+  useReleasePlayerReportsOnBlur,
   useWatchProgress,
 } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
@@ -65,7 +65,7 @@ type PlaybackPosition = { videoId: string; seconds: number };
  */
 export function WatchVideoScreen() {
   const { videoId } = useLocalSearchParams<{ videoId: string }>();
-  const { queue } = useWatchQueue();
+  const queue = useWatchQueue();
   const queueIndex = queue.findIndex((video) => video.videoId === videoId);
 
   if (queueIndex === -1) {
@@ -82,8 +82,8 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
   const nextVideo = upNextVideos[0] ?? null;
   const now = useCurrentTime();
   const playerRef = useRef<EmbeddedYoutubePlayerHandle>(null);
-  const { getProgress, recordPosition, markWatched, rememberVideo } = useWatchProgress();
-  useSaveWatchProgressOnBlur();
+  const { getLatestProgress, recordPosition, markWatched, rememberVideo } = useWatchProgress();
+  useReleasePlayerReportsOnBlur();
   const [playbackError, setPlaybackError] = useState<PlaybackError | null>(null);
   const [isSaveSheetVisible, setIsSaveSheetVisible] = useState(false);
   const detailsBottomPadding = useNavigationBarClearance(spacing.extraLarge);
@@ -121,14 +121,14 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
   const canPlayHere = video.isEmbeddable !== false && currentError === null;
   // Continues where the user is; positions are reported every few seconds and on pause.
   const openInYoutube = () =>
-    openVideoInYoutube(video.videoId, getProgress(video.videoId)?.positionSeconds ?? 0);
+    openVideoInYoutube(video.videoId, getLatestProgress(video.videoId)?.positionSeconds ?? 0);
 
   const handlePlayerError = useCallback(
     (errorCode: number) => setPlaybackError({ videoId: video.videoId, errorCode }),
     [video.videoId],
   );
 
-  const startSeconds = getResumePositionSeconds(getProgress(video.videoId));
+  const startSeconds = getResumePositionSeconds(getLatestProgress(video.videoId));
   const description = useFullVideoDescription(video);
   const chapters = useMemo(
     () => parseVideoChapters(description ?? '', video.durationSeconds),

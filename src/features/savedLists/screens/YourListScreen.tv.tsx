@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useUnfinishedVideos } from '@/features/player/WatchProgressProvider';
-import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { usePlayVideo, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { useSavedVideoLists } from '@/features/savedLists/SavedVideoListsProvider';
 import {
   TvVideoRowList,
@@ -19,7 +19,7 @@ import { useCurrentTime } from '@/utils/useCurrentTime';
 export function YourListScreen() {
   const unfinishedVideos = useUnfinishedVideos();
   const { library } = useSavedVideoLists();
-  const { playVideo } = useWatchQueue();
+  const playVideo = usePlayVideo();
   const now = useCurrentTime();
 
   const continueWatchingVideos = useMemo<QueuedVideo[]>(

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TvButton } from '@/components/tv/TvButton';
+import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
+import { useTvFocusWhen } from '@/components/tv/useTvFocusWhen';
 import {
   EmbeddedYoutubePlayer,
   type EmbeddedYoutubePlayerHandle,
@@ -11,7 +13,7 @@ import {
 import { TvPlayerControlStrip } from '@/features/player/components/tv/TvPlayerControlStrip';
 import { TvVideoDescriptionPanel } from '@/features/player/components/tv/TvVideoDescriptionPanel';
 import {
-  useSaveWatchProgressOnBlur,
+  useReleasePlayerReportsOnBlur,
   useWatchProgress,
 } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
@@ -19,13 +21,14 @@ import { useFullVideoDescriptionState } from '@/features/player/useFullVideoDesc
 import { useMadeForKidsStatus } from '@/features/player/useMadeForKidsStatus';
 import { useTvPlayerControls } from '@/features/player/useTvPlayerControls';
 import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
-import { parseVideoChapters } from '@/features/player/videoChapters';
+import { parseVideoChapters, type VideoChapter } from '@/features/player/videoChapters';
 import { getResumePositionSeconds } from '@/features/player/watchProgress';
 import { isEmbedRefusedError } from '@/features/player/youtubeEmbedPage';
 import { buildVideoUrl } from '@/features/videos/channelVideo';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useStableCallback } from '@/utils/useStableCallback';
 
 /** The speeds the speed button steps through, back to normal after the fastest. */
 const PLAYBACK_RATES: readonly number[] = [1, 1.25, 1.5, 2, 0.75];
@@ -44,7 +47,7 @@ type PlaybackError = { videoId: string; errorCode: number };
  */
 export function WatchVideoScreen() {
   const { videoId } = useLocalSearchParams<{ videoId: string }>();
-  const { queue } = useWatchQueue();
+  const queue = useWatchQueue();
   const queueIndex = queue.findIndex((video) => video.videoId === videoId);
 
   if (queueIndex === -1) {
@@ -66,8 +69,8 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
   const nextVideo = queue[queueIndex + 1] ?? null;
   const now = useCurrentTime();
   const playerRef = useRef<EmbeddedYoutubePlayerHandle>(null);
-  const { getProgress, recordPosition, markWatched, rememberVideo } = useWatchProgress();
-  useSaveWatchProgressOnBlur();
+  const { getLatestProgress, recordPosition, markWatched, rememberVideo } = useWatchProgress();
+  useReleasePlayerReportsOnBlur();
   const [playbackError, setPlaybackError] = useState<PlaybackError | null>(null);
 
   useEffect(() => {
@@ -107,7 +110,7 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
     video.videoId,
     canPlayHere && !isCountingDown && !isDescriptionOpen,
   );
-  const { showControls } = controls;
+  const { showControls, seekTo, statusStore } = controls;
   const closeDescription = useCallback(() => {
     setIsDescriptionOpen(false);
     // Back on the strip, as in YouTube's TV app, rather than on the hidden focus holder.
@@ -119,17 +122,39 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
     [description, video.durationSeconds],
   );
 
-  const cyclePlaybackRate = () => {
-    const currentRate = controls.status?.playbackRate ?? 1;
+  // The strip's handlers are stable, so that it only renders for what it shows (see
+  // TvPlayerControlStrip).
+  const cyclePlaybackRate = useStableCallback(() => {
+    const currentRate = statusStore.getSnapshot().status?.playbackRate ?? 1;
     const nextRate =
       PLAYBACK_RATES[(PLAYBACK_RATES.indexOf(currentRate) + 1) % PLAYBACK_RATES.length];
     playerRef.current?.setPlaybackRate(nextRate);
-    controls.showControls();
-  };
-
+    showControls();
+  });
   // Continues where the person is; positions are reported every few seconds and on pause.
-  const openInYoutube = () =>
-    openVideoInYoutube(video.videoId, getProgress(video.videoId)?.positionSeconds ?? 0);
+  const openInYoutube = useStableCallback(() =>
+    openVideoInYoutube(video.videoId, getLatestProgress(video.videoId)?.positionSeconds ?? 0),
+  );
+  const playPreviousVideo = useStableCallback(() => {
+    if (previousVideo) {
+      switchToVideo(previousVideo.videoId);
+    }
+  });
+  const playNextVideo = useStableCallback(() => {
+    if (nextVideo) {
+      switchToVideo(nextVideo.videoId);
+    }
+  });
+  const openDescription = useCallback(() => setIsDescriptionOpen(true), []);
+  const seekToChapter = useCallback(
+    (chapter: VideoChapter) => seekTo(chapter.startSeconds),
+    [seekTo],
+  );
+
+  const isFocusHolderInUse =
+    !controls.areControlsVisible && !isCountingDown && !isDescriptionOpen;
+  const focusHolderRef = useRef<TvFocusableView | null>(null);
+  const focusHolderFocus = useTvFocusWhen(focusHolderRef, isFocusHolderInUse);
 
   if (!canPlayHere) {
     const isEmbeddingRefused =
@@ -154,7 +179,7 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
         <EmbeddedYoutubePlayer
           ref={playerRef}
           videoId={video.videoId}
-          startSeconds={getResumePositionSeconds(getProgress(video.videoId))}
+          startSeconds={getResumePositionSeconds(getLatestProgress(video.videoId))}
           onProgress={recordPosition}
           onEnded={handleVideoEnded}
           onError={handlePlayerError}
@@ -167,34 +192,36 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
       {/*
         Holds the focus while the control strip is hidden. The WebView takes none, and without a
         focused view here Android would move the focus to the menu under this screen. It is a
-        single transparent pixel, so nothing is drawn over YouTube's player.
+        single transparent pixel, so nothing is drawn over YouTube's player. The focus is sent
+        back to it each time the strip hides.
       */}
       <Pressable
+        ref={focusHolderRef}
         accessibilityRole="button"
         accessibilityLabel="Play or pause"
-        focusable={!controls.areControlsVisible && !isCountingDown && !isDescriptionOpen}
+        focusable={isFocusHolderInUse}
         hasTVPreferredFocus
+        onFocus={focusHolderFocus.onFocus}
+        onBlur={focusHolderFocus.onBlur}
         onPress={controls.togglePlayback}
         style={styles.focusHolder}
       />
 
-      {controls.areControlsVisible ? (
-        <TvPlayerControlStrip
-          video={video}
-          now={now}
-          status={controls.status}
-          scrubTargetSeconds={controls.scrubTargetSeconds}
-          onProgressBarFocusChange={controls.setIsProgressBarFocused}
-          onTogglePlayback={controls.togglePlayback}
-          onPrevious={previousVideo ? () => switchToVideo(previousVideo.videoId) : null}
-          onNext={nextVideo ? () => switchToVideo(nextVideo.videoId) : null}
-          onCyclePlaybackRate={cyclePlaybackRate}
-          onOpenInYoutube={openInYoutube}
-          onShowDescription={() => setIsDescriptionOpen(true)}
-          chapters={chapters}
-          onChapterSelect={(chapter) => controls.seekTo(chapter.startSeconds)}
-        />
-      ) : null}
+      <TvPlayerControlStrip
+        video={video}
+        now={now}
+        isVisible={controls.areControlsVisible}
+        statusStore={statusStore}
+        onProgressBarFocusChange={controls.setIsProgressBarFocused}
+        onTogglePlayback={controls.togglePlayback}
+        onPrevious={previousVideo ? playPreviousVideo : null}
+        onNext={nextVideo ? playNextVideo : null}
+        onCyclePlaybackRate={cyclePlaybackRate}
+        onOpenInYoutube={openInYoutube}
+        onShowDescription={openDescription}
+        chapters={chapters}
+        onChapterSelect={seekToChapter}
+      />
 
       {isDescriptionOpen ? (
         <TvVideoDescriptionPanel

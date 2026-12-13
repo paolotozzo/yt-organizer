@@ -144,16 +144,16 @@ export function buildEmbedPageHtml({
     return { languageCode: track.languageCode, name: track.displayName || track.languageName };
   }
 
-  // Automatic subtitles are asked for in the spoken language, with a translation when needed.
+  // A translation is asked for as the original subtitles plus the language to turn them into.
   function toCaptionsTrack(choice) {
     if (!choice) {
       return {};
     }
-    if (!choice.spokenLanguageCode) {
-      return { languageCode: choice.languageCode };
+    var track = { languageCode: choice.sourceLanguageCode };
+    if (choice.isAutomatic) {
+      track.kind = 'asr';
     }
-    var track = { languageCode: choice.spokenLanguageCode, kind: 'asr' };
-    if (choice.languageCode !== choice.spokenLanguageCode) {
+    if (choice.languageCode !== choice.sourceLanguageCode) {
       track.translationLanguage = {
         languageCode: choice.languageCode,
         languageName: choice.name,
@@ -162,31 +162,29 @@ export function buildEmbedPageHtml({
     return track;
   }
 
-  // YouTube remembers a translation of automatic subtitles from one video to the next.
-  function toShownLanguageCode(track) {
-    if (!track || !track.languageCode) {
-      return null;
-    }
-    var isTranslated = track.kind === 'asr' && track.translationLanguage;
-    return isTranslated ? track.translationLanguage.languageCode : track.languageCode;
-  }
-
   function reportSubtitles() {
     var videoId = currentVideoId();
     if (!videoId || !player.getOption) {
       return;
     }
-    var initialTrack = player.getOption('captions', 'track');
+    var initialTrack = player.getOption('captions', 'track') || {};
+    var initialLanguageCode = initialTrack.languageCode || null;
+    var initialTranslation = initialTrack.translationLanguage
+      ? toLanguage(initialTrack.translationLanguage)
+      : null;
     var hasChoice = subtitleChoice !== null && subtitleChoice.videoId === videoId;
     send({
       type: 'subtitles',
       videoId: videoId,
       uploadedTracks: (player.getOption('captions', 'tracklist') || []).map(toLanguage),
       translationLanguages: (player.getOption('captions', 'translationLanguages') || []).map(toLanguage),
-      initialLanguageCode: (initialTrack && initialTrack.languageCode) || null,
+      initialLanguageCode: initialLanguageCode,
+      initialTranslation: initialTranslation,
       activeLanguageCode: hasChoice
         ? subtitleChoice.languageCode
-        : toShownLanguageCode(initialTrack),
+        : initialTranslation
+          ? initialTranslation.languageCode
+          : initialLanguageCode,
     });
   }
 

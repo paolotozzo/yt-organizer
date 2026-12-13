@@ -12,6 +12,7 @@ function buildReport(changes: Partial<SubtitlesReport>): SubtitlesReport {
     uploadedTracks: [],
     translationLanguages: [ENGLISH, ITALIAN, JAPANESE],
     initialLanguageCode: null,
+    initialTranslation: null,
     activeLanguageCode: null,
     ...changes,
   };
@@ -21,20 +22,36 @@ describe('listSubtitleChoices', () => {
   it('offers exactly the uploaded subtitles when there are any', () => {
     const choices = listSubtitleChoices(buildReport({ uploadedTracks: [JAPANESE] }), 'en', 'it');
 
-    expect(choices).toEqual([{ ...JAPANESE, spokenLanguageCode: null }]);
+    expect(choices).toEqual([{ ...JAPANESE, sourceLanguageCode: 'ja', isAutomatic: false }]);
+  });
+
+  it('adds the translation YouTube shows of an uploaded one, unless that is uploaded too', () => {
+    const report = buildReport({
+      uploadedTracks: [JAPANESE],
+      initialLanguageCode: 'ja',
+      initialTranslation: ITALIAN,
+    });
+
+    expect(listSubtitleChoices(report, null, 'it')).toEqual([
+      { ...ITALIAN, sourceLanguageCode: 'ja', isAutomatic: false },
+      { ...JAPANESE, sourceLanguageCode: 'ja', isAutomatic: false },
+    ]);
+    expect(
+      listSubtitleChoices({ ...report, uploadedTracks: [JAPANESE, ITALIAN] }, null, 'it'),
+    ).toHaveLength(2);
   });
 
   it('offers automatic ones in the spoken language first, then the device’s, each once', () => {
     const choices = listSubtitleChoices(buildReport({}), 'ja', 'it');
 
     expect(choices.map(({ languageCode }) => languageCode)).toEqual(['ja', 'it', 'en']);
-    expect(choices.every(({ spokenLanguageCode }) => spokenLanguageCode === 'ja')).toBe(true);
+    expect(choices.every(({ sourceLanguageCode }) => sourceLanguageCode === 'ja')).toBe(true);
   });
 
   it('offers each language untranslated when the spoken one is unknown', () => {
     expect(listSubtitleChoices(buildReport({}), null, 'it')).toEqual([
-      { ...ITALIAN, spokenLanguageCode: 'it' },
-      { ...ENGLISH, spokenLanguageCode: 'en' },
+      { ...ITALIAN, sourceLanguageCode: 'it', isAutomatic: true },
+      { ...ENGLISH, sourceLanguageCode: 'en', isAutomatic: true },
     ]);
   });
 

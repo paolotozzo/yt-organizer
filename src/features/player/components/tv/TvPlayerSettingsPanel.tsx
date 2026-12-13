@@ -98,7 +98,7 @@ export function TvPlayerSettingsPanel({
           <TvRadioRow
             key={choice.languageCode}
             label={choice.name}
-            detail={choice.spokenLanguageCode ? 'Automatic' : undefined}
+            detail={describeSubtitleOrigin(choice)}
             isChecked={choice === activeSubtitles}
             hasTVPreferredFocus={choice === activeSubtitles}
             onPress={() => onSubtitlesChange(choice)}
@@ -145,6 +145,14 @@ function SettingsPanelPage({ title, children, onClose }: SettingsPanelPageProps)
   );
 }
 
+function describeSubtitleOrigin(choice: SubtitleChoice): string | undefined {
+  if (choice.isAutomatic) {
+    return 'Automatic';
+  }
+
+  return choice.languageCode === choice.sourceLanguageCode ? undefined : 'Translated';
+}
+
 function describeSubtitleLimits(
   choices: readonly SubtitleChoice[],
   spokenLanguageCode: string | null,
@@ -153,7 +161,7 @@ function describeSubtitleLimits(
     return 'This video has no subtitles.';
   }
 
-  const areAutomatic = choices.some((choice) => choice.spokenLanguageCode !== null);
+  const areAutomatic = choices.some(({ isAutomatic }) => isAutomatic);
   return areAutomatic && spokenLanguageCode === null
     ? 'YouTube doesn’t say which language this video is in. Subtitles only appear if you choose that one.'
     : null;

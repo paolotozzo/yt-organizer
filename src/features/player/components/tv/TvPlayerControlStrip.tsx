@@ -28,6 +28,7 @@ type TvPlayerControlStripProps = {
   onNext: (() => void) | null;
   onCyclePlaybackRate: () => void;
   onOpenInYoutube: () => void;
+  onShowDescription: () => void;
   /** The video's chapters; empty when it has none, which leaves out the chapter row and marks. */
   chapters: readonly VideoChapter[];
   onChapterSelect: (chapter: VideoChapter) => void;
@@ -36,7 +37,7 @@ type TvPlayerControlStripProps = {
 /**
  * The TV player's controls, below the video: what's playing, a progress bar that left and right
  * move along (hold to go faster), and buttons for the previous and next video of the list,
- * play/pause, playback speed and opening the video in the YouTube app. A video with chapters also
+ * play/pause, playback speed, opening the video in the YouTube app and its description panel. A video with chapters also
  * shows the chapter at the shown position beside its title, marks where chapters start on the
  * progress bar, and lists the chapters in a row below the buttons. The strip sits below the
  * video, never over it, since YouTube doesn't allow drawing over its embedded player.
@@ -57,6 +58,7 @@ export function TvPlayerControlStrip({
   onNext,
   onCyclePlaybackRate,
   onOpenInYoutube,
+  onShowDescription,
   chapters,
   onChapterSelect,
 }: TvPlayerControlStripProps) {
@@ -157,6 +159,14 @@ export function TvPlayerControlStrip({
           label="Open in the YouTube app"
           caption="YouTube"
           onPress={onOpenInYoutube}
+        />
+        <ControlButton
+          upTarget={progressBarTag}
+          downTarget={currentChapterTag}
+          iconName="text-box-outline"
+          label="Show the description"
+          caption="Description"
+          onPress={onShowDescription}
         />
       </View>
 

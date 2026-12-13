@@ -9,6 +9,7 @@ import {
   type EmbeddedYoutubePlayerHandle,
 } from '@/features/player/components/EmbeddedYoutubePlayer';
 import { TvPlayerControlStrip } from '@/features/player/components/tv/TvPlayerControlStrip';
+import { TvVideoDescriptionPanel } from '@/features/player/components/tv/TvVideoDescriptionPanel';
 import {
   useSaveWatchProgressOnBlur,
   useWatchProgress,
@@ -35,7 +36,8 @@ type PlaybackError = { videoId: string; errorCode: number };
 /**
  * The Google TV player: YouTube's embedded player filling the screen, driven by the remote.
  * Any button brings up a control strip below the video (see useTvPlayerControls), with the
- * video's chapters when its description lists them; select or
+ * video's chapters when its description lists them, and a Description button that shrinks the
+ * video beside a panel with its details (see TvVideoDescriptionPanel); select or
  * play/pause toggles playback, and Back returns to the list. The rest of the row it was opened
  * from plays next on its own, after a short countdown. Videos that can't be embedded open in the
  * YouTube app instead.
@@ -99,7 +101,18 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
   const currentError = playbackError?.videoId === video.videoId ? playbackError : null;
   const canPlayHere = video.isEmbeddable !== false && currentError === null;
 
-  const controls = useTvPlayerControls(playerRef, video.videoId, canPlayHere && !isCountingDown);
+  const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
+  const controls = useTvPlayerControls(
+    playerRef,
+    video.videoId,
+    canPlayHere && !isCountingDown && !isDescriptionOpen,
+  );
+  const { showControls } = controls;
+  const closeDescription = useCallback(() => {
+    setIsDescriptionOpen(false);
+    // Back on the strip, as in YouTube's TV app, rather than on the hidden focus holder.
+    showControls();
+  }, [showControls]);
   const description = useFullVideoDescription(video);
   const chapters = useMemo(
     () => parseVideoChapters(description ?? '', video.durationSeconds),
@@ -136,8 +149,8 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.video}>
+    <View style={[styles.screen, isDescriptionOpen && styles.screenWithPanel]}>
+      <View style={[styles.video, isDescriptionOpen && styles.videoBesidePanel]}>
         <EmbeddedYoutubePlayer
           ref={playerRef}
           videoId={video.videoId}
@@ -159,7 +172,7 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Play or pause"
-        focusable={!controls.areControlsVisible && !isCountingDown}
+        focusable={!controls.areControlsVisible && !isCountingDown && !isDescriptionOpen}
         hasTVPreferredFocus
         onPress={controls.togglePlayback}
         style={styles.focusHolder}
@@ -177,8 +190,18 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
           onNext={nextVideo ? () => switchToVideo(nextVideo.videoId) : null}
           onCyclePlaybackRate={cyclePlaybackRate}
           onOpenInYoutube={openInYoutube}
+          onShowDescription={() => setIsDescriptionOpen(true)}
           chapters={chapters}
           onChapterSelect={(chapter) => controls.seekTo(chapter.startSeconds)}
+        />
+      ) : null}
+
+      {isDescriptionOpen ? (
+        <TvVideoDescriptionPanel
+          video={video}
+          description={description}
+          now={now}
+          onClose={closeDescription}
         />
       ) : null}
 
@@ -236,8 +259,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.videoBackdrop,
   },
+  // With the description open, the video shrinks to a 16:9 box on the left, as in YouTube's TV app.
+  screenWithPanel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   video: {
     flex: 1,
+  },
+  videoBesidePanel: {
+    aspectRatio: 16 / 9,
+    marginLeft: tvSpacing.screenHorizontal,
+    borderRadius: 12,
+    overflow: 'hidden',
   },
   focusHolder: {
     position: 'absolute',

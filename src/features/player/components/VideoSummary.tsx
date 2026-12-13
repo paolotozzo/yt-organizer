@@ -22,7 +22,8 @@ export function VideoSummary({ video, now }: VideoSummaryProps) {
   );
 }
 
-function describeStatistics(video: QueuedVideo, now: number): string {
+/** "12K views  ·  340 likes  ·  3 days ago", leaving out counts YouTube hides. */
+export function describeStatistics(video: QueuedVideo, now: number): string {
   const parts = [
     formatCountLabel(video.viewCount, 'view'),
     formatCountLabel(video.likeCount, 'like'),

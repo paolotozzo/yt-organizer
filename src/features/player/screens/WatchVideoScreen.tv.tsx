@@ -15,7 +15,7 @@ import {
   useWatchProgress,
 } from '@/features/player/WatchProgressProvider';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
-import { useFullVideoDescription } from '@/features/player/useFullVideoDescription';
+import { useFullVideoDescriptionState } from '@/features/player/useFullVideoDescription';
 import { useMadeForKidsStatus } from '@/features/player/useMadeForKidsStatus';
 import { useTvPlayerControls } from '@/features/player/useTvPlayerControls';
 import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
@@ -113,7 +113,7 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
     // Back on the strip, as in YouTube's TV app, rather than on the hidden focus holder.
     showControls();
   }, [showControls]);
-  const description = useFullVideoDescription(video);
+  const { description, hasFailed: hasDescriptionFailed } = useFullVideoDescriptionState(video);
   const chapters = useMemo(
     () => parseVideoChapters(description ?? '', video.durationSeconds),
     [description, video.durationSeconds],
@@ -200,6 +200,7 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
         <TvVideoDescriptionPanel
           video={video}
           description={description}
+          hasDescriptionFailed={hasDescriptionFailed}
           now={now}
           onClose={closeDescription}
         />

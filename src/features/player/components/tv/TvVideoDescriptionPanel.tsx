@@ -23,8 +23,9 @@ const SCROLL_STEP_SHARE = 0.33;
 
 type TvVideoDescriptionPanelProps = {
   video: QueuedVideo;
-  /** Undefined while the full description loads. */
+  /** Undefined while the full description loads, or when it couldn't be fetched. */
   description: string | undefined;
+  hasDescriptionFailed: boolean;
   now: number;
   onClose: () => void;
 };
@@ -37,6 +38,7 @@ type TvVideoDescriptionPanelProps = {
 export function TvVideoDescriptionPanel({
   video,
   description,
+  hasDescriptionFailed,
   now,
   onClose,
 }: TvVideoDescriptionPanelProps) {
@@ -76,16 +78,16 @@ export function TvVideoDescriptionPanel({
         <Text style={styles.channel}>{video.channelTitle}</Text>
         <Text style={styles.heading}>Description</Text>
         <Text style={trimmedDescription ? styles.description : styles.placeholder}>
-          {describeText(trimmedDescription)}
+          {describeText(trimmedDescription, hasDescriptionFailed)}
         </Text>
       </ScrollView>
     </View>
   );
 }
 
-function describeText(description: string | undefined): string {
+function describeText(description: string | undefined, hasFailed: boolean): string {
   if (description === undefined) {
-    return 'Loading…';
+    return hasFailed ? "Couldn't load the description. Try again later." : 'Loading…';
   }
 
   return description.length > 0 ? description : 'This video has no description.';

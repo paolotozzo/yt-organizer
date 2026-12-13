@@ -12,6 +12,11 @@ import {
 import { forgetUncheckedTopicChannels } from '@/features/folders/topicChannelRetention';
 import { useOnBackOnline } from '@/features/network/networkStatus';
 import {
+  clearEndedAccess,
+  eraseDataOfAccountsDueForErasure,
+  recordEndedAccess,
+} from '@/features/userData/endedAccessErasure';
+import {
   deleteUserData,
   readRememberedSignedInUser,
   rememberSignedInUser,
@@ -21,6 +26,7 @@ import {
   stopTrackingQuotaBudget,
 } from '@/features/youtube/quotaBudgetTracker';
 import { setUnauthorizedResponseListener } from '@/features/youtube/youtubeApiClient';
+import { blockCacheWrites } from '@/features/youtube/youtubeDataCache';
 
 import {
   GoogleAccessRevokedError,
@@ -62,9 +68,8 @@ type AuthContextValue = {
   getAccessToken: () => Promise<string>;
 };
 
-const ACCESS_REVOKED_MESSAGE =
-  'VidBento no longer has access to your Google account, so its data was deleted from this device. Sign in to start again.';
-
+const ACCESS_ENDED_MESSAGE =
+  'Your Google sign-in has ended. Sign in again to keep using VidBento. Your topics and lists stay on this device for 6 days.';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -79,6 +84,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const startSession = useCallback((newSession: AuthSession) => {
     rememberSignedInUser(newSession.user.id);
+    clearEndedAccess(newSession.user.id);
     setSession(newSession);
     setStatus('signedIn');
   }, []);
@@ -90,14 +96,30 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setStatus(userId ? 'erasingData' : 'signedOut');
   }, []);
 
+  /**
+   * Google stopped accepting the sign-in: it expired or the person removed VidBento's access,
+   * which the app can't tell apart. The data stays for a sign-in again, and is erased at a
+   * later start if none comes within the grace period (see endedAccessErasure).
+   */
+  const endSessionKeepingData = useCallback((userId: string | null) => {
+    if (userId) {
+      // Late YouTube answers stay uncached until the account signs in again.
+      blockCacheWrites(userId);
+      recordEndedAccess(userId);
+    }
+
+    setErrorMessage(ACCESS_ENDED_MESSAGE);
+    setSession(null);
+    setStatus('signedOut');
+  }, []);
+
   const signedInUserId = session?.user.id ?? null;
 
   const handleAccessRevoked = useCallback(() => {
     if (signedInUserId) {
-      setErrorMessage(ACCESS_REVOKED_MESSAGE);
-      endSessionAndEraseData(signedInUserId);
+      endSessionKeepingData(signedInUserId);
     }
-  }, [endSessionAndEraseData, signedInUserId]);
+  }, [endSessionKeepingData, signedInUserId]);
 
   useEffect(() => {
     let isMounted = true;
@@ -112,10 +134,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
 
     async function applyRestoredSession(result: RestoredSessionResult) {
+      const signedInUserId = result.status === 'signedIn' ? result.session.user.id : null;
       // Before any topic screen can mount, so none saves the channels back.
-      await forgetUncheckedTopicChannels({
-        signedInUserId: result.status === 'signedIn' ? result.session.user.id : null,
-      });
+      await eraseDataOfAccountsDueForErasure({ signedInUserId });
+      await forgetUncheckedTopicChannels({ signedInUserId });
 
       if (!isMounted) {
         return;
@@ -124,9 +146,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (result.status === 'signedIn') {
         startSession(result.session);
       } else if (result.status === 'accessRevoked') {
-        const revokedUserId = await readRememberedSignedInUser();
-        setErrorMessage(ACCESS_REVOKED_MESSAGE);
-        endSessionAndEraseData(revokedUserId);
+        endSessionKeepingData(await readRememberedSignedInUser());
       } else {
         setStatus('signedOut');
       }
@@ -137,7 +157,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => {
       isMounted = false;
     };
-  }, [endSessionAndEraseData, startSession]);
+  }, [endSessionKeepingData, startSession]);
 
   // A launch without network keeps the session from the device; renew it with Google once the
   // network is back, which also catches access revoked in the meantime.

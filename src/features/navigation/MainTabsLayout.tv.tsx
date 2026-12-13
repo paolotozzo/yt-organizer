@@ -44,7 +44,8 @@ const TV_MENU_ITEMS: readonly TvMenuItem[] = [
  * focus moves through the sections; once the focus goes into a screen, the menu folds to its
  * icons and the screen takes the space. Focus follows one model, the same as the YouTube app's:
  *
- * - The app starts in Home, on its first video, with the menu folded (see useTvStartFocus).
+ * - The app starts in Home, on its first video (see useTvStartFocus). While Home is still
+ *   loading the focus waits on Home's menu item, and after a moment the menu unfolds there.
  * - The menu and the screen are two focus areas. Focus leaves the screen only by its left edge,
  *   into the menu; up, down and right at the screen's edges keep it where it is.
  * - Focus entering the menu, by pressing left or Back, lands straight on the open section's item,
@@ -132,13 +133,33 @@ type TvSideMenuProps = BottomTabBarProps & {
   openScreenAreaRef: React.RefObject<TvFocusableView | null>;
 };
 
+/** How long the start may wait for Home before the menu, which has the focus, unfolds. */
+const START_WAIT_BEFORE_UNFOLDING_MS = 600;
+
+/** True once the app has waited a while at the start for Home to show something to focus. */
+function useIsStartWaitLong(isStartingInHome: boolean): boolean {
+  const [isStartWaitLong, setIsStartWaitLong] = useState(false);
+
+  useEffect(() => {
+    if (!isStartingInHome) {
+      return;
+    }
+
+    const timeout = setTimeout(() => setIsStartWaitLong(true), START_WAIT_BEFORE_UNFOLDING_MS);
+    return () => clearTimeout(timeout);
+  }, [isStartingInHome]);
+
+  return isStartWaitLong;
+}
+
 /**
  * The side menu, one focus area (see MainTabsLayout). The menu guide's destination is always the
  * open section's item, so focus entering the menu lands there. A focus moving between items
  * while the menu already has the focus opens the item's section.
  *
  * The menu sits beside the screens, never over them: unfolded while it has the focus, folded to
- * its icons while the focus is in a screen, and while the app starts on its way into Home.
+ * its icons while the focus is in a screen. At the start the focus waits in the menu on its way
+ * into Home; the menu stays folded for a moment so that a quick start doesn't flash it open.
  *
  * Items are keyed by route name, not route key: the tab navigator gives a section a new key the
  * first time it opens, and a new React key remounted the focused item, dropping the focus.
@@ -157,8 +178,9 @@ function TvSideMenu({
   const hasMenuFocusRef = useRef(false);
   const openRouteName = state.routes[state.index]?.name;
   const isStartingInHome = isStartFocusPending && openRouteName === HOME_ROUTE_NAME;
+  const isStartWaitLong = useIsStartWaitLong(isStartingInHome);
   /** The menu shows its labels, beside the screen. */
-  const isUnfolded = hasMenuFocus && !isStartingInHome;
+  const isUnfolded = hasMenuFocus && (!isStartingInHome || isStartWaitLong);
   // The tab navigator updates its state a few frames after navigateToTab. Until then the item the
   // focus just left would still render as the open section, a visible flash on the TV. So a move
   // within the menu marks its target open at once, in the same render as the focus change.

@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { TvDialog } from '@/components/tv/TvDialog';
 import { TvCheckRow, TvListRow } from '@/components/tv/TvListRow';
-import { isChannelInFolder } from '@/features/folders/folderLibrary';
+import { isChannelInFolder, type FolderMembershipChange } from '@/features/folders/folderLibrary';
 import { countChannelsPerFolder, describeChannelCount } from '@/features/folders/folderViews';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { TvTopicNameForm } from '@/features/topics/components/tv/TvTopicNameForm';
@@ -17,8 +17,11 @@ type TvChannelTopicsDialogProps = {
 
 /**
  * Picks the topics of one channel on the TV: New topic first, so a long list never hides it,
- * then one checkbox per topic. Each tick applies at once, and Back closes the dialog.
+ * then one checkbox per topic. Each tick shows at once, and Back closes the dialog.
  * Mount it only while open, so it always starts on the list.
+ *
+ * The ticks are saved together when the list closes: saving the topics re-renders every screen
+ * that shows them, which on a slow TV would hold up each tick and the next move down the list.
  */
 export function TvChannelTopicsDialog({
   channelId,
@@ -53,11 +56,11 @@ function ChannelTopicChecklist({ channelId, onNewTopic }: ChannelTopicChecklistP
     () => countChannelsPerFolder(library, subscribedChannels),
     [library, subscribedChannels],
   );
-
-  function toggleTopic(folderId: string) {
-    const change = isChannelInFolder(library, channelId, folderId) ? 'remove' : 'add';
-    changeFolderMemberships([channelId], { [folderId]: change });
-  }
+  const { pendingChanges, toggleTopic } = usePendingTopicChanges(
+    channelId,
+    library,
+    changeFolderMemberships,
+  );
 
   return (
     <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
@@ -68,18 +71,99 @@ function ChannelTopicChecklist({ channelId, onNewTopic }: ChannelTopicChecklistP
         hasTVPreferredFocus
         onPress={onNewTopic}
       />
-      {library.folders.map((folder) => (
-        <TvCheckRow
-          key={folder.id}
-          label={folder.name}
-          isChecked={isChannelInFolder(library, channelId, folder.id)}
-          detail={describeChannelCount(channelCountByFolderId.get(folder.id) ?? 0)}
-          onPress={() => toggleTopic(folder.id)}
-        />
-      ))}
+      {library.folders.map((folder) => {
+        const pendingChange = pendingChanges[folder.id];
+        const isChecked = pendingChange
+          ? pendingChange === 'add'
+          : isChannelInFolder(library, channelId, folder.id);
+        const savedCount = channelCountByFolderId.get(folder.id) ?? 0;
+        const shownCount = savedCount + countDifference(pendingChange);
+
+        return (
+          <TopicCheckRow
+            key={folder.id}
+            folderId={folder.id}
+            label={folder.name}
+            isChecked={isChecked}
+            detail={describeChannelCount(shownCount)}
+            onToggle={toggleTopic}
+          />
+        );
+      })}
     </ScrollView>
   );
 }
+
+/** A pending tick adds the channel to the topic's count, a pending untick takes it away. */
+function countDifference(pendingChange: FolderMembershipChange | undefined): number {
+  return pendingChange === 'add' ? 1 : pendingChange === 'remove' ? -1 : 0;
+}
+
+type ChangeFolderMemberships = ReturnType<typeof useChannelInbox>['changeFolderMemberships'];
+type Library = ReturnType<typeof useChannelInbox>['library'];
+
+/**
+ * The ticks made since the list opened, by topic id, saved in one go when the list unmounts.
+ * Ticking a topic back to how it was saved drops its change.
+ */
+function usePendingTopicChanges(
+  channelId: string,
+  library: Library,
+  changeFolderMemberships: ChangeFolderMemberships,
+) {
+  const [pendingChanges, setPendingChanges] = useState<Record<string, FolderMembershipChange>>({});
+  const latestRef = useRef({ pendingChanges, changeFolderMemberships, library });
+
+  useEffect(() => {
+    latestRef.current = { pendingChanges, changeFolderMemberships, library };
+  });
+
+  useEffect(
+    () => () => {
+      const latest = latestRef.current;
+
+      if (Object.keys(latest.pendingChanges).length > 0) {
+        latest.changeFolderMemberships([channelId], latest.pendingChanges);
+      }
+    },
+    [channelId],
+  );
+
+  const toggleTopic = useCallback(
+    (folderId: string) => {
+      setPendingChanges((changes) => {
+        const isSaved = isChannelInFolder(latestRef.current.library, channelId, folderId);
+        const isChecked = changes[folderId] ? changes[folderId] === 'add' : isSaved;
+        const { [folderId]: _droppedChange, ...otherChanges } = changes;
+
+        return isChecked === isSaved
+          ? { ...otherChanges, [folderId]: isChecked ? 'remove' : 'add' }
+          : otherChanges;
+      });
+    },
+    [channelId],
+  );
+
+  return { pendingChanges, toggleTopic };
+}
+
+type TopicCheckRowProps = {
+  folderId: string;
+  label: string;
+  isChecked: boolean;
+  detail: string;
+  onToggle: (folderId: string) => void;
+};
+
+/** Re-renders only when its own tick or count changes, so a tick redraws one row. */
+const TopicCheckRow = memo(function TopicCheckRow({
+  folderId,
+  onToggle,
+  ...rowProps
+}: TopicCheckRowProps) {
+  const toggle = useCallback(() => onToggle(folderId), [folderId, onToggle]);
+  return <TvCheckRow {...rowProps} onPress={toggle} />;
+});
 
 type NewTopicForChannelProps = {
   channelId: string;

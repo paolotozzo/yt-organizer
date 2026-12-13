@@ -3,10 +3,14 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { TvDialog } from '@/components/tv/TvDialog';
 import { TvCheckRow, TvListRow } from '@/components/tv/TvListRow';
-import { isChannelInFolder, type FolderMembershipChange } from '@/features/folders/folderLibrary';
+import { TvNameForm } from '@/components/tv/TvNameForm';
+import {
+  FOLDER_NAME_FIELD,
+  isChannelInFolder,
+  type FolderMembershipChange,
+} from '@/features/folders/folderLibrary';
 import { countChannelsPerFolder, describeChannelCount } from '@/features/folders/folderViews';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
-import { TvTopicNameForm } from '@/features/topics/components/tv/TvTopicNameForm';
 import { tvSpacing } from '@/theme/tvTheme';
 
 type TvChannelTopicsDialogProps = {
@@ -175,7 +179,8 @@ function NewTopicForChannel({ channelId, onDone }: NewTopicForChannelProps) {
   const { createFolder, changeFolderMemberships } = useChannelInbox();
 
   return (
-    <TvTopicNameForm
+    <TvNameForm
+      {...FOLDER_NAME_FIELD}
       submitLabel="Create"
       onSubmit={(proposedName) => {
         const result = createFolder(proposedName);

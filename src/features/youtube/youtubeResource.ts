@@ -101,6 +101,8 @@ export class YoutubeResource<Value> {
   private watcherCount = 0;
   /** When the value shown was fetched or last found to be current; null while there is none. */
   private shownValueUpdatedAt: number | null = null;
+  /** The value shown is known to be wrong, however recent it is. */
+  private isOutdated = false;
   private hasReadCache = false;
   private runningCheck: Promise<void> | null = null;
   private runningFetch: Promise<void> | null = null;
@@ -189,6 +191,12 @@ export class YoutubeResource<Value> {
     if (shouldCache && this.shownValueUpdatedAt !== null) {
       await this.writeToCacheIfItFits({ storedAt: this.shownValueUpdatedAt, value });
     }
+  }
+
+  /** The next check fetches a new value, even if the one shown is recent or was just checked. */
+  markOutdated(): void {
+    this.isOutdated = true;
+    this.lastCheckedAt = 0;
   }
 
   /** Stops its requests and retries for good. */
@@ -355,6 +363,7 @@ export class YoutubeResource<Value> {
     // A refresh the person asked for starts the list over; any other keeps their place in it.
     const isMerged = state.status === 'loaded' && !isRefreshing;
     this.shownValueUpdatedAt = storedAt;
+    this.isOutdated = false;
     this.publish({
       state: { status: 'loaded', value: isMerged ? mergeNewerValue(state.value, value) : value },
       problem: null,
@@ -403,6 +412,7 @@ export class YoutubeResource<Value> {
   /** Recent, with no refresh failed since: one that did still has to be made up for. */
   private isUpToDate(): boolean {
     return (
+      !this.isOutdated &&
       this.snapshot.problem === null &&
       this.shownValueUpdatedAt !== null &&
       isCacheEntryFresh(

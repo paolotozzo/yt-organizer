@@ -1,7 +1,7 @@
 import { systemTiming, type Timing } from '@/utils/timing';
 
-import { readCachedEntry, writeCachedEntry } from './youtubeDataCache';
-import type { CachedEntry } from './youtubeDataCacheKeys';
+import { deleteCachedEntries, readCachedEntry, writeCachedEntry } from './youtubeDataCache';
+import { buildCacheKey, type CachedEntry } from './youtubeDataCacheKeys';
 import {
   LOADING_RESOURCE_SNAPSHOT,
   YoutubeResource,
@@ -16,6 +16,7 @@ export type YoutubeResourceStorage = {
     isValidValue: (value: unknown) => value is Value,
   ) => Promise<CachedEntry<Value> | null>;
   write: (entryName: string, entry: CachedEntry<unknown>) => Promise<void>;
+  remove: (entryName: string) => Promise<void>;
 };
 
 /**
@@ -58,6 +59,15 @@ export class YoutubeResourceStore {
     options?: { shouldCache?: boolean },
   ): Promise<void> {
     return this.find<Value>(entryName)?.updateLoadedValue(update, options) ?? Promise.resolve();
+  }
+
+  /**
+   * Has the data fetched again the next time a screen needs it, whatever its age, after the app
+   * changed it on YouTube.
+   */
+  async invalidate(entryName: string): Promise<void> {
+    this.resources.get(entryName)?.markOutdated();
+    await this.storage.remove(entryName);
   }
 
   recheckIfStale(entryName: string): void {
@@ -122,5 +132,12 @@ export function createYoutubeResourceStorage(userId: string): YoutubeResourceSto
   return {
     read: (entryName, isValidValue) => readCachedEntry(userId, entryName, isValidValue),
     write: (entryName, entry) => writeCachedEntry(userId, entryName, entry.value, entry.storedAt),
+    remove: async (entryName) => {
+      try {
+        await deleteCachedEntries([buildCacheKey(userId, entryName)]);
+      } catch (error) {
+        console.warn(`Could not delete cached YouTube data "${entryName}"`, error);
+      }
+    },
   };
 }

@@ -1,4 +1,4 @@
-import { fetchYoutubeResource, insertYoutubeResource } from '@/features/youtube/youtubeApiClient';
+import { fetchYoutubeResource } from '@/features/youtube/youtubeApiClient';
 
 import type { ChannelPlaylist } from './channelPlaylist';
 import type { UserPlaylist } from './userPlaylist';
@@ -74,43 +74,6 @@ async function fetchAllPlaylistResources(
   } while (pageToken && pageCount < MAX_PAGE_COUNT);
 
   return resources;
-}
-
-type PlaylistItemListResponse = {
-  items?: { id?: string }[];
-};
-
-/**
- * Whether the playlist already holds the video, however it got there (this app, another
- * session, or YouTube itself). Costs one quota unit, against 50 for adding it again.
- */
-export async function isVideoInPlaylist(
-  accessToken: string,
-  playlistId: string,
-  videoId: string,
-): Promise<boolean> {
-  const page = await fetchYoutubeResource<PlaylistItemListResponse>(accessToken, 'playlistItems', {
-    part: 'id',
-    playlistId,
-    videoId,
-    maxResults: '1',
-  });
-
-  return (page.items?.length ?? 0) > 0;
-}
-
-/** Appends the video to the end of the playlist. Costs 50 quota units. */
-export async function addVideoToPlaylist(
-  accessToken: string,
-  playlistId: string,
-  videoId: string,
-): Promise<void> {
-  await insertYoutubeResource(
-    accessToken,
-    'playlistItems',
-    { part: 'snippet' },
-    { snippet: { playlistId, resourceId: { kind: 'youtube#video', videoId } } },
-  );
 }
 
 function toUserPlaylist(resource: PlaylistResource): UserPlaylist | null {

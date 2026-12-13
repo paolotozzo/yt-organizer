@@ -22,7 +22,7 @@ type TvListRowProps = {
   /** Bold label, for the row that creates something, such as New topic. */
   isProminent?: boolean;
   hasTVPreferredFocus?: boolean;
-  accessibilityRole?: 'button' | 'checkbox';
+  accessibilityRole?: 'button' | 'checkbox' | 'radio';
   isChecked?: boolean;
 };
 
@@ -108,6 +108,19 @@ export function TvCheckRow({ isChecked, ...rowProps }: TvCheckRowProps) {
   );
 }
 
+/** One choice of several, with a radio button; picked with OK. */
+export function TvRadioRow({ isChecked, ...rowProps }: TvCheckRowProps) {
+  return (
+    <TvListRow
+      {...rowProps}
+      iconName={isChecked ? 'radiobox-marked' : 'radiobox-blank'}
+      isIconHighlighted={isChecked}
+      accessibilityRole="radio"
+      isChecked={isChecked}
+    />
+  );
+}
+
 const ICON_SIZE = tvControl.iconSize + 4;
 const DOT_SIZE = 6;
 
@@ -138,7 +151,9 @@ const styles = StyleSheet.create({
   spacer: {
     flex: 1,
   },
+  // Leaves room for the label beside a long detail.
   detail: {
+    maxWidth: '60%',
     color: colors.textSecondary,
     fontSize: tvFontSizes.body,
   },

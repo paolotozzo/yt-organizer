@@ -37,9 +37,8 @@ export function SignInScreen() {
             </Text>
             <Text style={styles.permissionText}>
               Google will ask you to let VidBento manage your YouTube account. It uses this only
-              to list the channels you follow and your playlists, and to save a video to one of
-              your playlists when you ask.
-              It never posts, comments, subscribes or deletes anything.
+              to list the channels you follow and your playlists, and to add a video to your
+              playlists or take it out when you ask. It never posts, comments or subscribes.
             </Text>
             {errorMessage ? <Text style={styles.errorMessage}>{errorMessage}</Text> : null}
             <TvButton

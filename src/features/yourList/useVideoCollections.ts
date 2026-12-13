@@ -107,7 +107,7 @@ function toYoutubePlaylistCollection(playlist: UserPlaylist): VideoCollection {
     videoCount: playlist.itemCount,
     coverUrl: playlist.thumbnailUrl,
     // A generic icon: YouTube's logo may only be used as its branding rules allow.
-    iconName: playlist.privacyStatus === 'private' ? 'lock-outline' : 'playlist-play',
+    iconName: 'playlist-play',
     href: {
       pathname: '/playlists/[playlistId]',
       params: { playlistId: playlist.playlistId, title: playlist.title },

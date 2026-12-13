@@ -12,6 +12,11 @@ import {
   type FocusTargetRef,
 } from '@/features/player/components/tv/useFocusTarget';
 import {
+  formatPlaybackRate,
+  getPlaybackRate,
+  NORMAL_PLAYBACK_RATE,
+} from '@/features/player/playbackRate';
+import {
   useCurrentChapterIndex,
   useTvPlayerStatus,
   type TvPlayerStatusStore,
@@ -34,10 +39,11 @@ type TvPlayerControlStripProps = {
   onTogglePlayback: () => void;
   onPrevious: (() => void) | null;
   onNext: (() => void) | null;
-  onCyclePlaybackRate: () => void;
-  onOpenInYoutube: () => void;
+  onSave: () => void;
   onShowDescription: () => void;
+  onShowSettings: () => void;
   onShare: () => void;
+  onOpenInYoutube: () => void;
   /** The video's chapters; empty when it has none, which leaves out the chapter row and marks. */
   chapters: readonly VideoChapter[];
   onChapterSelect: (chapter: VideoChapter) => void;
@@ -45,12 +51,12 @@ type TvPlayerControlStripProps = {
 
 /**
  * The TV player's controls, below the video: what's playing, a progress bar that left and right
- * move along (hold to go faster), and buttons for the previous and next video of the list,
- * play/pause, playback speed, opening the video in the YouTube app, its description panel and
- * sharing it. A video with chapters also shows the chapter at the shown position beside its title,
- * marks where chapters start on the progress bar, and lists the chapters in a row below the
- * buttons. The strip sits below the video, never over it, since YouTube doesn't allow drawing over
- * its embedded player.
+ * move along (hold to go faster), and three groups of buttons: playback on the left, what to do
+ * with the video in the middle (save it, read its description, change the player's settings), and
+ * taking it elsewhere on the right (share it, open it in the YouTube app). A video with chapters
+ * also shows the chapter at the shown position beside its title, marks where chapters start on
+ * the progress bar, and lists the chapters in a row below the buttons. The strip sits below the
+ * video, never over it, since YouTube doesn't allow drawing over its embedded player.
  *
  * The remote's moves are set explicitly: from the progress bar, down goes to play/pause, and left,
  * right and up stay on it (they seek or do nothing); from the buttons, up returns to the bar and
@@ -75,10 +81,11 @@ export const TvPlayerControlStrip = memo(function TvPlayerControlStrip({
   onTogglePlayback,
   onPrevious,
   onNext,
-  onCyclePlaybackRate,
-  onOpenInYoutube,
+  onSave,
   onShowDescription,
+  onShowSettings,
   onShare,
+  onOpenInYoutube,
   chapters,
   onChapterSelect,
 }: TvPlayerControlStripProps) {
@@ -135,57 +142,71 @@ export const TvPlayerControlStrip = memo(function TvPlayerControlStrip({
       />
 
       <View style={styles.buttons}>
-        <ControlButton
-          iconName="skip-previous"
-          label="Previous video"
-          onPress={onPrevious}
-          upTarget={progressBarTag}
-          downTarget={currentChapterTag}
-        />
-        <PlayPauseButton
-          ref={setPlayButtonView}
-          statusStore={statusStore}
-          upTarget={progressBarTag}
-          downTarget={currentChapterTag}
-          onPress={onTogglePlayback}
-        />
-        <ControlButton
-          iconName="skip-next"
-          label="Next video"
-          onPress={onNext}
-          upTarget={progressBarTag}
-          downTarget={currentChapterTag}
-        />
-        <PlaybackRateButton
-          statusStore={statusStore}
-          upTarget={progressBarTag}
-          downTarget={currentChapterTag}
-          onPress={onCyclePlaybackRate}
-        />
-        <ControlButton
-          upTarget={progressBarTag}
-          downTarget={currentChapterTag}
-          iconName="open-in-new"
-          label="Open in the YouTube app"
-          caption="YouTube"
-          onPress={onOpenInYoutube}
-        />
-        <ControlButton
-          upTarget={progressBarTag}
-          downTarget={currentChapterTag}
-          iconName="text-box-outline"
-          label="Show the description"
-          caption="Description"
-          onPress={onShowDescription}
-        />
-        <ControlButton
-          upTarget={progressBarTag}
-          downTarget={currentChapterTag}
-          iconName="share-variant-outline"
-          label="Share the video"
-          caption="Share"
-          onPress={onShare}
-        />
+        <View style={styles.buttonGroup}>
+          <ControlButton
+            iconName="skip-previous"
+            label="Previous video"
+            onPress={onPrevious}
+            upTarget={progressBarTag}
+            downTarget={currentChapterTag}
+          />
+          <PlayPauseButton
+            ref={setPlayButtonView}
+            statusStore={statusStore}
+            upTarget={progressBarTag}
+            downTarget={currentChapterTag}
+            onPress={onTogglePlayback}
+          />
+          <ControlButton
+            iconName="skip-next"
+            label="Next video"
+            onPress={onNext}
+            upTarget={progressBarTag}
+            downTarget={currentChapterTag}
+          />
+        </View>
+        <View style={styles.buttonGroup}>
+          <ControlButton
+            iconName="playlist-plus"
+            label="Save to a list or playlist"
+            caption="Save to"
+            onPress={onSave}
+            upTarget={progressBarTag}
+            downTarget={currentChapterTag}
+          />
+          <ControlButton
+            iconName="text-box-outline"
+            label="Show the description"
+            caption="Description"
+            onPress={onShowDescription}
+            upTarget={progressBarTag}
+            downTarget={currentChapterTag}
+          />
+          <SettingsButton
+            statusStore={statusStore}
+            upTarget={progressBarTag}
+            downTarget={currentChapterTag}
+            onPress={onShowSettings}
+          />
+        </View>
+        <View style={styles.buttonGroup}>
+          <ControlButton
+            iconName="share-variant-outline"
+            label="Share the video"
+            caption="Share"
+            onPress={onShare}
+            upTarget={progressBarTag}
+            downTarget={currentChapterTag}
+          />
+          <ControlButton
+            iconName="open-in-new"
+            label="Open in the YouTube app"
+            caption="YouTube"
+            onPress={onOpenInYoutube}
+            upTarget={progressBarTag}
+            downTarget={currentChapterTag}
+          />
+        </View>
       </View>
 
       {chapters.length > 0 ? (
@@ -241,19 +262,16 @@ function PlayPauseButton({ statusStore, ...buttonProps }: StatusButtonProps) {
   );
 }
 
-/** Steps through the playback speeds, showing the current one. */
-function PlaybackRateButton({ statusStore, ...buttonProps }: StatusButtonProps) {
-  const playbackRate = useTvPlayerStatus(
-    statusStore,
-    (snapshot) => snapshot.status?.playbackRate ?? 1,
-  );
+/** Opens the player's settings; a speed other than normal shows on it. */
+function SettingsButton({ statusStore, ...buttonProps }: StatusButtonProps) {
+  const playbackRate = useTvPlayerStatus(statusStore, getPlaybackRate);
 
   return (
     <ControlButton
       {...buttonProps}
-      iconName="speedometer"
-      label={`Speed ${formatPlaybackRate(playbackRate)}`}
-      caption={formatPlaybackRate(playbackRate)}
+      iconName="cog-outline"
+      label={`Player settings, speed ${formatPlaybackRate(playbackRate)}`}
+      caption={playbackRate === NORMAL_PLAYBACK_RATE ? 'Settings' : formatPlaybackRate(playbackRate)}
     />
   );
 }
@@ -261,7 +279,7 @@ function PlaybackRateButton({ statusStore, ...buttonProps }: StatusButtonProps) 
 type ControlButtonProps = {
   iconName: IconName;
   label: string;
-  /** Short text beside the icon, e.g. the current speed. */
+  /** Short text beside the icon. */
   caption?: string;
   /** Null shows the button disabled, e.g. "Next" on the last video of the list. */
   onPress: (() => void) | null;
@@ -328,10 +346,6 @@ function describeVideo(video: QueuedVideo, now: number): string {
     .join(' · ');
 }
 
-function formatPlaybackRate(rate: number): string {
-  return `${rate}x`;
-}
-
 const BUTTON_SIZE = 40;
 
 const styles = StyleSheet.create({
@@ -377,8 +391,11 @@ const styles = StyleSheet.create({
   },
   buttons: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: tvSpacing.medium,
+    justifyContent: 'space-between',
+  },
+  buttonGroup: {
+    flexDirection: 'row',
+    gap: tvSpacing.small + 4,
   },
   button: {
     minWidth: BUTTON_SIZE,

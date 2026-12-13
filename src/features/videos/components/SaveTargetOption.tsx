@@ -1,81 +1,61 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { IconName } from '@/components/IconButton';
 import { colors, spacing } from '@/theme/colors';
 
-export type SaveTargetStatus = 'notSaved' | 'saving' | 'saved';
-
 type SaveTargetOptionProps = {
-  iconName: IconName;
   title: string;
   details: string;
-  status: SaveTargetStatus;
-  onPress: () => void;
-  /** False for YouTube playlists, where a saved video can't be taken out from here. */
-  canUnsave?: boolean;
+  /** Whether the video is in the list or playlist. */
+  isSaved: boolean;
+  /** Shows a spinner in place of the checkbox, e.g. while YouTube is being asked. */
+  isBusy?: boolean;
+  onToggle: () => void;
 };
 
-/** A list or playlist in the save sheet, showing whether the video is in it. */
+/** A list or playlist in the save sheet, with a checkbox to put the video in it or take it out. */
 export function SaveTargetOption({
-  iconName,
   title,
   details,
-  status,
-  onPress,
-  canUnsave = false,
+  isSaved,
+  isBusy = false,
+  onToggle,
 }: SaveTargetOptionProps) {
-  const isDisabled = status === 'saving' || (status === 'saved' && !canUnsave);
-
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={describeOption(title, status, canUnsave)}
-      accessibilityState={{ disabled: isDisabled, selected: status === 'saved' }}
-      disabled={isDisabled}
-      onPress={onPress}
+      accessibilityRole="checkbox"
+      accessibilityLabel={`${title}, ${details}`}
+      accessibilityState={{ checked: isSaved, busy: isBusy, disabled: isBusy }}
+      disabled={isBusy}
+      onPress={onToggle}
       style={({ pressed }) => [styles.option, pressed && styles.pressedOption]}
     >
-      <MaterialCommunityIcons name={iconName} size={22} color={colors.textPrimary} />
+      <View style={styles.checkbox}>
+        {isBusy ? (
+          <ActivityIndicator size="small" color={colors.accent} />
+        ) : (
+          <MaterialCommunityIcons
+            name={isSaved ? 'checkbox-marked' : 'checkbox-blank-outline'}
+            size={CHECKBOX_SIZE}
+            color={isSaved ? colors.accent : colors.textSecondary}
+          />
+        )}
+      </View>
       <View style={styles.texts}>
         <Text style={styles.title} numberOfLines={1}>
           {title}
         </Text>
         <Text style={styles.details}>{details}</Text>
       </View>
-      <SaveStatusIndicator status={status} />
     </Pressable>
   );
-}
-
-function describeOption(title: string, status: SaveTargetStatus, canUnsave: boolean): string {
-  if (status !== 'saved') {
-    return `Save to ${title}`;
-  }
-
-  return canUnsave ? `Remove from ${title}` : `Saved to ${title}`;
-}
-
-function SaveStatusIndicator({ status }: { status: SaveTargetStatus }) {
-  if (status === 'saving') {
-    return <ActivityIndicator size="small" color={colors.accent} />;
-  }
-
-  if (status === 'saved') {
-    return (
-      <View style={styles.savedLabel}>
-        <MaterialCommunityIcons name="check" size={18} color={colors.accent} />
-        <Text style={styles.savedText}>Saved</Text>
-      </View>
-    );
-  }
-
-  return <MaterialCommunityIcons name="plus" size={22} color={colors.textSecondary} />;
 }
 
 export function formatVideoCount(videoCount: number): string {
   return videoCount === 1 ? '1 video' : `${videoCount} videos`;
 }
+
+const CHECKBOX_SIZE = 24;
 
 const styles = StyleSheet.create({
   option: {
@@ -89,6 +69,12 @@ const styles = StyleSheet.create({
   pressedOption: {
     backgroundColor: colors.surfaceBorder,
   },
+  checkbox: {
+    width: CHECKBOX_SIZE,
+    height: CHECKBOX_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   texts: {
     flex: 1,
     gap: 2,
@@ -101,15 +87,5 @@ const styles = StyleSheet.create({
   details: {
     color: colors.textSecondary,
     fontSize: 12,
-  },
-  savedLabel: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  savedText: {
-    color: colors.accent,
-    fontSize: 13,
-    fontWeight: '600',
   },
 });

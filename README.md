@@ -4,7 +4,8 @@ VidBento organizes the YouTube channels you follow into topics and helps you wat
 upload. It runs on Android and iOS phones and on Google TV, built with React Native and Expo.
 
 The app only works with the user's subscriptions and playlists. It doesn't look at or change
-the user's own channel, and it never posts, comments, subscribes or deletes anything on YouTube.
+the user's own channel, and it never posts, comments or subscribes on YouTube. The only thing it
+changes there is which videos are in the user's playlists, when they tick or untick one.
 
 ## What the app does
 
@@ -21,12 +22,14 @@ The app has four tabs, plus a player and a settings screen.
 - **Your list.** Every list of videos as a stacked thumbnail that opens it: Continue watching
   (videos started in the app and not finished, for 30 days), the lists the user keeps in the app,
   such as Watch later, then the user's own YouTube playlists. YouTube's own Watch later isn't among
-  them, since YouTube doesn't let apps read it. Saving a video can also add it to a YouTube
-  playlist.
+  them, since YouTube doesn't let apps read it. Save (Save to on the TV's player) puts a video in
+  any of these lists and playlists, or takes it out, with a checkbox for each.
 - **Player.** Videos play in the app with YouTube's embedded player (the privacy-enhanced
   player for Made for Kids videos). It shows chapters from description timestamps and counts
   down to the next video in a list or plan. Share sends the video's link from the phone; the TV
-  shows it as a QR code to scan.
+  shows it as a QR code to scan. The TV's player has its own controls below the video, with
+  subtitles and playback speed under Settings. The embedded player gives apps no way to change the
+  audio track or the quality.
 - **Settings.** Hide Shorts, Clear cached data, Sign out, Disconnect YouTube account (revokes
   the app's Google access and deletes the user's data on the device) and Delete my data.
 
@@ -39,7 +42,7 @@ devices yet.
 | App | Scopes | Why |
 | --- | --- | --- |
 | Phone | `youtube.readonly` | Read the subscriptions, channels, playlists and videos the app shows |
-| Phone | `youtube` | Save a video to the user's playlists (`playlistItems.insert`), the only write |
+| Phone | `youtube` | Add a video to the user's playlists or take it out (`playlistItems.insert` and `playlistItems.delete`), the only writes |
 | Google TV | `youtube`, `openid`, `email`, `profile` | Google's device flow allows no read-only YouTube scope, so the TV uses the main one for the same features |
 
 The list lives in `src/features/auth/youtubeScopes.ts`. Google's verification wants the narrowest
@@ -59,7 +62,7 @@ request limits are all set in `src/features/youtube/freshnessPolicy.ts`:
 | Unread ranking (relevance is the order of the subscription list) | 6 hours |
 | Latest upload per channel | 1 hour (15 minutes on pull to refresh) |
 | A channel's videos, a topic's feed, a playlist's first page | 1 hour |
-| Your playlists, a channel's playlists | 6 hours |
+| Your playlists and which videos are in them, a channel's playlists | 6 hours |
 | A channel's banner and description | 24 hours |
 
 - **One copy per account.** Screens read from three shared stores: `ChannelFeedStore` (feeds),

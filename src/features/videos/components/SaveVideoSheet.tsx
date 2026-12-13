@@ -5,11 +5,9 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { NameForm, type NameValidationResult } from '@/components/NameForm';
 import { YoutubePlaylistsSection } from '@/features/playlists/components/YoutubePlaylistsSection';
 import { SavedListsSection } from '@/features/savedLists/components/SavedListsSection';
-import {
-  useSavedVideoLists,
-  type VideoChannel,
-} from '@/features/savedLists/SavedVideoListsProvider';
+import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
 import { LIST_NAME_FIELD } from '@/features/savedLists/savedVideoLists';
+import { useVideoListMembership } from '@/features/savedLists/useVideoListMembership';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { colors, spacing } from '@/theme/colors';
 
@@ -20,7 +18,9 @@ type SaveVideoSheetProps = {
   onClose: () => void;
 };
 
-/** Saves a video to the user's own lists (free) or to their YouTube playlists. */
+/**
+ * Puts a video in any of the user's own lists (free) and YouTube playlists, or takes it out.
+ */
 export function SaveVideoSheet({ video, channel, onClose }: SaveVideoSheetProps) {
   const [isCreatingList, setIsCreatingList] = useState(false);
 
@@ -32,7 +32,7 @@ export function SaveVideoSheet({ video, channel, onClose }: SaveVideoSheetProps)
   return (
     <BottomSheet
       isVisible={video !== null}
-      title={isCreatingList ? 'New list' : 'Save video'}
+      title={isCreatingList ? 'New list' : 'Save to'}
       onClose={close}
     >
       {/* Mounted only while visible, so playlists load on demand and each video starts fresh. */}
@@ -63,13 +63,12 @@ type NewListFormProps = {
 
 /** Names a new list and saves the video into it straight away. */
 function NewListForm({ video, channel, onDone }: NewListFormProps) {
-  const { createList, addVideoToList } = useSavedVideoLists();
+  const { createListWithVideo } = useVideoListMembership(video, channel);
 
-  function createListWithVideo(proposedName: string): NameValidationResult {
-    const result = createList(proposedName);
+  function submit(proposedName: string): NameValidationResult {
+    const result = createListWithVideo(proposedName);
 
-    if (result.isValid && result.listId) {
-      addVideoToList(result.listId, video, channel);
+    if (result.isValid) {
       onDone();
     }
 
@@ -80,7 +79,7 @@ function NewListForm({ video, channel, onDone }: NewListFormProps) {
     <NameForm
       {...LIST_NAME_FIELD}
       submitLabel="Create and save"
-      onSubmit={createListWithVideo}
+      onSubmit={submit}
       onCancel={onDone}
     />
   );

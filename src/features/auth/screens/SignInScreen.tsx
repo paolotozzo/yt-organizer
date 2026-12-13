@@ -26,9 +26,9 @@ export function SignInScreen() {
       <View style={styles.footer}>
         <Text style={styles.permissionsNote}>
           Google will ask you to let VidBento see your YouTube account, so it can list the
-          channels you follow and your playlists, and manage it, so it can save a video to one of
-          your playlists when you ask. VidBento never posts, comments, subscribes or deletes
-          anything on YouTube.
+          channels you follow and your playlists, and manage it, so it can add a video to your
+          playlists or take it out when you ask. VidBento never posts, comments or subscribes on
+          YouTube.
         </Text>
 
         {errorMessage ? <Text style={styles.errorMessage}>{errorMessage}</Text> : null}

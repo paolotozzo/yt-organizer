@@ -7,7 +7,7 @@
 /** About ten typical days, so heavy use is fine and only runaway use is stopped. */
 export const DAILY_QUOTA_BUDGET_UNITS = 1_000;
 
-/** What YouTube charges per call: list requests cost 1 unit, inserts 50. */
+/** What YouTube charges per call: list requests cost 1 unit, inserts and deletes 50. */
 export const QUOTA_UNIT_COSTS = {
   read: 1,
   write: 50,

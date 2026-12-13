@@ -1,3 +1,5 @@
+import type { SubtitlesReport } from './videoSubtitles';
+
 /**
  * The page the player screen's WebView loads: YouTube's official IFrame Player API, filling
  * the view, with a small bridge that reports playback to the app and takes commands back.
@@ -28,6 +30,8 @@ export type EmbedPageMessage =
       isPlaying: boolean;
       playbackRate: number;
     }
+  /** Sent on request and after each change of subtitles. */
+  | ({ type: 'subtitles' } & SubtitlesReport)
   | { type: 'error'; errorCode: number };
 
 /**
@@ -95,6 +99,8 @@ export function buildEmbedPageHtml({
 <script>
   var player = null;
   var progressTimer = null;
+  // The player keeps reporting the subtitles a video started with, so later choices are kept here.
+  var subtitleChoice = null;
 
   function send(message) {
     window.ReactNativeWebView.postMessage(JSON.stringify(message));
@@ -131,6 +137,56 @@ export function buildEmbedPageHtml({
       durationSeconds: player.getDuration(),
       isPlaying: player.getPlayerState() === YT.PlayerState.PLAYING,
       playbackRate: player.getPlaybackRate ? player.getPlaybackRate() : 1,
+    });
+  }
+
+  function toLanguage(track) {
+    return { languageCode: track.languageCode, name: track.displayName || track.languageName };
+  }
+
+  // Automatic subtitles are asked for in the spoken language, with a translation when needed.
+  function toCaptionsTrack(choice) {
+    if (!choice) {
+      return {};
+    }
+    if (!choice.spokenLanguageCode) {
+      return { languageCode: choice.languageCode };
+    }
+    var track = { languageCode: choice.spokenLanguageCode, kind: 'asr' };
+    if (choice.languageCode !== choice.spokenLanguageCode) {
+      track.translationLanguage = {
+        languageCode: choice.languageCode,
+        languageName: choice.name,
+      };
+    }
+    return track;
+  }
+
+  // YouTube remembers a translation of automatic subtitles from one video to the next.
+  function toShownLanguageCode(track) {
+    if (!track || !track.languageCode) {
+      return null;
+    }
+    var isTranslated = track.kind === 'asr' && track.translationLanguage;
+    return isTranslated ? track.translationLanguage.languageCode : track.languageCode;
+  }
+
+  function reportSubtitles() {
+    var videoId = currentVideoId();
+    if (!videoId || !player.getOption) {
+      return;
+    }
+    var initialTrack = player.getOption('captions', 'track');
+    var hasChoice = subtitleChoice !== null && subtitleChoice.videoId === videoId;
+    send({
+      type: 'subtitles',
+      videoId: videoId,
+      uploadedTracks: (player.getOption('captions', 'tracklist') || []).map(toLanguage),
+      translationLanguages: (player.getOption('captions', 'translationLanguages') || []).map(toLanguage),
+      initialLanguageCode: (initialTrack && initialTrack.languageCode) || null,
+      activeLanguageCode: hasChoice
+        ? subtitleChoice.languageCode
+        : toShownLanguageCode(initialTrack),
     });
   }
 
@@ -198,6 +254,19 @@ export function buildEmbedPageHtml({
         setTimeout(reportStatus, 200);
       }
     },
+    // Takes a SubtitleChoice, or null to turn them off.
+    setSubtitles: function (choice) {
+      if (!player || !player.setOption) {
+        return;
+      }
+      player.setOption('captions', 'track', toCaptionsTrack(choice));
+      subtitleChoice = {
+        videoId: currentVideoId(),
+        languageCode: choice ? choice.languageCode : null,
+      };
+      reportSubtitles();
+    },
+    reportSubtitles: reportSubtitles,
     reportProgress: reportProgress,
     reportStatus: reportStatus,
   };

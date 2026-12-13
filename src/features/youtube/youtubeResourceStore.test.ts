@@ -22,6 +22,9 @@ function buildStore(cachedEntry: CachedEntry<string> | null = null) {
     write: async (_entryName, entry) => {
       storedEntry = entry;
     },
+    remove: async () => {
+      storedEntry = null;
+    },
   });
   const fetchFreshValue = jest.fn(async () => 'fresh');
   const definition: YoutubeResourceDefinition<string> = {
@@ -70,6 +73,25 @@ describe('YoutubeResourceStore', () => {
     store.recheckWatched();
     await settle();
     expect(getSnapshot().state).toEqual({ status: 'loaded', value: 'fresh' });
+  });
+
+  it('asks YouTube again for recent data once it is invalidated', async () => {
+    const { store, definition, fetchFreshValue, getSnapshot } = buildStore({
+      storedAt: Date.now(),
+      value: 'cached',
+    });
+    store.watch(definition);
+    await settle();
+
+    await store.invalidate(ENTRY_NAME);
+    expect(fetchFreshValue).not.toHaveBeenCalled();
+
+    store.recheckIfStale(ENTRY_NAME);
+    await settle();
+    store.recheckIfStale(ENTRY_NAME);
+    await settle();
+    expect(getSnapshot().state).toEqual({ status: 'loaded', value: 'fresh' });
+    expect(fetchFreshValue).toHaveBeenCalledTimes(1);
   });
 
   it('shares one request between two screens', async () => {

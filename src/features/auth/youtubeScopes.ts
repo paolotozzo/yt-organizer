@@ -14,7 +14,10 @@ const YOUTUBE_READONLY_SCOPE: YoutubeScope = {
   label: 'View your YouTube account',
 };
 
-/** Write access, needed to save videos to the user's playlists (playlistItems.insert). */
+/**
+ * Write access, needed to add videos to the user's playlists and take them out again
+ * (playlistItems.insert and playlistItems.delete).
+ */
 const YOUTUBE_MANAGE_SCOPE: YoutubeScope = {
   url: 'https://www.googleapis.com/auth/youtube',
   label: 'Manage your YouTube account',

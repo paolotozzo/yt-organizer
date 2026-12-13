@@ -85,7 +85,8 @@ export async function fetchYoutubeResource<ResponseBody>(
   resourcePath: string,
   queryParameters: Record<string, string>,
 ): Promise<ResponseBody> {
-  return requestYoutubeResource<ResponseBody>(accessToken, resourcePath, queryParameters);
+  const response = await requestYoutubeResource(accessToken, resourcePath, queryParameters);
+  return (await response.json()) as ResponseBody;
 }
 
 /**
@@ -98,18 +99,32 @@ export async function insertYoutubeResource<ResponseBody>(
   queryParameters: Record<string, string>,
   resource: unknown,
 ): Promise<ResponseBody> {
-  return requestYoutubeResource<ResponseBody>(accessToken, resourcePath, queryParameters, {
+  const response = await requestYoutubeResource(accessToken, resourcePath, queryParameters, {
     method: 'POST',
     body: resource,
   });
+  return (await response.json()) as ResponseBody;
 }
 
-async function requestYoutubeResource<ResponseBody>(
+/** Deletes a YouTube Data API v3 resource by its id, at the cost of a write. */
+export async function deleteYoutubeResource(
+  accessToken: string,
+  resourcePath: string,
+  resourceId: string,
+): Promise<void> {
+  // YouTube answers with an empty body.
+  await requestYoutubeResource(accessToken, resourcePath, { id: resourceId }, { method: 'DELETE' });
+}
+
+type YoutubeWrite = { method: 'POST'; body: unknown } | { method: 'DELETE' };
+
+async function requestYoutubeResource(
   accessToken: string,
   resourcePath: string,
   queryParameters: Record<string, string>,
-  write?: { method: 'POST'; body: unknown },
-): Promise<ResponseBody> {
+  write?: YoutubeWrite,
+): Promise<Response> {
+  const body = write?.method === 'POST' ? JSON.stringify(write.body) : undefined;
   const url = `${YOUTUBE_DATA_API_BASE_URL}/${resourcePath}?${new URLSearchParams(queryParameters)}`;
   let response: Response;
 
@@ -128,9 +143,9 @@ async function requestYoutubeResource<ResponseBody>(
         headers: {
           Authorization: `Bearer ${accessToken}`,
           Accept: 'application/json',
-          ...(write ? { 'Content-Type': 'application/json' } : {}),
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
         },
-        body: write ? JSON.stringify(write.body) : undefined,
+        body,
       },
       // A write whose answer was lost may have gone through; retrying could save a video twice.
       { retry: !write },
@@ -149,7 +164,7 @@ async function requestYoutubeResource<ResponseBody>(
     throw error;
   }
 
-  return (await response.json()) as ResponseBody;
+  return response;
 }
 
 /** Quota errors from YouTube mean the whole project ran out, which must not go unnoticed. */
@@ -204,10 +219,10 @@ function describeFailure(httpStatus: number, reason: string | undefined, cause: 
     case 'playlistContainsMaximumNumberOfVideos':
       return 'That playlist is full.';
     case 'playlistOperationUnsupported':
-      return 'YouTube does not let apps add videos to this playlist.';
+      return 'YouTube does not let apps change this playlist.';
     case 'playlistItemsNotAccessible':
     case 'forbidden':
-      return 'You can only add videos to your own playlists.';
+      return 'You can only change your own playlists.';
     default:
       return `YouTube returned an error (${cause}).`;
   }

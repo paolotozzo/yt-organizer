@@ -19,6 +19,7 @@ import {
   parseEmbedPageMessage,
   type EmbedPageMessage,
 } from '@/features/player/youtubeEmbedPage';
+import type { SubtitleChoice, SubtitlesReport } from '@/features/player/videoSubtitles';
 import { colors } from '@/theme/colors';
 
 export type EmbeddedYoutubePlayerHandle = {
@@ -29,6 +30,10 @@ export type EmbeddedYoutubePlayerHandle = {
   setPlaybackRate: (rate: number) => void;
   /** Asks the page for its playback status, which arrives through onStatus. */
   requestStatus: () => void;
+  /** Asks the page which subtitles the video has, which arrive through onSubtitles. */
+  requestSubtitles: () => void;
+  /** Shows subtitles in a language, or none for null. */
+  setSubtitles: (choice: SubtitleChoice | null) => void;
 };
 
 export type PlayerStatus = {
@@ -53,6 +58,8 @@ type EmbeddedYoutubePlayerProps = {
   onError: (errorCode: number) => void;
   /** Called with the playback status when asked for and whenever playback starts or pauses. */
   onStatus?: (status: PlayerStatus) => void;
+  /** Called with the video's subtitles when asked for and whenever the app changes them. */
+  onSubtitles?: (report: SubtitlesReport) => void;
   /** Takes all the space it is given instead of a 16:9 frame, e.g. in landscape. */
   isFillingScreen?: boolean;
   /** False hides YouTube's own controls, when the app shows its own (the TV control strip). */
@@ -113,6 +120,7 @@ function YoutubePlayerPage({
   onEnded,
   onError,
   onStatus,
+  onSubtitles,
   isFillingScreen = false,
   showsYoutubeControls = true,
   isMadeForKids,
@@ -145,6 +153,9 @@ function YoutubePlayerPage({
       togglePlayback: () => runInPage('window.vidBentoPlayer.togglePlayback()'),
       setPlaybackRate: (rate) => runInPage(`window.vidBentoPlayer.setPlaybackRate(${Number(rate)})`),
       requestStatus: () => runInPage('window.vidBentoPlayer.reportStatus()'),
+      requestSubtitles: () => runInPage('window.vidBentoPlayer.reportSubtitles()'),
+      setSubtitles: (choice) =>
+        runInPage(`window.vidBentoPlayer.setSubtitles(${JSON.stringify(choice)})`),
     }),
     [runInPage],
   );
@@ -168,7 +179,7 @@ function YoutubePlayerPage({
     const message = parseEmbedPageMessage(event.nativeEvent.data);
 
     if (message) {
-      dispatchPageMessage(message, { onProgress, onEnded, onError, onStatus });
+      dispatchPageMessage(message, { onProgress, onEnded, onError, onStatus, onSubtitles });
     }
   }
 
@@ -192,7 +203,10 @@ function YoutubePlayerPage({
 
 function dispatchPageMessage(
   message: EmbedPageMessage,
-  handlers: Pick<EmbeddedYoutubePlayerProps, 'onProgress' | 'onEnded' | 'onError' | 'onStatus'>,
+  handlers: Pick<
+    EmbeddedYoutubePlayerProps,
+    'onProgress' | 'onEnded' | 'onError' | 'onStatus' | 'onSubtitles'
+  >,
 ) {
   switch (message.type) {
     case 'progress':
@@ -213,6 +227,9 @@ function dispatchPageMessage(
       break;
     case 'status':
       handlers.onStatus?.(message);
+      break;
+    case 'subtitles':
+      handlers.onSubtitles?.(message);
       break;
     case 'ready':
       break;

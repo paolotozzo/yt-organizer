@@ -11,6 +11,8 @@ import {
   type EmbeddedYoutubePlayerHandle,
 } from '@/features/player/components/EmbeddedYoutubePlayer';
 import { TvPlayerControlStrip } from '@/features/player/components/tv/TvPlayerControlStrip';
+import { TvPlayerSettingsPanel } from '@/features/player/components/tv/TvPlayerSettingsPanel';
+import { TvSaveVideoPanel } from '@/features/player/components/tv/TvSaveVideoPanel';
 import { TvVideoDescriptionPanel } from '@/features/player/components/tv/TvVideoDescriptionPanel';
 import { TvVideoSharePanel } from '@/features/player/components/tv/TvVideoSharePanel';
 import {
@@ -24,6 +26,7 @@ import { useTvPlayerControls } from '@/features/player/useTvPlayerControls';
 import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
 import { parseVideoChapters, type VideoChapter } from '@/features/player/videoChapters';
 import { getResumePositionSeconds } from '@/features/player/watchProgress';
+import type { SubtitlesReport } from '@/features/player/videoSubtitles';
 import { isEmbedRefusedError } from '@/features/player/youtubeEmbedPage';
 import { buildVideoUrl } from '@/features/videos/channelVideo';
 import { colors } from '@/theme/colors';
@@ -31,20 +34,17 @@ import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 import { useStableCallback } from '@/utils/useStableCallback';
 
-/** The speeds the speed button steps through, back to normal after the fastest. */
-const PLAYBACK_RATES: readonly number[] = [1, 1.25, 1.5, 2, 0.75];
-
 /** A playback failure belongs to the video it happened on, so the next video gets a fresh try. */
 type PlaybackError = { videoId: string; errorCode: number };
 
 /** What shows beside the shrunk video. */
-type SidePanel = 'description' | 'share';
+type SidePanel = 'save' | 'description' | 'settings' | 'share';
 
 /**
  * The Google TV player: YouTube's embedded player filling the screen, driven by the remote.
  * Any button brings up a control strip below the video (see useTvPlayerControls), with the
- * video's chapters when its description lists them, and Description and Share buttons that shrink
- * the video beside a panel with its details or a QR code of its link (see TvPlayerSidePanel);
+ * video's chapters when its description lists them, and buttons that shrink the video beside a
+ * panel (see TvPlayerSidePanel) to save it, read its details, change the speed or the subtitles, or share its link;
  * select or play/pause toggles playback, and Back returns to the list. The rest of the row it was
  * opened from plays next on its own, after a short countdown. Videos that can't be embedded open
  * in the YouTube app instead.
@@ -129,13 +129,6 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
 
   // The strip's handlers are stable, so that it only renders for what it shows (see
   // TvPlayerControlStrip).
-  const cyclePlaybackRate = useStableCallback(() => {
-    const currentRate = statusStore.getSnapshot().status?.playbackRate ?? 1;
-    const nextRate =
-      PLAYBACK_RATES[(PLAYBACK_RATES.indexOf(currentRate) + 1) % PLAYBACK_RATES.length];
-    playerRef.current?.setPlaybackRate(nextRate);
-    showControls();
-  });
   // Continues where the person is; positions are reported every few seconds and on pause.
   const openInYoutube = useStableCallback(() =>
     openVideoInYoutube(video.videoId, getLatestProgress(video.videoId)?.positionSeconds ?? 0),
@@ -150,7 +143,13 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
       switchToVideo(nextVideo.videoId);
     }
   });
+  const openSaving = useCallback(() => setOpenPanel('save'), []);
   const openDescription = useCallback(() => setOpenPanel('description'), []);
+  const [subtitles, setSubtitles] = useState<SubtitlesReport | null>(null);
+  const openSettings = useCallback(() => {
+    playerRef.current?.requestSubtitles();
+    setOpenPanel('settings');
+  }, []);
   const openSharing = useCallback(() => setOpenPanel('share'), []);
   const seekToChapter = useCallback(
     (chapter: VideoChapter) => seekTo(chapter.startSeconds),
@@ -189,6 +188,7 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
           onEnded={handleVideoEnded}
           onError={handlePlayerError}
           onStatus={controls.handleStatus}
+          onSubtitles={setSubtitles}
           isFillingScreen
           showsYoutubeControls={false}
           isMadeForKids={isMadeForKids}
@@ -221,20 +221,32 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
         onTogglePlayback={controls.togglePlayback}
         onPrevious={previousVideo ? playPreviousVideo : null}
         onNext={nextVideo ? playNextVideo : null}
-        onCyclePlaybackRate={cyclePlaybackRate}
-        onOpenInYoutube={openInYoutube}
+        onSave={openSaving}
         onShowDescription={openDescription}
+        onShowSettings={openSettings}
         onShare={openSharing}
+        onOpenInYoutube={openInYoutube}
         chapters={chapters}
         onChapterSelect={seekToChapter}
       />
 
-      {openPanel === 'description' ? (
+      {openPanel === 'save' ? (
+        <TvSaveVideoPanel key={video.videoId} video={video} onClose={closePanel} />
+      ) : openPanel === 'description' ? (
         <TvVideoDescriptionPanel
           video={video}
           description={description}
           hasDescriptionFailed={hasDescriptionFailed}
           now={now}
+          onClose={closePanel}
+        />
+      ) : openPanel === 'settings' ? (
+        <TvPlayerSettingsPanel
+          videoId={video.videoId}
+          statusStore={statusStore}
+          subtitles={subtitles?.videoId === video.videoId ? subtitles : null}
+          onPlaybackRateChange={(rate) => playerRef.current?.setPlaybackRate(rate)}
+          onSubtitlesChange={(choice) => playerRef.current?.setSubtitles(choice)}
           onClose={closePanel}
         />
       ) : openPanel === 'share' ? (

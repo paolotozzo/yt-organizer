@@ -4,9 +4,11 @@ import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { TvButton } from '@/components/tv/TvButton';
 import { TvDialog } from '@/components/tv/TvDialog';
 import { TV_LIST_ROW_HEIGHT, TvCheckRow, TvListRow } from '@/components/tv/TvListRow';
+import { TvNameForm } from '@/components/tv/TvNameForm';
 import { TvTextField } from '@/components/tv/TvTextField';
 import {
   findFolder,
+  FOLDER_NAME_FIELD,
   getFolderIdsOfChannel,
   isChannelInFolder,
   type FolderLibrary,
@@ -16,7 +18,6 @@ import { countChannelsPerFolder, describeChannelCount } from '@/features/folders
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { filterChannelsByName } from '@/features/inbox/channelNameSearch';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import { TvTopicNameForm } from '@/features/topics/components/tv/TvTopicNameForm';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 import { useStableCallback } from '@/utils/useStableCallback';
@@ -198,7 +199,8 @@ function CreateTopicForm({ onCreated, onCancel }: CreateTopicFormProps) {
   const { createFolder } = useChannelInbox();
 
   return (
-    <TvTopicNameForm
+    <TvNameForm
+      {...FOLDER_NAME_FIELD}
       submitLabel="Create"
       onSubmit={(proposedName) => {
         const result = createFolder(proposedName);
@@ -223,7 +225,8 @@ function RenameTopicForm({ topic, onDone }: RenameTopicFormProps) {
   const { renameFolder } = useChannelInbox();
 
   return (
-    <TvTopicNameForm
+    <TvNameForm
+      {...FOLDER_NAME_FIELD}
       initialName={topic.name}
       submitLabel="Rename"
       onSubmit={(proposedName) => {

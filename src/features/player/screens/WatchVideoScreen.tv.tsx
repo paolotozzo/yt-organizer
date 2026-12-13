@@ -268,11 +268,11 @@ const styles = StyleSheet.create({
   video: {
     flex: 1,
   },
+  // No rounded corners: clipping the WebView to a rounded shape makes Android draw every video
+  // frame through an extra offscreen pass, which a Chromecast can't keep up with.
   videoBesidePanel: {
     aspectRatio: 16 / 9,
     marginLeft: tvSpacing.screenHorizontal,
-    borderRadius: 12,
-    overflow: 'hidden',
   },
   focusHolder: {
     position: 'absolute',

@@ -268,8 +268,9 @@ const styles = StyleSheet.create({
   video: {
     flex: 1,
   },
-  // No rounded corners: clipping the WebView to a rounded shape makes Android draw every video
-  // frame through an extra offscreen pass, which a Chromecast can't keep up with.
+  // Square corners on purpose: clipping the WebView to rounded corners stops the Chromecast from
+  // handing the video straight to its display hardware, so the GPU redraws every video frame
+  // (measured ~240 ms each: 270 of 285 frames dropped and a frozen app; 0 dropped when square).
   videoBesidePanel: {
     aspectRatio: 16 / 9,
     marginLeft: tvSpacing.screenHorizontal,

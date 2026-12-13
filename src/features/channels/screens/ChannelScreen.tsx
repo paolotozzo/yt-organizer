@@ -15,6 +15,7 @@ import {
   useChannelUploadsTab,
   type ChannelUploadsTabKey,
 } from '@/features/channels/channelTabs';
+import { useChannelUploads, type ChannelUploads } from '@/features/channels/channelUploads';
 import { ChannelProfileHeader } from '@/features/channels/components/ChannelProfileHeader';
 import { useChannelProfile } from '@/features/channels/useChannelProfile';
 import { getFolderNamesOfChannel } from '@/features/folders/folderLibrary';
@@ -22,10 +23,7 @@ import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { TopicsSheet } from '@/features/inbox/components/TopicsSheet';
 import { ChannelPlaylistList } from '@/features/playlists/components/ChannelPlaylistList';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { PagedVideoList } from '@/features/videos/components/PagedVideoList';
-import { useChannelVideos } from '@/features/videos/useChannelVideos';
-import type { PagedVideos } from '@/features/videos/usePagedVideos';
 import { colors } from '@/theme/colors';
 
 /**
@@ -47,8 +45,7 @@ export function ChannelScreen() {
       : toProfileFromSubscription(channelId, channel);
 
   const { selectedTab, openedTabs, selectTab } = useChannelTabSelection();
-  // The Videos and Shorts tabs split the same uploads, so loading more serves both.
-  const uploads = useChannelVideos(channelId, getAccessToken);
+  const uploads = useChannelUploads(channelId, getAccessToken);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [isTopicsSheetVisible, setIsTopicsSheetVisible] = useState(false);
 
@@ -120,7 +117,7 @@ function TabPage({ isSelected, children }: { isSelected: boolean; children: Reac
 const UPLOADS_TAB_KEYS: readonly ChannelUploadsTabKey[] = ['videos', 'shorts'];
 
 type ChannelUploadsListProps = {
-  uploads: PagedVideos<ChannelVideo>;
+  uploads: ChannelUploads;
   tabKey: ChannelUploadsTabKey;
   isActive: boolean;
   channelId: string;

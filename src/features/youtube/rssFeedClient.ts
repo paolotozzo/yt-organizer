@@ -2,7 +2,7 @@ import { monitoredFetch } from '@/features/network/monitoredFetch';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { DEFAULT_REQUEST_TIMEOUT_MS } from '@/utils/resilientFetch';
 
-import { buildChannelUploadsFeedUrl, isUploadsFeed, parseFeedVideos } from './channelUploadsFeed';
+import { buildUploadsFeedUrl, isUploadsFeed, parseFeedVideos } from './channelUploadsFeed';
 import { pickSimulatedTrouble } from './simulatedFeedTrouble';
 
 /** How YouTube answered one request for a channel's free uploads feed. */
@@ -20,7 +20,7 @@ const HTTP_NOT_FOUND = 404;
 const HTTP_TOO_MANY_REQUESTS = 429;
 
 /**
- * Asks once for a channel's free uploads feed. Never throws and never retries: the feed store
+ * Asks once for a channel's free uploads feed, or an upload playlist's when given a "UU…" id. Never throws and never retries: the feed store
  * decides what each answer means and when to ask again. This is the only place that requests
  * feeds; go through the feed store, which limits how many are requested at once.
  */
@@ -33,7 +33,7 @@ export async function requestChannelFeed(channelId: string): Promise<FeedAnswer>
 
   try {
     const response = await monitoredFetch(
-      buildChannelUploadsFeedUrl(channelId),
+      buildUploadsFeedUrl(channelId),
       {},
       { retry: false },
     );

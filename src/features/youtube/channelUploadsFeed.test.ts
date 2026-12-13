@@ -1,11 +1,20 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { buildChannelUploadsFeedUrl, parseFeedVideos } from './channelUploadsFeed';
+import { buildChannelUploadsFeedUrl, buildUploadsFeedUrl, parseFeedVideos } from './channelUploadsFeed';
 
 describe('buildChannelUploadsFeedUrl', () => {
   it('points at the public feed of the channel', () => {
     expect(buildChannelUploadsFeedUrl('UCabc_123')).toBe(
       'https://www.youtube.com/feeds/videos.xml?channel_id=UCabc_123',
+    );
+  });
+});
+
+describe('buildUploadsFeedUrl', () => {
+  it('reads a channel id as a channel feed and an upload playlist id as a playlist feed', () => {
+    expect(buildUploadsFeedUrl('UCabc')).toBe(buildChannelUploadsFeedUrl('UCabc'));
+    expect(buildUploadsFeedUrl('UULFabc')).toBe(
+      'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFabc',
     );
   });
 });

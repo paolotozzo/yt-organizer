@@ -5,6 +5,8 @@ import { keepOnlyLongerVideos, keepOnlyShorts } from '@/features/shorts/channelU
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { useFilteredPagedVideos, type PagedVideos } from '@/features/videos/usePagedVideos';
 
+import { useSplitPlaylistTab, type ChannelUploads } from './channelUploads';
+
 export type ChannelTabKey = 'videos' | 'shorts' | 'playlists';
 export type ChannelUploadsTabKey = Exclude<ChannelTabKey, 'playlists'>;
 
@@ -35,19 +37,23 @@ const UPLOADS_TABS: Record<
  */
 const UPLOADS_FILL_OPTIONS = { minimumVisibleCount: 8, maxAutoLoadedPages: 5 } as const;
 
-/** The uploads one tab shows: the channel's longer videos, or only its Shorts. */
+/**
+ * The uploads one tab shows: the channel's longer videos, or only its Shorts. They come from
+ * the tab's own upload playlist, or from all uploads split on the device (see channelUploads).
+ */
 export function useChannelUploadsTab(
-  uploads: PagedVideos<ChannelVideo>,
+  uploads: ChannelUploads,
   tabKey: ChannelUploadsTabKey,
   isActive: boolean,
 ): { videos: PagedVideos<ChannelVideo>; emptyMessage: string } {
   const { filterVideos, emptyMessage } = UPLOADS_TABS[tabKey];
-  const videos = useFilteredPagedVideos(uploads, filterVideos, {
+  const playlistVideos = useSplitPlaylistTab(uploads, tabKey);
+  const splitVideos = useFilteredPagedVideos(uploads.allUploads, filterVideos, {
     ...UPLOADS_FILL_OPTIONS,
-    isActive,
+    isActive: isActive && !uploads.usesSplitPlaylists,
   });
 
-  return { videos, emptyMessage };
+  return { videos: uploads.usesSplitPlaylists ? playlistVideos : splitVideos, emptyMessage };
 }
 
 const INITIAL_OPENED_TABS: ReadonlySet<ChannelTabKey> = new Set(['videos']);

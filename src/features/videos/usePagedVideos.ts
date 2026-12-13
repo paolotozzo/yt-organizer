@@ -27,6 +27,8 @@ type PagedVideosOptions<Video extends ChannelVideo> = {
   fetchPage: (pageToken: string | null) => Promise<VideosPage<Video>>;
   /** See YoutubeResourceDefinition. */
   freeCheck?: YoutubeResourceDefinition<VideosPage<Video>>['freeCheck'];
+  /** False to load nothing; the list then shows as loading. */
+  isEnabled?: boolean;
 };
 
 export type PagedVideos<Video extends ChannelVideo> = {
@@ -53,6 +55,7 @@ export function usePagedVideos<Video extends ChannelVideo>({
   isValidPage,
   fetchPage,
   freeCheck,
+  isEnabled = true,
 }: PagedVideosOptions<Video>): PagedVideos<Video> {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadMoreErrorMessage, setLoadMoreErrorMessage] = useState<string | null>(null);
@@ -63,21 +66,24 @@ export function usePagedVideos<Video extends ChannelVideo>({
     [isValidPage],
   );
 
-  const { state, isRefreshing, problem, refresh, updateLoadedValue } = useYoutubeResource({
-    entryName,
-    maxAgeMilliseconds,
-    // An empty first page is never taken from the cache: YouTube sometimes answers a full
-    // channel's uploads with nothing (see channelVideosApi.ts), and a cached empty page hid
-    // its videos for as long as the cache lasts. Asking again costs 2 quota units.
-    isValidValue: isUsableCachedPage,
-    fetchFreshValue: () => fetchPage(null),
-    fallbackErrorMessage: 'Could not load the videos. Pull down to try again.',
-    freeCheck,
-    prepareForCache: shortenPageDescriptionsForCache,
-    mergeNewerValue: mergeNewerFirstPage,
-    combineWithCachedEntry: keepCachedOlderPages,
-    fitsInCache: fitsInVideoCache,
-  });
+  const { state, isRefreshing, problem, refresh, updateLoadedValue } = useYoutubeResource(
+    {
+      entryName,
+      maxAgeMilliseconds,
+      // An empty first page is never taken from the cache: YouTube sometimes answers a full
+      // channel's uploads with nothing (see channelVideosApi.ts), and a cached empty page hid
+      // its videos for as long as the cache lasts. Asking again costs 2 quota units.
+      isValidValue: isUsableCachedPage,
+      fetchFreshValue: () => fetchPage(null),
+      fallbackErrorMessage: 'Could not load the videos. Pull down to try again.',
+      freeCheck,
+      prepareForCache: shortenPageDescriptionsForCache,
+      mergeNewerValue: mergeNewerFirstPage,
+      combineWithCachedEntry: keepCachedOlderPages,
+      fitsInCache: fitsInVideoCache,
+    },
+    { isEnabled },
+  );
 
   const nextPageToken = state.status === 'loaded' ? state.value.nextPageToken : null;
 

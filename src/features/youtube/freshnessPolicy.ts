@@ -98,6 +98,8 @@ export const youtubeCacheEntryNames = {
   subscriptionRanking: (order: string) => `subscriptionRanking:${order}`,
   latestUploads: 'latestUploads',
   channelVideos: (channelId: string) => `channelVideos:${channelId}`,
+  /** A channel's long videos or its Shorts, from their own upload playlist. */
+  channelUploadsPlaylist: (playlistId: string) => `channelUploadsPlaylist:${playlistId}`,
   playlists: 'playlists',
   channelProfile: (channelId: string) => `channelProfile:${channelId}`,
   channelPlaylists: (channelId: string) => `channelPlaylists:${channelId}`,

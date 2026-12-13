@@ -14,15 +14,13 @@ import {
   type ChannelTabKey,
   type ChannelUploadsTabKey,
 } from '@/features/channels/channelTabs';
+import { useChannelUploads, type ChannelUploads } from '@/features/channels/channelUploads';
 import { getFolderNamesOfChannel } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { TvChannelTopicsDialog } from '@/features/topics/components/tv/TvChannelTopicsDialog';
 import { TvChannelPlaylistGrid } from '@/features/playlists/components/tv/TvChannelPlaylistGrid';
 import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
-import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { TvPagedVideoGrid } from '@/features/videos/components/tv/TvPagedVideoGrid';
-import { useChannelVideos } from '@/features/videos/useChannelVideos';
-import type { PagedVideos } from '@/features/videos/usePagedVideos';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
@@ -66,8 +64,7 @@ export function TvChannelView({
   const [isTopicsDialogVisible, setIsTopicsDialogVisible] = useState(false);
 
   const { selectedTab, openedTabs, selectTab } = useChannelTabSelection();
-  // The Videos and Shorts tabs split the same uploads, so loading more serves both.
-  const uploads = useChannelVideos(channelId, getAccessToken);
+  const uploads = useChannelUploads(channelId, getAccessToken);
   const videoChannel = useMemo(
     () => ({ channelId, title, thumbnailUrl }),
     [channelId, thumbnailUrl, title],
@@ -150,7 +147,7 @@ function TabPage({ isSelected, children }: { isSelected: boolean; children: Reac
 }
 
 type TvChannelUploadsGridProps = {
-  uploads: PagedVideos<ChannelVideo>;
+  uploads: ChannelUploads;
   tabKey: ChannelUploadsTabKey;
   isActive: boolean;
   videoChannel: VideoChannel;

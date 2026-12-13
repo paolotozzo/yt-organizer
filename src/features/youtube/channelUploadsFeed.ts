@@ -9,6 +9,16 @@ export function buildChannelUploadsFeedUrl(channelId: string): string {
   return `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
 }
 
+/**
+ * The feed of a channel ("UC…") or of one of its upload playlists ("UU…", such as its
+ * long videos or its Shorts, see uploadsPlaylist.ts): the feed store treats both alike.
+ */
+export function buildUploadsFeedUrl(feedId: string): string {
+  return feedId.startsWith('UU')
+    ? `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(feedId)}`
+    : buildChannelUploadsFeedUrl(feedId);
+}
+
 /** The root element: YouTube sometimes answers with an HTML page instead of a feed. */
 const FEED_PATTERN = /<feed[\s>]/;
 const ENTRY_PATTERN = /<entry\b[\s\S]*?<\/entry>/g;

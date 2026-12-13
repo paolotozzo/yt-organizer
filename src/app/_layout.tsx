@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { reportUncaughtErrors } from '@/features/diagnostics/errorReporting';
+import { RemoteFlagsProvider } from '@/features/flags/RemoteFlagsProvider';
 import { OfflineBanner } from '@/features/network/OfflineBanner';
 import { useSystemNetworkSignal } from '@/features/network/networkStatus';
 import { SaveFailureAlert } from '@/features/userData/SaveFailureAlert';
@@ -28,11 +29,13 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={navigationTheme}>
-        <AuthProvider>
-          <StatusBar style="light" />
-          <SaveFailureAlert />
-          <AuthenticatedNavigator />
-        </AuthProvider>
+        <RemoteFlagsProvider>
+          <AuthProvider>
+            <StatusBar style="light" />
+            <SaveFailureAlert />
+            <AuthenticatedNavigator />
+          </AuthProvider>
+        </RemoteFlagsProvider>
       </ThemeProvider>
     </GestureHandlerRootView>
   );

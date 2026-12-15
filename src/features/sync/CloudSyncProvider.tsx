@@ -71,7 +71,7 @@ export function CloudSyncProvider({ googleUserId, children }: CloudSyncProviderP
     };
   }, [connectionAttempt, googleUserId, statusStore]);
 
-  // The cloud copy of accounts not seen for 30 days is deleted; a TV may stay on for days.
+  // The cloud copy of accounts not seen for a year is deleted; a TV may stay on for days.
   useEffect(() => {
     if (!firebaseUserId) {
       return;

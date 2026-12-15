@@ -1,25 +1,32 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
+import { onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
+
+import { deleteAccountData, findAccountsOfGoogleUser } from './accountData';
+import { readSecurityEventToken, SECURITY_EVENT_TYPES } from './securityEvents';
 
 initializeApp();
 
+const REGION = 'europe-west1';
+
 /**
- * Accounts not seen for this long lose their cloud copy. The app records `lastSeenAt` on the
- * account's record each time it connects (see src/features/sync/cloudSyncFirestore.ts in the
- * app), so this only reaches people who stopped using VidBento.
+ * Accounts not seen for this long lose their cloud copy, as housekeeping: people who stopped
+ * using VidBento. The app records `lastSeenAt` on the account's record each time it connects (see
+ * src/features/sync/cloudSyncFirestore.ts in the app). Revoked access is handled at once by
+ * `securityEvents` below, so a long trip or an illness never costs anyone their data.
  */
-const INACTIVE_ACCOUNT_MAX_AGE_DAYS = 30;
+const INACTIVE_ACCOUNT_MAX_AGE_DAYS = 365;
 /** Firestore queries are paged so one run never holds too many accounts in memory. */
 const ACCOUNTS_PER_PAGE = 100;
 
 /**
- * Daily: deletes the cloud data of accounts inactive for 30 days, record and stores included.
- * The data on their devices is untouched; it syncs up again if they come back.
+ * Daily: deletes the cloud data of accounts inactive for a year, record and stores included.
+ * The data on their devices is untouched; a device that comes back uploads its copy again.
  */
 export const deleteInactiveAccounts = onSchedule(
-  { schedule: 'every day 03:00', timeZone: 'Etc/UTC', region: 'europe-west1' },
+  { schedule: 'every day 03:00', timeZone: 'Etc/UTC', region: REGION },
   async () => {
     const firestore = getFirestore();
     const cutoff = Timestamp.fromMillis(
@@ -47,3 +54,41 @@ export const deleteInactiveAccounts = onSchedule(
     logger.info(`Deleted the cloud data of ${deletedCount} inactive accounts`);
   },
 );
+
+/**
+ * Receives Google's Cross-Account Protection events. When a person removes VidBento's access
+ * from their Google Account, Google sends `tokens-revoked`, and the account's cloud copy is
+ * deleted right away, as YouTube's policies ask (within 30 days of such a revocation). Served
+ * at https://api.vidbento.com/security-events through Firebase Hosting.
+ */
+export const securityEvents = onRequest({ region: REGION }, async (request, response) => {
+  if (request.method !== 'POST') {
+    response.status(405).send('Method not allowed');
+    return;
+  }
+
+  // Google posts the token as the whole body (application/secevent+jwt), which isn't parsed.
+  const token =
+    request.rawBody?.toString() ?? (typeof request.body === 'string' ? request.body : '');
+  let events;
+
+  try {
+    events = await readSecurityEventToken(token.trim());
+  } catch (error) {
+    logger.warn('Rejected a security event token', error);
+    response.status(400).send('Invalid security event token');
+    return;
+  }
+
+  for (const event of events) {
+    logger.info('Security event', { type: event.type, googleUserId: event.googleUserId });
+
+    if (event.type === SECURITY_EVENT_TYPES.tokensRevoked && event.googleUserId) {
+      const accounts = await findAccountsOfGoogleUser(event.googleUserId);
+      await Promise.all(accounts.map(deleteAccountData));
+      logger.info(`Deleted the cloud data of ${accounts.length} accounts after revocation`);
+    }
+  }
+
+  response.status(202).send();
+});

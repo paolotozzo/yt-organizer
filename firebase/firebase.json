@@ -9,7 +9,22 @@
     {
       "source": "functions",
       "codebase": "default",
-      "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"]
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ]
     }
-  ]
+  ],
+  "hosting": {
+    "site": "vidbento-api",
+    "public": "hosting",
+    "rewrites": [
+      {
+        "source": "/security-events",
+        "function": {
+          "functionId": "securityEvents",
+          "region": "europe-west1"
+        }
+      }
+    ]
+  }
 }

@@ -85,7 +85,7 @@ function toFirestoreValue(value: CloudPatchValue): unknown {
 
 /**
  * Records that the account used the app today, on its own record. A daily job deletes the cloud
- * data of accounts not seen for 30 days (see functions/src/index.ts).
+ * data of accounts not seen for a year (see firebase/functions/src/index.ts).
  */
 export function recordAccountSeen(firebaseUserId: string, googleUserId: string): Promise<void> {
   return setDoc(
@@ -132,8 +132,8 @@ export function deleteCloudUserData(firebaseUserId: string): Promise<void> {
 }
 
 /**
- * Whether the person deleted the account's cloud data (Delete my data or Disconnect on some
- * device). When a store's document is gone otherwise, the daily cleanup removed it after 30 days
+ * Whether the account's cloud data was deleted on purpose: Delete my data or Disconnect on some
+ * device, or access removed from the Google Account (see firebase/functions). When a store's document is gone otherwise, the daily cleanup removed it after a year
  * without use, and the device's own copy should be uploaded again rather than erased.
  */
 export async function wasCloudDataDeletedByPerson(firebaseUserId: string): Promise<boolean> {

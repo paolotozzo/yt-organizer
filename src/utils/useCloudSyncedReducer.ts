@@ -140,7 +140,7 @@ export function useCloudSyncedReducer<State, Action>(
 
   /**
    * The cloud document is gone. If the person deleted their data on some device, this device
-   * erases its copy too; if the daily cleanup removed it after 30 days without use, this device
+   * erases its copy too; if the daily cleanup removed it after a year without use, this device
    * uploads its copy again, as on a first sync.
    */
   const handleMissingCloudDocument = useCallback(() => {

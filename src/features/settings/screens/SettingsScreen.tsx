@@ -7,6 +7,7 @@ import { Avatar } from '@/components/Avatar';
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
 import type { AuthenticatedUser } from '@/features/auth/authSession';
+import { useSyncConnectionCheck } from '@/features/sync/useSyncConnectionCheck';
 import { colors, spacing } from '@/theme/colors';
 import { openWebPage } from '@/utils/openWebPage';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
@@ -26,6 +27,7 @@ const ACCOUNT_AVATAR_SIZE = 56;
  */
 export function SettingsScreen() {
   const settings = useSettingsScreen();
+  const syncCheck = useSyncConnectionCheck();
   const contentBottomPadding = useNavigationBarClearance(spacing.extraLarge);
 
   return (
@@ -83,6 +85,16 @@ export function SettingsScreen() {
             trailing={
               <AccentSwitch isOn={settings.isHidingShorts} onToggle={settings.setIsHidingShorts} />
             }
+          />
+        </SettingsSection>
+
+        <SettingsSection title="Sync test">
+          <SettingsRow
+            iconName="cloud-sync-outline"
+            label={`Check cloud sync: ${syncCheck.statusLabel}`}
+            detail={syncCheck.summary ?? 'Signs in to Firebase and saves a test record.'}
+            isDisabled={syncCheck.isRunning}
+            onPress={syncCheck.runCheck}
           />
         </SettingsSection>
 

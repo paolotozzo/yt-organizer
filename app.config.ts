@@ -80,6 +80,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Keeps topics, saved lists and cached YouTube data out of Google Drive backups, so no copy
     // outlives the 30-day limit or a Delete my data request (see vidbento.com/data-retention).
     allowBackup: false,
+    // Firebase project "ty-organizer" (sync). Downloaded from the Firebase console and kept out of
+    // git; the phone and TV apps share this package, so one file serves both.
+    googleServicesFile: './google-services.json',
     // Permissions from Expo's manifest template and transitive libraries that no feature uses.
     // Play asks every requested permission to be declared and justified, so the app asks for none
     // of these. (Secure storage never uses requireAuthentication, so it needs no biometrics.)
@@ -121,6 +124,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       '@react-native-google-signin/google-signin',
       { iosUrlScheme: buildGoogleIosUrlScheme(GOOGLE_OAUTH_CLIENT_IDS.iosClientId) },
     ],
+    // Firebase Auth and Firestore for sync. iOS also needs ios.googleServicesFile before its next build.
+    '@react-native-firebase/app',
+    '@react-native-firebase/auth',
+    // Firebase Android 35 is compiled with Kotlin 2.4; React Native's default 2.2 can't read it.
+    ['./plugins/withKotlinVersion', { version: '2.4.0' }],
   ],
   experiments: {
     typedRoutes: true,

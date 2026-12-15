@@ -5,6 +5,7 @@ import { readGoogleTvOAuthClient } from '@/config/googleTvOAuthConfig';
 import {
   GoogleAccessRevokedError,
   type AuthSession,
+  type GoogleIdentityTokens,
   type RestoredSessionResult,
   type SignInOptions,
 } from './authSession';
@@ -188,6 +189,15 @@ export function getGoogleAccessToken(): Promise<string> {
   });
 
   return pendingAccessToken;
+}
+
+/**
+ * The signed-in person's Google tokens, e.g. to sign in to Firebase. The ID token comes with the
+ * latest sign-in or renewal, and is null when Google didn't send one.
+ */
+export async function getGoogleIdentityTokens(): Promise<GoogleIdentityTokens> {
+  const accessToken = await getGoogleAccessToken();
+  return { idToken: cachedTokens?.idToken ?? null, accessToken };
 }
 
 async function renewAccessToken(): Promise<string> {

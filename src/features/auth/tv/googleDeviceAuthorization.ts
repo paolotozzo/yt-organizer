@@ -37,6 +37,8 @@ export type GoogleTokens = {
   /** Google returns one when the person approves the app, not when a token is refreshed. */
   refreshToken: string | null;
   grantedScopes: string[];
+  /** The OpenID Connect ID token, when Google sends one; it signs the person in to Firebase. */
+  idToken: string | null;
 };
 
 export type GoogleUserProfile = {
@@ -62,6 +64,7 @@ type TokenResponse = {
   expires_in?: number;
   refresh_token?: string;
   scope?: string;
+  id_token?: string;
   error?: string;
   error_description?: string;
 };
@@ -237,6 +240,7 @@ function parseTokenResponse(body: TokenResponse, receivedAt: number): GoogleToke
     accessTokenExpiresAt: receivedAt + (body.expires_in ?? 3600) * 1000,
     refreshToken: body.refresh_token ?? null,
     grantedScopes: body.scope ? body.scope.split(' ') : [],
+    idToken: body.id_token ?? null,
   };
 }
 

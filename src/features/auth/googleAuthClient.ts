@@ -9,7 +9,12 @@ import { Platform } from 'react-native';
 
 import { googleOAuthConfig } from '@/config/googleOAuthConfig';
 
-import type { AuthSession, RestoredSessionResult, SignInOptions } from './authSession';
+import type {
+  AuthSession,
+  GoogleIdentityTokens,
+  RestoredSessionResult,
+  SignInOptions,
+} from './authSession';
 import { calculateScopeCoverage } from './scopeCoverage';
 import { YOUTUBE_SCOPES, YOUTUBE_SCOPE_URLS } from './youtubeScopes';
 
@@ -169,6 +174,12 @@ export function getGoogleAccessToken(): Promise<string> {
     });
 
   return pendingAccessToken;
+}
+
+/** The signed-in person's Google tokens, renewed when needed, e.g. to sign in to Firebase. */
+export async function getGoogleIdentityTokens(): Promise<GoogleIdentityTokens> {
+  const { idToken, accessToken } = await GoogleSignin.getTokens();
+  return { idToken, accessToken };
 }
 
 function isSignInRequiredError(error: unknown): boolean {

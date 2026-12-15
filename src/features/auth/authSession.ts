@@ -12,6 +12,16 @@ export type AuthSession = {
   scopeCoverage: ScopeCoverage;
 };
 
+/**
+ * The Google tokens that prove who the person is to other Google services, such as Firebase.
+ * The ID token can be missing (Google's TV sign-in doesn't promise one); the access token is enough
+ * on its own when it was granted the openid, email and profile scopes.
+ */
+export type GoogleIdentityTokens = {
+  idToken: string | null;
+  accessToken: string;
+};
+
 /** The code the TV shows while it waits for the person to approve the sign-in on their phone. */
 export type DeviceCodePrompt = {
   userCode: string;

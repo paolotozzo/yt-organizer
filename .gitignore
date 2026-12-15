@@ -46,3 +46,7 @@ yarn-error.*
 
 # remote build output (scripts/buildmac.sh)
 build-out/
+
+# Firebase app config (downloaded from the Firebase console)
+google-services.json
+GoogleService-Info.plist

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import type { AuthenticatedUser } from '@/features/auth/authSession';
+import { useSyncConnectionCheck } from '@/features/sync/useSyncConnectionCheck';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
@@ -21,6 +22,7 @@ const ACCOUNT_AVATAR_SIZE = 48;
  */
 export function SettingsScreen() {
   const settings = useSettingsScreen();
+  const syncCheck = useSyncConnectionCheck();
 
   return (
     <View style={styles.screen}>
@@ -64,6 +66,16 @@ export function SettingsScreen() {
         </View>
 
         <View style={styles.column}>
+          <SettingsGroup title="Sync test">
+            <TvSettingsRow
+              iconName="cloud-sync-outline"
+              label="Check cloud sync"
+              value={syncCheck.statusLabel}
+              // Stays focusable while checking, so the focus doesn't jump away from it.
+              onPress={syncCheck.isRunning ? () => {} : syncCheck.runCheck}
+            />
+            {syncCheck.summary ? <Text style={styles.syncSummary}>{syncCheck.summary}</Text> : null}
+          </SettingsGroup>
           <SettingsGroup title="About">
             <TvSettingsRow
               iconName="information-outline"
@@ -160,6 +172,10 @@ const styles = StyleSheet.create({
   },
   group: {
     gap: tvSpacing.small,
+  },
+  syncSummary: {
+    color: colors.textSecondary,
+    fontSize: tvFontSizes.caption,
   },
   groupTitle: {
     color: colors.textSecondary,

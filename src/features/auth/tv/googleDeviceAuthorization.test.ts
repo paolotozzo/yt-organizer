@@ -75,6 +75,7 @@ describe('waitForDeviceApproval', () => {
       accessTokenExpiresAt: 10_000 + 3_600_000,
       refreshToken: 'refresh',
       grantedScopes: ['openid', 'https://www.googleapis.com/auth/youtube'],
+      idToken: null,
     });
     expect(clock.waits).toEqual([5_000, 5_000]);
   });

@@ -1,6 +1,7 @@
 import {
   deleteField,
   doc,
+  getDocFromServer,
   onSnapshot,
   serverTimestamp,
   setDoc,
@@ -120,6 +121,22 @@ export function deleteCloudUserData(firebaseUserId: string): Promise<void> {
     );
   }
 
-  batch.delete(doc(firestore, USERS_COLLECTION, firebaseUserId));
+  // The account's record stays, marked, so devices that find their stores gone can tell this
+  // deletion from the cleanup of inactive accounts, which removes the record too.
+  batch.set(
+    doc(firestore, USERS_COLLECTION, firebaseUserId),
+    { dataDeletedAt: serverTimestamp() },
+    { merge: true },
+  );
   return batch.commit();
+}
+
+/**
+ * Whether the person deleted the account's cloud data (Delete my data or Disconnect on some
+ * device). When a store's document is gone otherwise, the daily cleanup removed it after 30 days
+ * without use, and the device's own copy should be uploaded again rather than erased.
+ */
+export async function wasCloudDataDeletedByPerson(firebaseUserId: string): Promise<boolean> {
+  const record = await getDocFromServer(doc(getSyncFirestore(), USERS_COLLECTION, firebaseUserId));
+  return record.exists() && record.data()?.dataDeletedAt != null;
 }

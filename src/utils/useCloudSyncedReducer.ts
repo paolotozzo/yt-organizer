@@ -9,6 +9,7 @@ import {
 import type { CloudSyncAdapter } from '@/features/sync/cloudSyncAdapter';
 import {
   listenToCloudDocument,
+  wasCloudDataDeletedByPerson,
   writeCloudPatch,
   type CloudDocumentSnapshot,
 } from '@/features/sync/cloudSyncFirestore';
@@ -37,6 +38,8 @@ type SyncPhase =
   | 'local'
   /** Connected, waiting for the server's copy to merge with on this device's first sync. */
   | 'awaitingFirstSync'
+  /** The cloud document is gone; asking the server whether the person deleted it. */
+  | 'checkingDeletion'
   | 'live';
 
 /**
@@ -135,6 +138,42 @@ export function useCloudSyncedReducer<State, Action>(
     [getLatestState, restoreFromDocument, writePatch],
   );
 
+  /**
+   * The cloud document is gone. If the person deleted their data on some device, this device
+   * erases its copy too; if the daily cleanup removed it after 30 days without use, this device
+   * uploads its copy again, as on a first sync.
+   */
+  const handleMissingCloudDocument = useCallback(() => {
+    if (!firebaseUserId) {
+      return;
+    }
+
+    phaseRef.current = 'checkingDeletion';
+
+    wasCloudDataDeletedByPerson(firebaseUserId)
+      .then((wasDeletedByPerson) => {
+        if (phaseRef.current !== 'checkingDeletion') {
+          return;
+        }
+
+        const emptyDocument = optionsRef.current.cloud.readDocument(undefined);
+
+        if (wasDeletedByPerson) {
+          cloudDocumentRef.current = restoreFromDocument(emptyDocument);
+          phaseRef.current = 'live';
+        } else {
+          mergeFirstSync(emptyDocument);
+        }
+      })
+      .catch((error: unknown) => {
+        // Offline again: the next snapshot from the server asks once more.
+        if (phaseRef.current === 'checkingDeletion') {
+          phaseRef.current = 'live';
+        }
+        console.warn('Could not check why the synced data is gone', error);
+      });
+  }, [firebaseUserId, mergeFirstSync, restoreFromDocument]);
+
   const applyCloudSnapshot = useCallback(
     (snapshot: CloudDocumentSnapshot) => {
       const { cloud: adapter } = optionsRef.current;
@@ -153,6 +192,11 @@ export function useCloudSyncedReducer<State, Action>(
 
       // A document missing from the cache alone says nothing; only the server can say it's gone.
       if (phaseRef.current !== 'live' || (!snapshot.exists && snapshot.isFromCache)) {
+        return;
+      }
+
+      if (!snapshot.exists) {
+        handleMissingCloudDocument();
         return;
       }
 
@@ -176,7 +220,14 @@ export function useCloudSyncedReducer<State, Action>(
       writePatch(cloudDocument, restoredDocument);
       cloudDocumentRef.current = restoredDocument;
     },
-    [flushToCloud, mergeFirstSync, restoreFromDocument, statusStore, writePatch],
+    [
+      flushToCloud,
+      handleMissingCloudDocument,
+      mergeFirstSync,
+      restoreFromDocument,
+      statusStore,
+      writePatch,
+    ],
   );
 
   /** The stored state as loaded from the device, before any change of this session. */

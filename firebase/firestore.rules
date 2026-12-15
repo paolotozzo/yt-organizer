@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Each signed-in account reads and writes only its own data: users/{its Firebase uid} and
+// everything below it ({document=**} also matches the user record itself). Nothing else is
+// reachable from the app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

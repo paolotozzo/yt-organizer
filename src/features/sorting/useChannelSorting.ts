@@ -39,7 +39,7 @@ export function useChannelSorting(
   getAccessToken: () => Promise<string>,
   subscribedChannels: SubscribedChannel[],
 ): ChannelSorting {
-  const { sortOrder, isRestored, setSortOrder } = useStoredSortOrder(userId);
+  const { sortOrder, isRestored, setSortOrder } = useStoredSortOrder();
   const canLoadSortData = isRestored && subscribedChannels.length > 0;
   const unreadRanking = useUnreadRanking(getAccessToken, canLoadSortData && sortOrder === 'unread');
   const channelIds = useMemo(

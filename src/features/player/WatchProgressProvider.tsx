@@ -11,9 +11,11 @@ import {
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { CurrentVideoDetails } from '@/features/videos/currentVideoDetailsApi';
 import { refreshStoredVideoDetails } from '@/features/videos/storedVideoDetailsRefresh';
+import { useMissingVideoDetailsFetch } from '@/features/videos/useMissingVideoDetailsFetch';
+import { useCloudSyncedReducer } from '@/utils/useCloudSyncedReducer';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 import { useDailyMaintenance } from '@/utils/useDailyMaintenance';
-import { usePersistedReducer, type HeldBackActions } from '@/utils/usePersistedReducer';
+import type { HeldBackActions } from '@/utils/usePersistedReducer';
 
 import type { QueuedVideo } from './WatchQueueProvider';
 import {
@@ -27,9 +29,12 @@ import {
   type WatchProgress,
   type WatchProgressLibrary,
 } from './watchProgress';
+import { createWatchProgressCloudAdapter } from './watchProgressCloud';
 import {
+  addMissingWatchedVideoDetails,
   applyRefreshedWatchedVideoDetails,
   expireWatchedVideoDetails,
+  findWatchedVideoIdsMissingDetails,
   findWatchedVideoIdsToRefresh,
 } from './watchProgressRetention';
 import { loadWatchProgressLibrary, saveWatchProgressLibrary } from './watchProgressStorage';
@@ -51,6 +56,11 @@ type WatchProgressAction =
       type: 'videoDetailsRefreshed';
       currentDetailsByVideoId: ReadonlyMap<string, CurrentVideoDetails>;
       requestedVideoIds: string[];
+      now: number;
+    }
+  | {
+      type: 'missingDetailsFetched';
+      detailsByVideoId: ReadonlyMap<string, CurrentVideoDetails>;
       now: number;
     }
   | { type: 'expiredDetailsDropped'; now: number };
@@ -140,16 +150,23 @@ function watchProgressReducer(
         action.requestedVideoIds,
         action.now,
       );
+    case 'missingDetailsFetched':
+      return addMissingWatchedVideoDetails(library, action.detailsByVideoId, action.now);
     case 'expiredDetailsDropped':
       return expireWatchedVideoDetails(library, action.now);
   }
 }
 
+const WATCH_PROGRESS_CLOUD_ADAPTER = createWatchProgressCloudAdapter<WatchProgressAction>();
+
 function restoreWatchProgress(library: WatchProgressLibrary): WatchProgressAction {
   return { type: 'libraryLoaded', library };
 }
 
-/** How far the user got in each video, kept on the device and shared by every screen. */
+/**
+ * How far the user got in each video, kept on the device, synced with the account's other
+ * devices and shared by every screen.
+ */
 export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ userId: string }>) {
   const {
     state: library,
@@ -158,7 +175,7 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
     getLatestState,
     subscribeToLatestState,
     releaseHeldBackActions,
-  } = usePersistedReducer({
+  } = useCloudSyncedReducer({
     storageKey: userId,
     reducer: watchProgressReducer,
     createInitialState: createEmptyWatchProgressLibrary,
@@ -167,6 +184,7 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
     saveState: saveWatchProgressLibrary,
     description: 'watch progress',
     heldBackActions: PLAYER_REPORTS,
+    cloud: WATCH_PROGRESS_CLOUD_ADAPTER,
   });
   const { getAccessToken } = useAuth();
 
@@ -188,6 +206,21 @@ export function WatchProgressProvider({ userId, children }: PropsWithChildren<{ 
       }),
     isLoaded,
   );
+
+  // Videos played on another device arrive without details; this device fetches its own.
+  const now = useCurrentTime();
+  const videoIdsMissingDetails = useMemo(
+    () => findWatchedVideoIdsMissingDetails(library, now),
+    [library, now],
+  );
+  useMissingVideoDetailsFetch({
+    videoIds: videoIdsMissingDetails,
+    isReady: isLoaded,
+    getAccessToken,
+    applyDetails: (detailsByVideoId) =>
+      dispatch({ type: 'missingDetailsFetched', detailsByVideoId, now: Date.now() }),
+    description: 'videos played on another device',
+  });
 
   // Stable, so the player can call it from an effect without running it on every change.
   const rememberVideo = useCallback(

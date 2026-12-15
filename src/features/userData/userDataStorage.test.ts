@@ -6,9 +6,10 @@ import { saveFolderLibrary } from '@/features/folders/folderLibraryStorage';
 import { recordTopicChannelsChecked } from '@/features/folders/topicChannelRetention';
 import { createEmptyWatchProgressLibrary } from '@/features/player/watchProgress';
 import { saveWatchProgressLibrary } from '@/features/player/watchProgressStorage';
+import { DEFAULT_ACCOUNT_PREFERENCES } from '@/features/preferences/accountPreferences';
+import { saveAccountPreferences } from '@/features/preferences/accountPreferencesStorage';
 import { deviceSavedVideoLibraryStore } from '@/features/savedLists/savedVideoLibraryStore';
 import { createEmptySavedVideoLibrary } from '@/features/savedLists/savedVideoLists';
-import { saveSortOrder } from '@/features/sorting/sortingStorage';
 import { writeCachedEntry } from '@/features/youtube/youtubeDataCache';
 import { buildCacheKey } from '@/features/youtube/youtubeDataCacheKeys';
 
@@ -52,7 +53,10 @@ async function fillEveryStore(userId: string): Promise<void> {
   await saveFolderLibrary(userId, createEmptyFolderLibrary());
   await deviceSavedVideoLibraryStore.save(userId, createEmptySavedVideoLibrary());
   await saveWatchProgressLibrary(userId, createEmptyWatchProgressLibrary());
-  await saveSortOrder(userId, 'relevance');
+  await saveAccountPreferences(userId, DEFAULT_ACCOUNT_PREFERENCES);
+  // Older versions kept the sort order on its own.
+  await writeUserDocument('channelSortOrder', userId, 'relevance');
+  await writeUserDocument('cloudSync', userId, '{}');
   // Today's plan is saved by a hook, so it is written the way the hook writes it.
   await writeUserDocument('todayPlan', userId, '{"videoIds":[]}');
   await recordTopicChannelsChecked(userId, Date.now());
@@ -86,7 +90,7 @@ describe('deleteUserData', () => {
       key.includes(OTHER_USER_ID),
     );
     expect(otherAccountCacheKeys).toHaveLength(2);
-    expect(otherAccountDocumentKeys).toHaveLength(6);
+    expect(otherAccountDocumentKeys).toHaveLength(8);
 
     await deleteUserData(USER_ID, 'requestedByUser');
 

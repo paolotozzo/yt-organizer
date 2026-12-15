@@ -16,6 +16,8 @@ export const USER_DATA_STORES = {
   queueHistory: 'today:queueHistory',
   topicChannelsCheckedAt: 'topicChannelsCheckedAt',
   youtubeQuotaUsage: 'youtubeQuotaUsage',
+  preferences: 'preferences',
+  cloudSync: 'cloudSync',
 } as const;
 
 export type UserDataStore = keyof typeof USER_DATA_STORES;

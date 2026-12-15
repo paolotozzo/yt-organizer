@@ -7,7 +7,7 @@ import { Avatar } from '@/components/Avatar';
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
 import type { AuthenticatedUser } from '@/features/auth/authSession';
-import { useSyncConnectionCheck } from '@/features/sync/useSyncConnectionCheck';
+import { useCloudSyncSummary } from '@/features/sync/useCloudSyncSummary';
 import { colors, spacing } from '@/theme/colors';
 import { openWebPage } from '@/utils/openWebPage';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
@@ -22,12 +22,12 @@ import { useSettingsScreen } from '../useSettingsScreen';
 const ACCOUNT_AVATAR_SIZE = 56;
 
 /**
- * The signed-in account and what can be done with it, the Hide Shorts choice, and About: the
+ * The signed-in account and what can be done with it, the Hide Shorts choice, sync, and About: the
  * app version, open-source licenses and the policies the app follows.
  */
 export function SettingsScreen() {
   const settings = useSettingsScreen();
-  const syncCheck = useSyncConnectionCheck();
+  const sync = useCloudSyncSummary();
   const contentBottomPadding = useNavigationBarClearance(spacing.extraLarge);
 
   return (
@@ -88,13 +88,12 @@ export function SettingsScreen() {
           />
         </SettingsSection>
 
-        <SettingsSection title="Sync test">
+        <SettingsSection title="Sync">
           <SettingsRow
             iconName="cloud-sync-outline"
-            label={`Check cloud sync: ${syncCheck.statusLabel}`}
-            detail={syncCheck.summary ?? 'Signs in to Firebase and saves a test record.'}
-            isDisabled={syncCheck.isRunning}
-            onPress={syncCheck.runCheck}
+            label={`Sync: ${sync.stateLabel}`}
+            detail={sync.detail}
+            onPress={sync.retry ?? undefined}
           />
         </SettingsSection>
 

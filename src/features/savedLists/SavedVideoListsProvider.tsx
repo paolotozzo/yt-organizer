@@ -4,10 +4,12 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { refreshStoredVideoDetails } from '@/features/videos/storedVideoDetailsRefresh';
+import { useMissingVideoDetailsFetch } from '@/features/videos/useMissingVideoDetailsFetch';
 import { generateLocalId } from '@/utils/generateLocalId';
 import { useDailyMaintenance } from '@/utils/useDailyMaintenance';
-import { usePersistedReducer } from '@/utils/usePersistedReducer';
+import { useCloudSyncedReducer } from '@/utils/useCloudSyncedReducer';
 
+import { savedVideoLibraryCloudAdapter } from './savedVideoLibraryCloud';
 import { savedVideoLibraryReducer, type SavedVideoLibraryAction } from './savedVideoLibraryReducer';
 import {
   deviceSavedVideoLibraryStore,
@@ -49,7 +51,10 @@ function restoreSavedVideoLibrary(library: SavedVideoLibrary): SavedVideoLibrary
   return { type: 'libraryLoaded', library };
 }
 
-/** The user's own video lists, kept on the device and shared by every signed-in screen. */
+/**
+ * The user's own video lists, kept on the device, synced with the account's other devices and
+ * shared by every signed-in screen.
+ */
 export function SavedVideoListsProvider({
   userId,
   store = deviceSavedVideoLibraryStore,
@@ -59,7 +64,7 @@ export function SavedVideoListsProvider({
     state: library,
     isLoaded,
     dispatch,
-  } = usePersistedReducer({
+  } = useCloudSyncedReducer({
     storageKey: userId,
     reducer: savedVideoLibraryReducer,
     createInitialState: createEmptySavedVideoLibrary,
@@ -67,6 +72,7 @@ export function SavedVideoListsProvider({
     loadState: store.load,
     saveState: store.save,
     description: 'saved lists',
+    cloud: savedVideoLibraryCloudAdapter,
   });
   const { getAccessToken } = useAuth();
 
@@ -88,6 +94,25 @@ export function SavedVideoListsProvider({
       }),
     isLoaded,
   );
+
+  // Videos saved on another device arrive without details; this device fetches its own.
+  const videoIdsAwaitingDetails = useMemo(
+    () => library.lists.flatMap((list) => list.videosAwaitingDetails.map((video) => video.videoId)),
+    [library],
+  );
+  useMissingVideoDetailsFetch({
+    videoIds: videoIdsAwaitingDetails,
+    isReady: isLoaded,
+    getAccessToken,
+    applyDetails: (currentDetailsByVideoId, requestedVideoIds) =>
+      dispatch({
+        type: 'videoDetailsRefreshed',
+        currentDetailsByVideoId,
+        requestedVideoIds,
+        now: Date.now(),
+      }),
+    description: 'saved videos',
+  });
 
   const createList = useCallback(
     (proposedName: string): ListNameResult => {

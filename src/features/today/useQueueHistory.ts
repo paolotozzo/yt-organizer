@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 
-import { reportSaveFailure } from '@/features/userData/saveFailureNotice';
 import { readUserDocument, writeUserDocument } from '@/features/userData/userDataDocuments';
+import { useCloudSyncedReducer } from '@/utils/useCloudSyncedReducer';
 
 import {
   createEmptyQueueHistory,
@@ -11,6 +11,7 @@ import {
   recordRemovedFromQueue,
   type QueueHistory,
 } from './queueHistory';
+import { createQueueHistoryCloudAdapter } from './todayQueueCloud';
 
 type QueueHistoryState = {
   history: QueueHistory;
@@ -20,61 +21,65 @@ type QueueHistoryState = {
   recordPassedOver: (videoIds: readonly string[]) => void;
 };
 
-/** What the queue remembers about the videos it showed, kept on this device. */
-export function useQueueHistory(userId: string): QueueHistoryState {
-  const [history, setHistory] = useState<QueueHistory>(createEmptyQueueHistory);
-  const [isLoaded, setIsLoaded] = useState(false);
-  // The latest history, so two changes in a row both build on the newest one.
-  const historyRef = useRef(history);
+type QueueHistoryAction =
+  | { type: 'historyLoaded'; history: QueueHistory }
+  | { type: 'videoRemoved'; videoId: string; now: number }
+  | { type: 'videosPassedOver'; videoIds: readonly string[]; now: number };
 
-  useEffect(() => {
-    let isMounted = true;
-
-    readUserDocument('queueHistory', userId)
-      .then((storedValue) => {
-        if (isMounted && storedValue !== null) {
-          const storedHistory = parseQueueHistory(storedValue, Date.now());
-          historyRef.current = storedHistory;
-          setHistory(storedHistory);
-        }
-      })
-      .catch((error) => console.warn('Could not read the queue history from the device', error))
-      .finally(() => {
-        if (isMounted) {
-          setIsLoaded(true);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [userId]);
-
-  const saveHistory = useCallback(
-    (change: (history: QueueHistory, now: number) => QueueHistory) => {
-      const now = Date.now();
-      const updatedHistory = pruneQueueHistory(change(historyRef.current, now), now);
-      historyRef.current = updatedHistory;
-      setHistory(updatedHistory);
-      writeUserDocument('queueHistory', userId, JSON.stringify(updatedHistory)).catch(
-        (error: unknown) => reportSaveFailure('queue history', error),
+function queueHistoryReducer(history: QueueHistory, action: QueueHistoryAction): QueueHistory {
+  switch (action.type) {
+    case 'historyLoaded':
+      return action.history;
+    case 'videoRemoved':
+      return pruneQueueHistory(
+        recordRemovedFromQueue(history, action.videoId, action.now),
+        action.now,
       );
-    },
-    [userId],
-  );
+    case 'videosPassedOver':
+      return pruneQueueHistory(recordPassedOver(history, action.videoIds, action.now), action.now);
+  }
+}
+
+const QUEUE_HISTORY_CLOUD_ADAPTER = createQueueHistoryCloudAdapter<QueueHistoryAction>();
+
+async function loadQueueHistory(userId: string): Promise<QueueHistory> {
+  const storedValue = await readUserDocument('queueHistory', userId);
+  return storedValue === null
+    ? createEmptyQueueHistory()
+    : parseQueueHistory(storedValue, Date.now());
+}
+
+async function saveQueueHistory(userId: string, history: QueueHistory): Promise<void> {
+  await writeUserDocument('queueHistory', userId, JSON.stringify(history));
+}
+
+/**
+ * What the queue remembers about the videos it showed, kept on the device and synced, so "Not
+ * for me" on the phone also keeps the video out of the TV's queue.
+ */
+export function useQueueHistory(userId: string): QueueHistoryState {
+  const { state, isLoaded, dispatch } = useCloudSyncedReducer({
+    storageKey: userId,
+    reducer: queueHistoryReducer,
+    createInitialState: createEmptyQueueHistory,
+    createRestoredAction: (history): QueueHistoryAction => ({ type: 'historyLoaded', history }),
+    loadState: loadQueueHistory,
+    saveState: saveQueueHistory,
+    description: 'queue history',
+    cloud: QUEUE_HISTORY_CLOUD_ADAPTER,
+  });
 
   return {
-    history,
+    history: state,
     isLoaded,
     recordRemoved: useCallback(
-      (videoId: string) =>
-        saveHistory((current, now) => recordRemovedFromQueue(current, videoId, now)),
-      [saveHistory],
+      (videoId: string) => dispatch({ type: 'videoRemoved', videoId, now: Date.now() }),
+      [dispatch],
     ),
     recordPassedOver: useCallback(
       (videoIds: readonly string[]) =>
-        saveHistory((current, now) => recordPassedOver(current, videoIds, now)),
-      [saveHistory],
+        dispatch({ type: 'videosPassedOver', videoIds, now: Date.now() }),
+      [dispatch],
     ),
   };
 }

@@ -11,11 +11,16 @@ import {
 import { Alert } from 'react-native';
 
 import { FullScreenLoader } from '@/components/FullScreenLoader';
+import { deleteCloudDataOfAccount } from '@/features/sync/cloudDataDeletion';
+import { useCloudSync } from '@/features/sync/CloudSyncProvider';
 
 import { deleteUserData } from './userDataStorage';
 
 type UserDataDeletionContextValue = {
-  /** Erases the account's data from the device; the person stays signed in. */
+  /**
+   * Erases the account's data from the cloud and from this device; the person stays signed in.
+   * The account's other devices clear it too as they see the cloud copy go.
+   */
   deleteAllUserData: () => void;
 };
 
@@ -32,6 +37,7 @@ const UserDataDeletionContext = createContext<UserDataDeletionContextValue | nul
  * The app opens on its first tab afterwards.
  */
 export function UserDataDeletionProvider({ userId, children }: UserDataDeletionProviderProps) {
+  const { firebaseUserId } = useCloudSync();
   const [isDeleting, setIsDeleting] = useState(false);
   /** Changes after each deletion, so the providers below start over with empty data. */
   const [dataGeneration, setDataGeneration] = useState(0);
@@ -42,13 +48,15 @@ export function UserDataDeletionProvider({ userId, children }: UserDataDeletionP
       return;
     }
 
-    deleteUserData(userId, 'requestedByUser')
+    // The cloud copy goes first: kept, it would sync back to this device once it is empty.
+    deleteCloudDataOfAccount(userId, firebaseUserId)
+      .then(() => deleteUserData(userId, 'requestedByUser'))
       .then(showDeletionConfirmation, showDeletionFailure)
       .finally(() => {
         setDataGeneration((generation) => generation + 1);
         setIsDeleting(false);
       });
-  }, [isDeleting, userId]);
+  }, [firebaseUserId, isDeleting, userId]);
 
   const deleteAllUserData = useCallback(() => setIsDeleting(true), []);
   const contextValue = useMemo(() => ({ deleteAllUserData }), [deleteAllUserData]);
@@ -73,7 +81,7 @@ export function useUserDataDeletion(): UserDataDeletionContextValue {
 function showDeletionConfirmation(): void {
   Alert.alert(
     'Your data was deleted',
-    'Your topics, lists and watch progress are gone from this device. Nothing changed on YouTube.',
+    'Your topics, lists, watch progress and settings are gone from this device and your other devices. Nothing changed on YouTube.',
   );
 }
 

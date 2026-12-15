@@ -11,6 +11,8 @@ import {
 
 import { forgetUncheckedTopicChannels } from '@/features/folders/topicChannelRetention';
 import { useOnBackOnline } from '@/features/network/networkStatus';
+import { deleteCloudDataOfAccount } from '@/features/sync/cloudDataDeletion';
+import { signOutOfFirebaseQuietly } from '@/features/sync/firebaseSession';
 import {
   clearEndedAccess,
   eraseDataOfAccountsDueForErasure,
@@ -107,6 +109,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       blockCacheWrites(userId);
       recordEndedAccess(userId);
     }
+
+    signOutOfFirebaseQuietly();
 
     setErrorMessage(ACCESS_ENDED_MESSAGE);
     setSession(null);
@@ -269,13 +273,20 @@ export function AuthProvider({ children }: PropsWithChildren) {
     try {
       await signOutOfGoogle();
     } finally {
+      await signOutOfFirebaseQuietly();
       setSession(null);
       setStatus('signedOut');
     }
   }, []);
 
   const disconnect = useCallback(async () => {
+    if (signedInUserId) {
+      // While the account can still reach its cloud copy, which it can't once disconnected.
+      await deleteCloudDataOfAccount(signedInUserId, null);
+    }
+
     await disconnectGoogleAccount();
+    await signOutOfFirebaseQuietly();
     setErrorMessage(null);
     endSessionAndEraseData(signedInUserId);
   }, [endSessionAndEraseData, signedInUserId]);

@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import type { AuthenticatedUser } from '@/features/auth/authSession';
-import { useSyncConnectionCheck } from '@/features/sync/useSyncConnectionCheck';
+import { useCloudSyncSummary } from '@/features/sync/useCloudSyncSummary';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
@@ -22,7 +22,7 @@ const ACCOUNT_AVATAR_SIZE = 48;
  */
 export function SettingsScreen() {
   const settings = useSettingsScreen();
-  const syncCheck = useSyncConnectionCheck();
+  const sync = useCloudSyncSummary();
 
   return (
     <View style={styles.screen}>
@@ -66,15 +66,15 @@ export function SettingsScreen() {
         </View>
 
         <View style={styles.column}>
-          <SettingsGroup title="Sync test">
+          <SettingsGroup title="Sync">
             <TvSettingsRow
               iconName="cloud-sync-outline"
-              label="Check cloud sync"
-              value={syncCheck.statusLabel}
-              // Stays focusable while checking, so the focus doesn't jump away from it.
-              onPress={syncCheck.isRunning ? () => {} : syncCheck.runCheck}
+              label="Sync"
+              value={sync.stateLabel}
+              // Stays focusable when there is nothing to retry, so the focus doesn't skip it.
+              onPress={sync.retry ?? (() => {})}
             />
-            {syncCheck.summary ? <Text style={styles.syncSummary}>{syncCheck.summary}</Text> : null}
+            <Text style={styles.syncSummary}>{sync.detail}</Text>
           </SettingsGroup>
           <SettingsGroup title="About">
             <TvSettingsRow

@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 
 import { reportSaveFailure } from '@/features/userData/saveFailureNotice';
 
-type PersistedReducerOptions<State, Action> = {
+export type PersistedReducerOptions<State, Action> = {
   /** Identifies the stored state, e.g. the user id; a new key loads that state instead. */
   storageKey: string;
   reducer: Reducer<State, Action>;
@@ -34,7 +34,7 @@ export type HeldBackActions<Action> = {
   saveDelayMs: number;
 };
 
-type PersistedReducer<State, Action> = {
+export type PersistedReducer<State, Action> = {
   /** What the screens render. It lags behind the held-back actions. */
   state: State;
   isLoaded: boolean;

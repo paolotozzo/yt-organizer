@@ -10,13 +10,15 @@ export type AccountActionCopy = {
 
 export const DISCONNECT_ACCOUNT_ACTION: AccountActionCopy = {
   label: 'Disconnect YouTube account',
-  description: "Removes VidBento's access to your Google account and deletes your data here.",
+  description:
+    "Removes VidBento's access to your Google account and deletes your data on all your devices.",
   iconName: 'link-variant-off',
 };
 
 export const DELETE_DATA_ACTION: AccountActionCopy = {
   label: 'Delete my data',
-  description: 'Erases your topics, lists and watch progress. Nothing changes on YouTube.',
+  description:
+    'Erases your topics, lists and watch progress on all your devices. Nothing changes on YouTube.',
   iconName: 'delete-outline',
 };
 
@@ -24,7 +26,7 @@ export const DELETE_DATA_ACTION: AccountActionCopy = {
 export function confirmDisconnect(disconnect: () => Promise<void>): void {
   Alert.alert(
     'Disconnect your YouTube account?',
-    'VidBento loses access to your Google account and signs you out. Your topics, lists, watch progress and cached data are deleted from this device. Your subscriptions, playlists and history on YouTube are not affected.',
+    "VidBento loses access to your Google account and signs you out. Your topics, lists, watch progress and settings are deleted from VidBento's cloud and from your devices, and cached data from this device. Your subscriptions, playlists and history on YouTube are not affected.",
     [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -40,11 +42,11 @@ export function confirmDisconnect(disconnect: () => Promise<void>): void {
   );
 }
 
-/** Asks before erasing the account's data from the device, then runs `deleteData`. */
+/** Asks before erasing the account's data everywhere, then runs `deleteData`. */
 export function confirmDeleteData(deleteData: () => void): void {
   Alert.alert(
     'Delete your data?',
-    'Your topics, lists, watch progress and cached YouTube data are erased from this device. Your subscriptions, playlists and history on YouTube are not affected, and you stay signed in.',
+    "Your topics, lists, watch progress and settings are erased from VidBento's cloud and from all your devices, and cached YouTube data from this device. Your subscriptions, playlists and history on YouTube are not affected, and you stay signed in.",
     [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: deleteData },

@@ -15,11 +15,12 @@ export type UserDataDeletionReason = 'accessEnded' | 'requestedByUser';
 
 /**
  * Erases everything the app stored on this device for one Google account: topics, saved lists,
- * watch progress, the sort order, today's plan and cached YouTube data, plus the cached
- * thumbnails. Data on YouTube itself is never touched.
+ * watch progress, its preferences, today's plan and cached YouTube data, plus the cached
+ * thumbnails. Data on YouTube itself is never touched; the account's cloud copy is deleted
+ * separately (see cloudDataDeletion.ts).
  *
- * Device-wide preferences that hold no account data (Hide Shorts, the daily budget, Hide
- * watched and the gesture hints) are kept.
+ * Device-wide values that hold no account data (the gesture hints, and the preferences older
+ * versions kept for the whole device) are kept.
  *
  * Unmount every screen that shows the account's data first, so none saves it back.
  */

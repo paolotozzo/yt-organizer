@@ -89,24 +89,57 @@ export function pruneQueueHistory(history: QueueHistory, now: number): QueueHist
 /** Reads a stored history, dropping entries that are malformed or too old. */
 export function parseQueueHistory(storedValue: string, now: number): QueueHistory {
   try {
-    const value: unknown = JSON.parse(storedValue);
-    const entriesByVideoId =
-      typeof value === 'object' && value !== null
-        ? (value as Record<string, unknown>).entriesByVideoId
-        : null;
-
-    if (typeof entriesByVideoId !== 'object' || entriesByVideoId === null) {
-      return createEmptyQueueHistory();
-    }
-
-    const validEntries = Object.entries(entriesByVideoId).filter(([, entry]) =>
-      isQueueHistoryEntry(entry),
-    ) as [string, QueueHistoryEntry][];
-
-    return pruneQueueHistory({ entriesByVideoId: Object.fromEntries(validEntries) }, now);
+    return readQueueHistory(JSON.parse(storedValue), now);
   } catch {
     return createEmptyQueueHistory();
   }
+}
+
+/** Reads a history kept as a plain value, e.g. in the cloud, like `parseQueueHistory`. */
+export function readQueueHistory(value: unknown, now: number): QueueHistory {
+  const entriesByVideoId =
+    typeof value === 'object' && value !== null
+      ? (value as Record<string, unknown>).entriesByVideoId
+      : null;
+
+  if (typeof entriesByVideoId !== 'object' || entriesByVideoId === null) {
+    return createEmptyQueueHistory();
+  }
+
+  const validEntries = Object.entries(entriesByVideoId).filter(([, entry]) =>
+    isQueueHistoryEntry(entry),
+  ) as [string, QueueHistoryEntry][];
+
+  return pruneQueueHistory({ entriesByVideoId: Object.fromEntries(validEntries) }, now);
+}
+
+/**
+ * Both histories in one: for each video, the most passes over and the latest times. Used when a
+ * device that kept its own history syncs for the first time.
+ */
+export function mergeQueueHistories(first: QueueHistory, second: QueueHistory): QueueHistory {
+  const entriesByVideoId = { ...first.entriesByVideoId };
+
+  for (const [videoId, entry] of Object.entries(second.entriesByVideoId)) {
+    const otherEntry = entriesByVideoId[videoId];
+    entriesByVideoId[videoId] = otherEntry
+      ? {
+          timesPassedOver: Math.max(entry.timesPassedOver, otherEntry.timesPassedOver),
+          lastPassedOverAt: latest(entry.lastPassedOverAt, otherEntry.lastPassedOverAt),
+          removedAt: latest(entry.removedAt, otherEntry.removedAt),
+        }
+      : entry;
+  }
+
+  return { entriesByVideoId };
+}
+
+function latest(first: number | null, second: number | null): number | null {
+  if (first === null || second === null) {
+    return first ?? second;
+  }
+
+  return Math.max(first, second);
 }
 
 function updateEntry(

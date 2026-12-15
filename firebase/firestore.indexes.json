@@ -1,0 +1,10 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "library", "fieldPath": "topics", "indexes": [] },
+    { "collectionGroup": "library", "fieldPath": "lists", "indexes": [] },
+    { "collectionGroup": "library", "fieldPath": "videos", "indexes": [] },
+    { "collectionGroup": "library", "fieldPath": "entriesByVideoId", "indexes": [] },
+    { "collectionGroup": "library", "fieldPath": "plan", "indexes": [] }
+  ]
+}

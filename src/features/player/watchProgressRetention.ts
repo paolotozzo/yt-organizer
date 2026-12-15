@@ -2,6 +2,7 @@ import type { CurrentVideoDetails } from '@/features/videos/currentVideoDetailsA
 import { isApiDataDueForRefresh, isApiDataExpired } from '@/features/youtube/apiDataRetention';
 
 import {
+  CONTINUE_WATCHING_MAX_AGE_MILLISECONDS,
   keepMostRecent,
   keepRemovalsOfTrackedVideos,
   toWatchedVideoDetails,
@@ -79,5 +80,46 @@ export function expireWatchedVideoDetails(
       library.removedFromContinueWatchingAt,
       progressByVideoId,
     ),
+  };
+}
+
+/**
+ * Videos "Continue watching" would show but can't, as this device has no details of them: they
+ * were played on another device. Watched, old and removed videos aren't shown, so they need none.
+ */
+export function findWatchedVideoIdsMissingDetails(
+  library: WatchProgressLibrary,
+  now: number,
+): string[] {
+  return Object.entries(library.progressByVideoId)
+    .filter(
+      ([videoId, progress]) =>
+        !(videoId in library.videoDetailsById) &&
+        progress.positionSeconds > 0 &&
+        progress.watchedAt === null &&
+        now - progress.updatedAt <= CONTINUE_WATCHING_MAX_AGE_MILLISECONDS,
+    )
+    .map(([videoId]) => videoId);
+}
+
+/** Adds YouTube's details of videos that have progress here but no details yet. */
+export function addMissingWatchedVideoDetails(
+  library: WatchProgressLibrary,
+  detailsByVideoId: ReadonlyMap<string, CurrentVideoDetails>,
+  now: number,
+): WatchProgressLibrary {
+  const addedDetails = [...detailsByVideoId]
+    .filter(
+      ([videoId]) => videoId in library.progressByVideoId && !(videoId in library.videoDetailsById),
+    )
+    .map(([videoId, details]) => [videoId, toWatchedVideoDetails(details, now)] as const);
+
+  if (addedDetails.length === 0) {
+    return library;
+  }
+
+  return {
+    ...library,
+    videoDetailsById: { ...library.videoDetailsById, ...Object.fromEntries(addedDetails) },
   };
 }

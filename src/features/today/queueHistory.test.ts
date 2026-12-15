@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   createEmptyQueueHistory,
   isHeldBackFromQueue,
+  mergeQueueHistories,
   parseQueueHistory,
   PASSED_OVER_HOLD_BACK_MILLISECONDS,
   pruneQueueHistory,
@@ -62,5 +63,28 @@ describe('parseQueueHistory', () => {
   it('starts empty when the stored value is not a history', () => {
     expect(parseQueueHistory('not json', NOW)).toEqual(createEmptyQueueHistory());
     expect(parseQueueHistory('[]', NOW)).toEqual(createEmptyQueueHistory());
+  });
+});
+
+describe('mergeQueueHistories', () => {
+  it('keeps the most passes over and the latest times of each video', () => {
+    const first = {
+      entriesByVideoId: {
+        v1: { timesPassedOver: 2, lastPassedOverAt: 10, removedAt: null },
+        v2: { timesPassedOver: 0, lastPassedOverAt: null, removedAt: 5 },
+      },
+    };
+    const second = {
+      entriesByVideoId: {
+        v1: { timesPassedOver: 1, lastPassedOverAt: 20, removedAt: 15 },
+      },
+    };
+
+    expect(mergeQueueHistories(first, second)).toEqual({
+      entriesByVideoId: {
+        v1: { timesPassedOver: 2, lastPassedOverAt: 20, removedAt: 15 },
+        v2: { timesPassedOver: 0, lastPassedOverAt: null, removedAt: 5 },
+      },
+    });
   });
 });

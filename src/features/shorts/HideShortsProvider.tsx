@@ -1,8 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
-import { usePersistedBoolean } from '@/utils/usePersistedBoolean';
-
-const HIDE_SHORTS_STORAGE_KEY = 'videos:hideShorts';
+import { useAccountPreference } from '@/features/preferences/AccountPreferencesProvider';
 
 type HideShortsSetting = {
   isHidingShorts: boolean;
@@ -14,11 +12,11 @@ type HideShortsSetting = {
 const HideShortsContext = createContext<HideShortsSetting | null>(null);
 
 /**
- * The Hide Shorts choice, remembered on this device and shared by every video list, so turning
- * it on in one place hides Shorts everywhere at once.
+ * The Hide Shorts choice, which follows the account to every device, shared by every video list,
+ * so turning it on in one place hides Shorts everywhere at once.
  */
 export function HideShortsProvider({ children }: { children: ReactNode }) {
-  const { value, isLoaded, setValue } = usePersistedBoolean(HIDE_SHORTS_STORAGE_KEY, false);
+  const { value, isLoaded, setValue } = useAccountPreference('hideShorts');
   const setting = useMemo<HideShortsSetting>(
     () => ({ isHidingShorts: value, isLoaded, setIsHidingShorts: setValue }),
     [isLoaded, setValue, value],

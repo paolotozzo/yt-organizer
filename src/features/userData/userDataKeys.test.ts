@@ -24,6 +24,8 @@ describe('buildUserDataKey', () => {
       `today:queueHistory:${USER_ID}`,
       `topicChannelsCheckedAt:${USER_ID}`,
       `youtubeQuotaUsage:${USER_ID}`,
+      `preferences:${USER_ID}`,
+      `cloudSync:${USER_ID}`,
     ]);
   });
 });

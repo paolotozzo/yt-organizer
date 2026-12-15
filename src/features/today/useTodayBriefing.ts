@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
+import { useAccountPreference } from '@/features/preferences/AccountPreferencesProvider';
 import { getFolderIdsOfChannel, type TopicFolder } from '@/features/folders/folderLibrary';
 import { useShortsFilter } from '@/features/shorts/useShortsFilter';
 import { getChannelIdsInAnyTopic, getTopicChannels } from '@/features/topics/topicChannels';
@@ -13,7 +14,6 @@ import {
 } from '@/features/topics/useChannelFeedVideos';
 import { useVideoLengths } from '@/features/videos/useVideoLengths';
 import { useCurrentTime } from '@/utils/useCurrentTime';
-import { usePersistedNumber } from '@/utils/usePersistedNumber';
 
 import {
   describePlan,
@@ -30,8 +30,6 @@ export const BRIEFING_DESCRIPTION = 'Made from the last two weeks’ uploads in 
 
 /** The budgets offered on the plan card, in minutes. */
 export const DAILY_BUDGET_CHOICES_MINUTES = [15, 30, 60, 90, 120, 150, 180] as const;
-const DEFAULT_DAILY_BUDGET_MINUTES = 30;
-const DAILY_BUDGET_STORAGE_KEY = 'today:budgetMinutes';
 
 export type TopicFeed = {
   folder: TopicFolder;
@@ -74,7 +72,7 @@ export function useTodayBriefing(): TodayBriefing {
   const { library, subscribedChannels } = useChannelInbox();
   const { getProgress } = useWatchProgress();
   const now = useCurrentTime();
-  const budget = usePersistedNumber(DAILY_BUDGET_STORAGE_KEY, DEFAULT_DAILY_BUDGET_MINUTES);
+  const budget = useAccountPreference('dailyBudgetMinutes');
   const userId = session?.user.id ?? '';
   const { savedPlan, isLoaded: isSavedPlanLoaded, savePlan } = useSavedPlan(userId);
   const queueHistory = useQueueHistory(userId);

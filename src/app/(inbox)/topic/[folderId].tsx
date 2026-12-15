@@ -11,6 +11,7 @@ import { findFolder, type TopicFolder } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { isVideoWatched } from '@/features/player/watchProgress';
+import { useAccountPreference } from '@/features/preferences/AccountPreferencesProvider';
 import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
 import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
 import { useShortsFilter } from '@/features/shorts/useShortsFilter';
@@ -30,9 +31,6 @@ import { PagedVideoList } from '@/features/videos/components/PagedVideoList';
 import type { PagedVideos } from '@/features/videos/usePagedVideos';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
-import { usePersistedBoolean } from '@/utils/usePersistedBoolean';
-
-const HIDE_WATCHED_STORAGE_KEY = 'topicFeed:hideWatched';
 
 /**
  * A topic's feed: the newest uploads of all its channels, newest first, from their free RSS
@@ -61,7 +59,7 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
   const { getProgress } = useWatchProgress();
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
   const now = useCurrentTime();
-  const hideWatched = usePersistedBoolean(HIDE_WATCHED_STORAGE_KEY, false);
+  const hideWatched = useAccountPreference('hideWatched');
 
   const channels = useMemo(
     () => getTopicChannels(library, folder, subscribedChannels),

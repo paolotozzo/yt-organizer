@@ -2,8 +2,10 @@ import { getApp } from '@react-native-firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  onAuthStateChanged,
   signInWithCredential,
   signOut,
+  type User as FirebaseUser,
 } from '@react-native-firebase/auth';
 import { initializeFirestore, type Firestore } from '@react-native-firebase/firestore';
 import { Platform } from 'react-native';
@@ -52,4 +54,56 @@ export async function signInToFirebase(
 
 export async function signOutOfFirebase(): Promise<void> {
   await signOut(getAuth());
+}
+
+const GOOGLE_PROVIDER_ID = 'google.com';
+
+/**
+ * The Firebase user of this Google account, signing in when the device has none yet or has
+ * another account's. Firebase keeps the user on the device, so after the first sign-in this
+ * works offline and needs no token.
+ */
+export async function ensureFirebaseUser(
+  googleUserId: string,
+  getTokens: () => Promise<GoogleIdentityTokens>,
+): Promise<string> {
+  const currentUser = await readRestoredFirebaseUser();
+
+  if (currentUser && isUserOfGoogleAccount(currentUser, googleUserId)) {
+    return currentUser.uid;
+  }
+
+  if (currentUser) {
+    await signOutOfFirebase();
+  }
+
+  const { uid } = await signInToFirebase(await getTokens());
+  return uid;
+}
+
+/** Firebase restores the previous user asynchronously; this waits for that first answer. */
+function readRestoredFirebaseUser(): Promise<FirebaseUser | null> {
+  return new Promise((resolve) => {
+    const unsubscribe = onAuthStateChanged(getAuth(), (user) => {
+      unsubscribe();
+      resolve(user);
+    });
+  });
+}
+
+function isUserOfGoogleAccount(user: FirebaseUser, googleUserId: string): boolean {
+  return user.providerData.some(
+    (provider) => provider.providerId === GOOGLE_PROVIDER_ID && provider.uid === googleUserId,
+  );
+}
+
+/** Signs out of Firebase if signed in; never throws, as the app's own sign-out must go on. */
+export async function signOutOfFirebaseQuietly(): Promise<void> {
+  try {
+    if (getAuth().currentUser) {
+      await signOutOfFirebase();
+    }
+  } catch (error) {
+    console.warn('Could not sign out of cloud sync', error);
+  }
 }

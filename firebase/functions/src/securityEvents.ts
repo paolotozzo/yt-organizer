@@ -1,14 +1,13 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 
+import { OWN_CLIENT_ID_PATTERN } from './googleSignIn';
+
 /**
  * Google's Cross-Account Protection (RISC) security event tokens: how to verify them and what
  * they say. See https://developers.google.com/identity/risc/.
  */
 
 const RISC_CONFIGURATION_URL = 'https://accounts.google.com/.well-known/risc-configuration';
-
-/** Every OAuth client of the Cloud project ty-organizer starts with its project number. */
-const OWN_CLIENT_ID_PATTERN = /^1036670238058-[a-z0-9]+\.apps\.googleusercontent\.com$/;
 
 export const SECURITY_EVENT_TYPES = {
   /** Every token of the account for this app was revoked: its access ended. */

@@ -1,9 +1,8 @@
 import { getApp } from '@react-native-firebase/app';
 import {
   getAuth,
-  GoogleAuthProvider,
   onAuthStateChanged,
-  signInWithCredential,
+  signInWithCustomToken,
   signOut,
   type User as FirebaseUser,
 } from '@react-native-firebase/auth';
@@ -18,13 +17,12 @@ import type { GoogleIdentityTokens } from '@/features/auth/authSession';
  */
 const FIRESTORE_CACHE_SIZE_BYTES = Platform.isTV ? 5 * 1024 * 1024 : 20 * 1024 * 1024;
 
-/** Which Google token Firebase accepted, so the TV sign-in test can report it. */
-export type FirebaseSignInRoute = 'idToken' | 'accessToken';
-
-export type FirebaseSignInResult = {
-  uid: string;
-  route: FirebaseSignInRoute;
-};
+/**
+ * VidBento's sign-in exchange (firebase/functions/src/index.ts): it checks the Google tokens and
+ * answers with a Firebase token. The app doesn't use Firebase's own Google provider, so that
+ * Google sends its revocation events to VidBento, which then deletes the account's cloud copy.
+ */
+const SIGN_IN_URL = 'https://api.vidbento.com/sign-in';
 
 let firestore: Firestore | null = null;
 
@@ -39,24 +37,32 @@ export function getSyncFirestore(): Firestore {
 
 /**
  * Signs the Google account in to Firebase with the tokens of its YouTube sign-in, so the same
- * account gets the same Firebase user on the phone and the TV. The ID token is tried first; the
- * TV's sign-in may not provide one, and then the access token alone is used.
+ * account gets the same Firebase user on the phone and the TV.
  */
-export async function signInToFirebase(
-  tokens: GoogleIdentityTokens,
-): Promise<FirebaseSignInResult> {
-  const route: FirebaseSignInRoute = tokens.idToken ? 'idToken' : 'accessToken';
-  const credential = GoogleAuthProvider.credential(tokens.idToken, tokens.accessToken);
-  const { user } = await signInWithCredential(getAuth(), credential);
+async function signInToFirebase(tokens: GoogleIdentityTokens): Promise<string> {
+  const response = await fetch(SIGN_IN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(tokens),
+  });
 
-  return { uid: user.uid, route };
+  if (!response.ok) {
+    throw new Error(`Cloud sync sign-in failed: ${response.status}`);
+  }
+
+  const { customToken } = (await response.json()) as { customToken: string };
+  const { user } = await signInWithCustomToken(getAuth(), customToken);
+  return user.uid;
+}
+
+/** The Firebase user of a Google account; the sign-in exchange derives it the same way. */
+function firebaseUserIdOfGoogleAccount(googleUserId: string): string {
+  return `google-${googleUserId}`;
 }
 
 export async function signOutOfFirebase(): Promise<void> {
   await signOut(getAuth());
 }
-
-const GOOGLE_PROVIDER_ID = 'google.com';
 
 /**
  * The Firebase user of this Google account, signing in when the device has none yet or has
@@ -69,7 +75,7 @@ export async function ensureFirebaseUser(
 ): Promise<string> {
   const currentUser = await readRestoredFirebaseUser();
 
-  if (currentUser && isUserOfGoogleAccount(currentUser, googleUserId)) {
+  if (currentUser?.uid === firebaseUserIdOfGoogleAccount(googleUserId)) {
     return currentUser.uid;
   }
 
@@ -77,8 +83,7 @@ export async function ensureFirebaseUser(
     await signOutOfFirebase();
   }
 
-  const { uid } = await signInToFirebase(await getTokens());
-  return uid;
+  return signInToFirebase(await getTokens());
 }
 
 /** Firebase restores the previous user asynchronously; this waits for that first answer. */
@@ -89,12 +94,6 @@ function readRestoredFirebaseUser(): Promise<FirebaseUser | null> {
       resolve(user);
     });
   });
-}
-
-function isUserOfGoogleAccount(user: FirebaseUser, googleUserId: string): boolean {
-  return user.providerData.some(
-    (provider) => provider.providerId === GOOGLE_PROVIDER_ID && provider.uid === googleUserId,
-  );
 }
 
 /** Signs out of Firebase if signed in; never throws, as the app's own sign-out must go on. */

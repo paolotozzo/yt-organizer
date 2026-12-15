@@ -1,10 +1,16 @@
 import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import { deleteAccountData, findAccountsOfGoogleUser } from './accountData';
+import {
+  firebaseUserIdOfGoogleAccount,
+  InvalidGoogleTokenError,
+  readGoogleUserId,
+} from './googleSignIn';
 import { readSecurityEventToken, SECURITY_EVENT_TYPES } from './securityEvents';
 
 initializeApp();
@@ -91,4 +97,35 @@ export const securityEvents = onRequest({ region: REGION }, async (request, resp
   }
 
   response.status(202).send();
+});
+
+/**
+ * Signs the app in to Firebase: takes the Google tokens of its YouTube sign-in and answers with a
+ * Firebase custom token for that Google account's Firebase user. Served at
+ * https://api.vidbento.com/sign-in through Firebase Hosting. Used instead of Firebase's Google
+ * provider so that Google sends its revocation events to `securityEvents` above.
+ */
+export const signIn = onRequest({ region: REGION }, async (request, response) => {
+  if (request.method !== 'POST') {
+    response.status(405).send('Method not allowed');
+    return;
+  }
+
+  let googleUserId;
+
+  try {
+    googleUserId = await readGoogleUserId(request.body ?? {});
+  } catch (error) {
+    if (error instanceof InvalidGoogleTokenError) {
+      logger.warn('Rejected a sign-in', error);
+      response.status(401).json({ error: 'invalid_google_token' });
+      return;
+    }
+    throw error;
+  }
+
+  const customToken = await getAuth().createCustomToken(
+    firebaseUserIdOfGoogleAccount(googleUserId),
+  );
+  response.json({ customToken });
 });

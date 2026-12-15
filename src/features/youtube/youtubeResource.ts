@@ -24,6 +24,11 @@ export type YoutubeResourceSnapshot<Value> = {
   state: YoutubeResourceState<Value>;
   /** True during a refresh the person asked for. */
   isRefreshing: boolean;
+  /**
+   * True while a value past its maximum age is checked or loaded again on its own, e.g. when a
+   * screen opens, so a screen can say newer data may be coming.
+   */
+  isChecking: boolean;
   problem: YoutubeResourceProblem | null;
 };
 
@@ -87,6 +92,7 @@ type YoutubeResourceOptions<Value> = {
 export const LOADING_RESOURCE_SNAPSHOT: YoutubeResourceSnapshot<never> = {
   state: { status: 'loading' },
   isRefreshing: false,
+  isChecking: false,
   problem: null,
 };
 
@@ -221,8 +227,18 @@ export class YoutubeResource<Value> {
   private async loadCachedThenFresh(): Promise<void> {
     await this.readCacheOnce();
 
-    if (!this.isUpToDate() && !(await this.isShownValueGoodEnough())) {
-      await this.fetch();
+    if (this.isUpToDate()) {
+      return;
+    }
+
+    this.publish({ isChecking: true });
+
+    try {
+      if (!(await this.isShownValueGoodEnough())) {
+        await this.fetch();
+      }
+    } finally {
+      this.publish({ isChecking: false });
     }
   }
 

@@ -30,6 +30,8 @@ type TvVideoCardProps = {
   viewRef?: React.Ref<TvFocusableView>;
   /** The card's width in a grid, which sizes its columns to the screen; rows use the default. */
   width?: number;
+  /** Marked "New" on its thumbnail, e.g. an upload that arrived since the person last looked. */
+  isNew?: boolean;
 };
 
 /** A video in a TV row: its thumbnail, outlined and zoomed when focused, with title and channel. */
@@ -41,6 +43,7 @@ export const TvVideoCard = memo(function TvVideoCard({
   showsChannelTitle = true,
   viewRef,
   width = TV_VIDEO_CARD_WIDTH,
+  isNew = false,
 }: TvVideoCardProps) {
   const timeAgo = formatTimeAgo(video.publishedAt, now);
 
@@ -48,7 +51,7 @@ export const TvVideoCard = memo(function TvVideoCard({
     <Pressable
       ref={viewRef}
       accessibilityRole="button"
-      accessibilityLabel={`${video.title}, ${video.channelTitle}`}
+      accessibilityLabel={`${isNew ? 'New: ' : ''}${video.title}, ${video.channelTitle}`}
       hasTVPreferredFocus={hasTVPreferredFocus}
       onPress={() => onPress(video.videoId)}
       style={[styles.card, { width }]}
@@ -66,6 +69,7 @@ export const TvVideoCard = memo(function TvVideoCard({
               <Text style={styles.duration}>{formatDuration(video.durationSeconds)}</Text>
             ) : null}
             <WatchProgressBar videoId={video.videoId} />
+            {isNew ? <Text style={styles.newBadge}>NEW</Text> : null}
           </View>
           <Text style={[styles.title, focused && styles.focusedTitle]} numberOfLines={2}>
             {video.title}
@@ -106,6 +110,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.mediaOverlay,
     fontSize: tvFontSizes.caption,
     fontWeight: '600',
+  },
+  newBadge: {
+    position: 'absolute',
+    left: tvSpacing.small / 2,
+    top: tvSpacing.small / 2,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+    overflow: 'hidden',
+    color: colors.onAccent,
+    backgroundColor: colors.accent,
+    fontSize: tvFontSizes.caption,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   title: {
     marginTop: tvSpacing.small / 2,

@@ -12,7 +12,10 @@ export type FeedCheckProgress = {
 };
 
 export type ChannelFeedVideos = {
-  /** The videos of every channel any screen has asked for, not only of these channels. */
+  /**
+   * The videos of these channels, and maybe of others: only use it for the channels asked for,
+   * as it isn't updated when only other channels' videos change.
+   */
   videosByChannelId: ChannelVideosByChannelId;
   /** False until the cached feeds have been read, so screens don't flash an empty state. */
   hasReadCache: boolean;
@@ -44,8 +47,13 @@ export type ChannelFeedVideos = {
  */
 export function useChannelFeedVideos(channelIds: readonly string[]): ChannelFeedVideos {
   const store = useChannelFeedStore();
-  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const stableChannelIds = useStableChannelIds(channelIds);
+  // Only a change to these channels' feeds renders the screen again, not one to any feed.
+  const getSelection = useMemo(
+    () => createFeedsSelector(store.getSnapshot, stableChannelIds),
+    [stableChannelIds, store],
+  );
+  const { status, videosByChannelId } = useSyncExternalStore(store.subscribe, getSelection);
   const [hasReadCache, setHasReadCache] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -62,22 +70,67 @@ export function useChannelFeedVideos(channelIds: readonly string[]): ChannelFeed
     }
   }, [stableChannelIds, store]);
 
-  const status = useMemo(
-    () => describeFeedsOfChannels(snapshot, stableChannelIds),
-    [snapshot, stableChannelIds],
-  );
-
   if (status.hasReadRequestedChannels && !hasReadCache) {
     setHasReadCache(true);
   }
 
   return {
     ...status,
-    videosByChannelId: snapshot.videosByChannelId,
+    videosByChannelId,
     hasReadCache: hasReadCache || status.hasReadRequestedChannels,
     isRefreshing,
     refresh,
   };
+}
+
+type FeedsSelection = { status: FeedsStatus; videosByChannelId: ChannelVideosByChannelId };
+
+/**
+ * Reads what the shared feeds say about these channels, keeping the last answer while nothing
+ * about them changed, so a feed fetched for another screen or channel renders nothing here.
+ */
+function createFeedsSelector(
+  getSnapshot: () => ChannelFeedSnapshot,
+  channelIds: readonly string[],
+): () => FeedsSelection {
+  let lastSnapshot: ChannelFeedSnapshot | null = null;
+  let lastSelection: FeedsSelection | null = null;
+
+  return () => {
+    const snapshot = getSnapshot();
+
+    if (snapshot === lastSnapshot && lastSelection) {
+      return lastSelection;
+    }
+
+    const selection = {
+      status: describeFeedsOfChannels(snapshot, channelIds),
+      videosByChannelId: snapshot.videosByChannelId,
+    };
+    const isUnchanged =
+      lastSelection !== null &&
+      isSameStatus(lastSelection.status, selection.status) &&
+      channelIds.every(
+        (channelId) =>
+          lastSelection?.videosByChannelId.get(channelId) ===
+          selection.videosByChannelId.get(channelId),
+      );
+    lastSnapshot = snapshot;
+    lastSelection = isUnchanged && lastSelection ? lastSelection : selection;
+    return lastSelection;
+  };
+}
+
+function isSameStatus(a: FeedsStatus, b: FeedsStatus): boolean {
+  return (
+    a.hasReadRequestedChannels === b.hasReadRequestedChannels &&
+    a.checkProgress?.checkedCount === b.checkProgress?.checkedCount &&
+    a.checkProgress?.totalCount === b.checkProgress?.totalCount &&
+    a.channelCount === b.channelCount &&
+    a.uncheckedChannelCount === b.uncheckedChannelCount &&
+    a.unavailableChannelCount === b.unavailableChannelCount &&
+    a.videosUpdatedAt === b.videosUpdatedAt
+  );
 }
 
 type FeedsStatus = Pick<

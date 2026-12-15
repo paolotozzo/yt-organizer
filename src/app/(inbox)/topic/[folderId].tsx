@@ -172,6 +172,7 @@ function useTopicFeedAsPagedVideos(
             }
           : { status: 'loaded', value: { videos: visibleVideos, nextPageToken: null } },
       isRefreshing,
+      isChecking: checkProgress !== null,
       // What failed is told in the status line above the list.
       problem: null,
       isLoadingMore: false,

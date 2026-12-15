@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -14,6 +14,7 @@ import {
   type ChannelTabKey,
   type ChannelUploadsTabKey,
 } from '@/features/channels/channelTabs';
+import { useNewVideoIds } from '@/features/channels/channelNewUploads';
 import { useChannelUploads, type ChannelUploads } from '@/features/channels/channelUploads';
 import { getFolderNamesOfChannel } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
@@ -23,6 +24,7 @@ import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider
 import { TvPagedVideoGrid } from '@/features/videos/components/tv/TvPagedVideoGrid';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { useSettledValue } from '@/utils/useSettledValue';
 
 const AVATAR_SIZE = 56;
 
@@ -62,6 +64,13 @@ export function TvChannelView({
   const thumbnailUrl = channel?.thumbnailUrl ?? null;
   const topicNames = getFolderNamesOfChannel(library, channelId);
   const [isTopicsDialogVisible, setIsTopicsDialogVisible] = useState(false);
+  const [isCheckingSelectedTab, setIsCheckingSelectedTab] = useState(false);
+  // Only a check that takes a moment is told, so a quick one doesn't flicker.
+  const { settledValue: isCheckingForAMoment } = useSettledValue(
+    isCheckingSelectedTab,
+    CHECKING_NOTICE_DELAY_MILLISECONDS,
+  );
+  const isCheckingNoticeShown = isCheckingSelectedTab && isCheckingForAMoment;
 
   const { selectedTab, openedTabs, selectTab } = useChannelTabSelection();
   const uploads = useChannelUploads(channelId, getAccessToken);
@@ -81,6 +90,9 @@ export function TvChannelView({
             </Text>
             <Text style={styles.subtitle} numberOfLines={1}>
               {topicNames.length > 0 ? `In ${topicNames.join(', ')}` : 'No topic yet'}
+              {isCheckingNoticeShown ? (
+                <Text style={styles.checkingNotice}> · Checking for new videos…</Text>
+              ) : null}
             </Text>
           </View>
         </View>
@@ -116,6 +128,7 @@ export function TvChannelView({
             onFirstVideoView={
               tabKey === INITIAL_TAB && selectedTab === INITIAL_TAB ? onFirstVideoView : undefined
             }
+            onCheckingChange={selectedTab === tabKey ? setIsCheckingSelectedTab : undefined}
           />
         </TabPage>
       ))}
@@ -136,6 +149,8 @@ export function TvChannelView({
   );
 }
 
+const CHECKING_NOTICE_DELAY_MILLISECONDS = 400;
+
 const UPLOADS_TAB_KEYS: readonly ChannelUploadsTabKey[] = ['videos', 'shorts'];
 
 /** The tab that opens with the page, whose first video takes the focus. */
@@ -154,9 +169,14 @@ type TvChannelUploadsGridProps = {
   horizontalPadding: number;
   takesFocusWhenLoaded: boolean;
   onFirstVideoView?: (view: TvFocusableView | null) => void;
+  /** Told whether the tab is checking for new videos, while it is the one selected. */
+  onCheckingChange?: (isChecking: boolean) => void;
 };
 
-/** The Videos or Shorts tab: that part of the channel's uploads, newest first. */
+/**
+ * The Videos or Shorts tab: that part of the channel's uploads, newest first. On Videos, the
+ * uploads the person hasn't seen yet are marked "New", and ease in when they arrive.
+ */
 function TvChannelUploadsGrid({
   uploads,
   tabKey,
@@ -165,9 +185,20 @@ function TvChannelUploadsGrid({
   horizontalPadding,
   takesFocusWhenLoaded,
   onFirstVideoView,
+  onCheckingChange,
 }: TvChannelUploadsGridProps) {
   const { videos, emptyMessage } = useChannelUploadsTab(uploads, tabKey, isActive);
   const getVideoChannel = useCallback(() => videoChannel, [videoChannel]);
+  const loadedVideos = videos.state.status === 'loaded' ? videos.state.value.videos : null;
+  const newVideoIds = useNewVideoIds(
+    videoChannel.channelId,
+    tabKey === 'videos' ? loadedVideos : null,
+  );
+  const isChecking = videos.isChecking && videos.state.status === 'loaded';
+
+  useEffect(() => {
+    onCheckingChange?.(isChecking);
+  }, [isChecking, onCheckingChange]);
 
   return (
     <TvPagedVideoGrid
@@ -177,6 +208,7 @@ function TvChannelUploadsGrid({
       focusesFirstVideo={takesFocusWhenLoaded}
       horizontalPadding={horizontalPadding}
       onFirstVideoView={onFirstVideoView}
+      newVideoIds={newVideoIds}
     />
   );
 }
@@ -207,6 +239,9 @@ const styles = StyleSheet.create({
   subtitle: {
     color: colors.textSecondary,
     fontSize: tvFontSizes.body,
+  },
+  checkingNotice: {
+    color: colors.accent,
   },
   tabs: {
     flexDirection: 'row',

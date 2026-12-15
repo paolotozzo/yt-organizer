@@ -104,6 +104,30 @@ describe('YoutubeResourceStore', () => {
     expect(fetchFreshValue).toHaveBeenCalledTimes(1);
   });
 
+  it('says it is checking while data past its age loads again on its own', async () => {
+    const { store, definition, fetchFreshValue, getSnapshot } = buildStore({
+      storedAt: Date.now() - 2 * HOUR,
+      value: 'cached',
+    });
+    let finishFetch = () => {};
+    fetchFreshValue.mockImplementationOnce(
+      () => new Promise((resolve) => (finishFetch = () => resolve('fresh'))),
+    );
+    store.watch(definition);
+    await settle();
+    expect(getSnapshot()).toMatchObject({
+      state: { status: 'loaded', value: 'cached' },
+      isChecking: true,
+    });
+
+    finishFetch();
+    await settle();
+    expect(getSnapshot()).toMatchObject({
+      state: { status: 'loaded', value: 'fresh' },
+      isChecking: false,
+    });
+  });
+
   it('keeps older data when loading fails, says so, and tries again later', async () => {
     const storedAt = Date.now() - 2 * HOUR;
     const { store, definition, fetchFreshValue, getSnapshot } = buildStore({
@@ -116,6 +140,7 @@ describe('YoutubeResourceStore', () => {
     expect(getSnapshot()).toEqual({
       state: { status: 'loaded', value: 'cached' },
       isRefreshing: false,
+      isChecking: false,
       problem: { errorMessage: 'Could not load the things.', shownValueUpdatedAt: storedAt },
     });
 
@@ -123,6 +148,7 @@ describe('YoutubeResourceStore', () => {
     expect(getSnapshot()).toEqual({
       state: { status: 'loaded', value: 'fresh' },
       isRefreshing: false,
+      isChecking: false,
       problem: null,
     });
   });

@@ -35,6 +35,8 @@ export type PagedVideos<Video extends ChannelVideo> = {
   /** The loaded value holds every page loaded so far. */
   state: YoutubeResourceState<VideosPage<Video>>;
   isRefreshing: boolean;
+  /** True while videos past their maximum age are checked for newer ones on their own. */
+  isChecking: boolean;
   /** Why the videos shown may be out of date, if their last check failed. */
   problem: YoutubeResourceProblem | null;
   isLoadingMore: boolean;
@@ -66,24 +68,25 @@ export function usePagedVideos<Video extends ChannelVideo>({
     [isValidPage],
   );
 
-  const { state, isRefreshing, problem, refresh, updateLoadedValue } = useYoutubeResource(
-    {
-      entryName,
-      maxAgeMilliseconds,
-      // An empty first page is never taken from the cache: YouTube sometimes answers a full
-      // channel's uploads with nothing (see channelVideosApi.ts), and a cached empty page hid
-      // its videos for as long as the cache lasts. Asking again costs 2 quota units.
-      isValidValue: isUsableCachedPage,
-      fetchFreshValue: () => fetchPage(null),
-      fallbackErrorMessage: 'Could not load the videos. Pull down to try again.',
-      freeCheck,
-      prepareForCache: shortenPageDescriptionsForCache,
-      mergeNewerValue: mergeNewerFirstPage,
-      combineWithCachedEntry: keepCachedOlderPages,
-      fitsInCache: fitsInVideoCache,
-    },
-    { isEnabled },
-  );
+  const { state, isRefreshing, isChecking, problem, refresh, updateLoadedValue } =
+    useYoutubeResource(
+      {
+        entryName,
+        maxAgeMilliseconds,
+        // An empty first page is never taken from the cache: YouTube sometimes answers a full
+        // channel's uploads with nothing (see channelVideosApi.ts), and a cached empty page hid
+        // its videos for as long as the cache lasts. Asking again costs 2 quota units.
+        isValidValue: isUsableCachedPage,
+        fetchFreshValue: () => fetchPage(null),
+        fallbackErrorMessage: 'Could not load the videos. Pull down to try again.',
+        freeCheck,
+        prepareForCache: shortenPageDescriptionsForCache,
+        mergeNewerValue: mergeNewerFirstPage,
+        combineWithCachedEntry: keepCachedOlderPages,
+        fitsInCache: fitsInVideoCache,
+      },
+      { isEnabled },
+    );
 
   const nextPageToken = state.status === 'loaded' ? state.value.nextPageToken : null;
 
@@ -118,6 +121,7 @@ export function usePagedVideos<Video extends ChannelVideo>({
   return {
     state,
     isRefreshing,
+    isChecking,
     problem,
     isLoadingMore,
     loadMoreErrorMessage,

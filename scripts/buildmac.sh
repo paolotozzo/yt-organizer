@@ -37,6 +37,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/build-out"
 mkdir -p "$OUT"
 
+# Keep this Mac from idle-sleeping for as long as this script runs, on battery too, so a build
+# started from a remote session doesn't stall when nobody is at the Mac. The display can still
+# turn off; a closed lid still sleeps. caffeinate exits on its own when this script does.
+caffeinate -i -w $$ &
+
 # Runs a step again when the connection to the build Mac drops (ssh exits with 255, rsync with
 # 12, 30 or 35); Gradle and rsync then continue from what was already done. Other failures stop.
 with_reconnect() {

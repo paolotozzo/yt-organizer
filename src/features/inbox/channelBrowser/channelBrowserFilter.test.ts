@@ -6,7 +6,9 @@ import type { SubscribedChannel } from '@/features/subscriptions/subscribedChann
 import {
   getChannelsOfTopics,
   getLatestUploadsChannelIds,
+  isFilteringChannels,
   MAX_UNASSIGNED_LATEST_UPLOADS_CHANNELS,
+  NO_CHANNEL_BROWSER_FILTER,
   resolveTopicKeys,
   UNASSIGNED_TOPIC_KEY,
 } from './channelBrowserFilter';
@@ -33,6 +35,14 @@ const library: FolderLibrary = {
     news1: ['news'],
   },
 };
+
+describe('isFilteringChannels', () => {
+  it('is off for the whole list, and on for keywords or a topic', () => {
+    expect(isFilteringChannels(NO_CHANNEL_BROWSER_FILTER)).toBe(false);
+    expect(isFilteringChannels({ topicKeys: [], query: 'news' })).toBe(true);
+    expect(isFilteringChannels({ topicKeys: ['tech'], query: '' })).toBe(true);
+  });
+});
 
 describe('getChannelsOfTopics', () => {
   it('lists every channel when no topic is chosen', () => {

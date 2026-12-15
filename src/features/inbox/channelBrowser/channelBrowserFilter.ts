@@ -22,6 +22,11 @@ export type ChannelBrowserFilter = {
 
 export const NO_CHANNEL_BROWSER_FILTER: ChannelBrowserFilter = { topicKeys: [], query: '' };
 
+/** Whether the filter leaves channels out, so the list should say it doesn't show them all. */
+export function isFilteringChannels({ topicKeys, query }: ChannelBrowserFilter): boolean {
+  return topicKeys.length > 0 || query !== '';
+}
+
 /**
  * Most channels whose feeds make "New in topics" for Unassigned, the first ones in the list's
  * order. Unassigned can hold hundreds of channels, and every feed is a request on a small TV.

@@ -1,14 +1,5 @@
-import { useCallback, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  useTVEventHandler,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type TVRemoteEvent,
-} from 'react-native';
+import { useRef, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { describeStatistics } from '@/features/player/components/VideoSummary';
 import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
@@ -16,9 +7,7 @@ import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 import { TvPlayerSidePanel } from './TvPlayerSidePanel';
-
-/** Up and down scroll the description by this share of its visible height, as YouTube does. */
-const SCROLL_STEP_SHARE = 0.33;
+import { useRemoteScrolling } from './useRemoteScrolling';
 
 type TvVideoDescriptionPanelProps = {
   video: QueuedVideo;
@@ -31,7 +20,8 @@ type TvVideoDescriptionPanelProps = {
 
 /**
  * The video's details beside the shrunk video, like the Description panel of YouTube's TV app:
- * title, counts and date, channel, then the whole description. Up and down scroll it.
+ * title, counts and date, channel, then the whole description. Up and down scroll it, and OK or
+ * Back closes it.
  */
 export function TvVideoDescriptionPanel({
   video,
@@ -41,27 +31,37 @@ export function TvVideoDescriptionPanel({
   onClose,
 }: TvVideoDescriptionPanelProps) {
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const { handleLayout, handleContentSizeChange, handleScroll } = useStepScrolling(scrollViewRef);
+  const { handleLayout, handleContentSizeChange } = useRemoteScrolling(scrollViewRef);
 
   const trimmedDescription = description?.trim();
 
   return (
-    <TvPlayerSidePanel closeLabel="Close description" onClose={onClose}>
+    <TvPlayerSidePanel onClose={onClose}>
       <ScrollView
         ref={scrollViewRef}
         onLayout={handleLayout}
         onContentSizeChange={handleContentSizeChange}
-        onScroll={handleScroll}
-        scrollEventThrottle={100}
-        contentContainerStyle={styles.content}
+        // Only useRemoteScrolling moves the text (see there).
+        scrollEnabled={false}
       >
-        <Text style={styles.title}>{video.title}</Text>
-        <Text style={styles.statistics}>{describeStatistics(video, now)}</Text>
-        <Text style={styles.channel}>{video.channelTitle}</Text>
-        <Text style={styles.heading}>Description</Text>
-        <Text style={trimmedDescription ? styles.description : styles.placeholder}>
-          {describeText(trimmedDescription, hasDescriptionFailed)}
-        </Text>
+        {/*
+          The text itself holds the focus. With the focus outside the ScrollView, the first press
+          of down moved it onto the ScrollView, and OK no longer closed the panel.
+        */}
+        <Pressable
+          accessibilityHint="Closes the description"
+          hasTVPreferredFocus
+          onPress={onClose}
+          style={styles.content}
+        >
+          <Text style={styles.title}>{video.title}</Text>
+          <Text style={styles.statistics}>{describeStatistics(video, now)}</Text>
+          <Text style={styles.channel}>{video.channelTitle}</Text>
+          <Text style={styles.heading}>Description</Text>
+          <Text style={trimmedDescription ? styles.description : styles.placeholder}>
+            {describeText(trimmedDescription, hasDescriptionFailed)}
+          </Text>
+        </Pressable>
       </ScrollView>
     </TvPlayerSidePanel>
   );
@@ -73,47 +73,6 @@ function describeText(description: string | undefined, hasFailed: boolean): stri
   }
 
   return description.length > 0 ? description : 'This video has no description.';
-}
-
-type ScrollViewRef = RefObject<ComponentRef<typeof ScrollView> | null>;
-
-/** Scrolls a ScrollView by a large step on each press of up or down. */
-function useStepScrolling(scrollViewRef: ScrollViewRef) {
-  const offsetRef = useRef(0);
-  const [visibleHeight, setVisibleHeight] = useState(0);
-  const [contentHeight, setContentHeight] = useState(0);
-
-  const handleRemoteEvent = useCallback(
-    (event: TVRemoteEvent) => {
-      const direction = event.eventType === 'down' ? 1 : event.eventType === 'up' ? -1 : 0;
-
-      // A press is reported on release; a held button repeats it.
-      if (direction === 0 || Number(event.eventKeyAction) === 0) {
-        return;
-      }
-
-      const maxOffset = Math.max(0, contentHeight - visibleHeight);
-      const step = visibleHeight * SCROLL_STEP_SHARE;
-      const nextOffset = Math.min(maxOffset, Math.max(0, offsetRef.current + direction * step));
-      offsetRef.current = nextOffset;
-      scrollViewRef.current?.scrollTo({ y: nextOffset, animated: true });
-    },
-    [contentHeight, scrollViewRef, visibleHeight],
-  );
-
-  useTVEventHandler(handleRemoteEvent);
-
-  const handleLayout = useCallback((event: LayoutChangeEvent) => {
-    setVisibleHeight(event.nativeEvent.layout.height);
-  }, []);
-  const handleContentSizeChange = useCallback((_width: number, height: number) => {
-    setContentHeight(height);
-  }, []);
-  const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    offsetRef.current = event.nativeEvent.contentOffset.y;
-  }, []);
-
-  return { handleLayout, handleContentSizeChange, handleScroll };
 }
 
 const styles = StyleSheet.create({

@@ -27,6 +27,7 @@ import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import {
   getChannelsOfTopics,
   getLatestUploadsChannelIds,
+  isFilteringChannels,
   NO_CHANNEL_BROWSER_FILTER,
   resolveTopicKeys,
   UNASSIGNED_TOPIC_KEY,
@@ -37,11 +38,8 @@ import {
   type TvLatestUploads,
 } from '@/features/inbox/channelBrowser/useChannelBrowserVideos';
 import { filterChannelsByName } from '@/features/inbox/channelNameSearch';
-import {
-  TV_CHANNEL_LIST_WIDTH,
-  TvChannelBrowserList,
-  type TvChannelSearchSummary,
-} from '@/features/inbox/components/tv/TvChannelBrowserList';
+import type { TvActiveSearch } from '@/features/inbox/components/tv/TvActiveSearchCard';
+import { TV_CHANNEL_LIST_WIDTH, TvChannelBrowserList } from '@/features/inbox/components/tv/TvChannelBrowserList';
 import {
   TvChannelSearchDialog,
   type TvTopicChoice,
@@ -83,7 +81,8 @@ const SLIDE_MILLISECONDS = 200;
  *   reaches the menu; left from the page's first column returns to the list.
  * - Entering the list lands on the selected row (New in topics the first time); entering the
  *   page, by right or OK on a row, lands on its first video. Up from the first row reaches
- *   Search, which opens a dialog to pick topics and keywords, and the list's sort order.
+ *   Search, which opens a dialog to pick topics and keywords, and the list's sort order. While
+ *   a search narrows the list, a card above the first row says so; OK on it clears the search.
  * - The page follows the focused row once the focus rests on it, so passing rows loads nothing.
  * - Back steps out: from the page to its row in the list, then to the menu, then out of the app.
  */
@@ -305,9 +304,17 @@ function ChannelBrowser() {
       >
         <TvChannelBrowserList
           listKey={listKey}
-          searchSummary={
-            isSearchingByName ? describeSearch(query, listedChannels.length, topicsName) : null
+          activeSearch={
+            isFilteringChannels(appliedFilter)
+              ? describeActiveSearch(
+                  query,
+                  topicsName,
+                  listedChannels.length,
+                  subscribedChannels.length,
+                )
+              : null
           }
+          onClearSearch={() => setRequestedFilter(NO_CHANNEL_BROWSER_FILTER)}
           notice={
             describeResourceProblem(subscriptionsProblem, 'channels', now) ?? sortErrorMessage
           }
@@ -388,7 +395,6 @@ function ChannelBrowser() {
           allChannelCount={subscribedChannels.length}
           appliedFilter={appliedFilter}
           onApply={applyFilter}
-          onClose={() => setIsSearchDialogVisible(false)}
         />
       ) : null}
     </View>
@@ -528,17 +534,18 @@ function describeTopics(library: FolderLibrary, topicKeys: readonly string[]): s
   return names.length <= 2 ? names.join(', ') : `${names.length} topics`;
 }
 
-/** "Results for “news”", then "3 channels in Money" or "3 channels, all topics". */
-function describeSearch(
+/** "“news” in Money", "“news”" or "Money, Tech", then "3 of 240 channels". */
+function describeActiveSearch(
   query: string,
-  channelCount: number,
   topicsName: string | null,
-): TvChannelSearchSummary {
-  const channels = channelCount === 1 ? '1 channel' : `${channelCount} channels`;
+  listedChannelCount: number,
+  allChannelCount: number,
+): TvActiveSearch {
+  const keywords = query === '' ? null : `“${query}”`;
 
   return {
-    title: `Results for “${query}”`,
-    subtitle: topicsName ? `${channels} in ${topicsName}` : `${channels}, all topics`,
+    title: [keywords, topicsName].filter((part) => part !== null).join(' in '),
+    subtitle: `${listedChannelCount} of ${allChannelCount} channels`,
   };
 }
 

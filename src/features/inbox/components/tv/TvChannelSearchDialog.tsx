@@ -33,23 +33,23 @@ type TvChannelSearchDialogProps = {
   allChannelCount: number;
   /** What the list shows now: the dialog opens with it, to change. */
   appliedFilter: ChannelBrowserFilter;
+  /** The dialog is done: list what was picked and close it. */
   onApply: (filter: ChannelBrowserFilter) => void;
-  onClose: () => void;
 };
 
 /**
  * Picks what the channel browser lists: keywords, and any number of topics (none means all).
  * Two columns, each its own focus area: the keywords field and the buttons on the left, the
  * topics as one checklist on the right, so Up and Down always move one row and Left and Right
- * switch columns. Nothing applies until Search; Back closes the dialog and keeps the
- * list as it was. Mounted only while open, so each opening starts from the list's filter.
+ * switch columns. Search, the keyboard's own search key and Back all apply what is picked and
+ * close the dialog, so leaving it never loses a choice. Mounted only while open, so each opening
+ * starts from the list's filter.
  */
 export function TvChannelSearchDialog({
   topicChoices,
   allChannelCount,
   appliedFilter,
   onApply,
-  onClose,
 }: TvChannelSearchDialogProps) {
   const [query, setQuery] = useState(appliedFilter.query);
   const [topicKeys, setTopicKeys] = useState<readonly string[]>(appliedFilter.topicKeys);
@@ -73,7 +73,7 @@ export function TvChannelSearchDialog({
   }
 
   return (
-    <TvDialog isVisible isWide title="Find channels" onClose={onClose}>
+    <TvDialog isVisible isWide title="Find channels" onClose={apply}>
       <View style={styles.columns}>
         <TvFocusGuide autoFocus style={styles.keywordsColumn}>
           <TvTextField

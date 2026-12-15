@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type Ref } from 'react';
+import { useCallback, useMemo, useRef, useState, type Ref } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { TvButton } from '@/components/tv/TvButton';
@@ -7,6 +7,7 @@ import type { SubscribedChannel } from '@/features/subscriptions/subscribedChann
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
+import { TvActiveSearchCard, type TvActiveSearch } from './TvActiveSearchCard';
 import { TV_CHANNEL_ROW_HEIGHT, TvChannelListRow, TvLatestUploadsRow } from './TvChannelListRow';
 import { TvSortPicker } from './TvSortPicker';
 
@@ -20,9 +21,6 @@ export type TvLatestUploadsRowData = {
   newThisWeekCount: number;
 };
 
-/** What a search by name found, above its results. */
-export type TvChannelSearchSummary = { title: string; subtitle: string };
-
 type ChannelListItem =
   | { kind: 'latestUploads'; key: string }
   | { kind: 'channel'; key: string; channel: SubscribedChannel };
@@ -30,8 +28,9 @@ type ChannelListItem =
 type TvChannelBrowserListProps = {
   /** Changes whenever the list shows other channels (a topic or a search): the list restarts. */
   listKey: string;
-  /** Null while not searching by name: New in topics then says which topics are listed. */
-  searchSummary: TvChannelSearchSummary | null;
+  /** Null while every channel is listed. */
+  activeSearch: TvActiveSearch | null;
+  onClearSearch: () => void;
   /** A problem worth a line above the list, such as a failed sort. */
   notice?: string | null;
   /** Opens the Search dialog, to pick topics and keywords. */
@@ -47,7 +46,7 @@ type TvChannelBrowserListProps = {
   /** The focus came into the column (see ChannelBrowserScreen.tv.tsx, which then slides it in). */
   onFocusEnter: () => void;
   onFocusLeave: () => void;
-  /** The focus came onto Search or the sort order, or left them. */
+  /** The focus came onto Search, the sort order or the active search, or left them. */
   onControlsFocusChange: (areControlsFocused: boolean) => void;
   areaRef: Ref<TvFocusableView>;
 };
@@ -60,11 +59,13 @@ type TvChannelBrowserListProps = {
  * Focus entering it, from the menu or back from the videos or channel beside it, lands on
  * the selected row: the one whose videos show, which is the row last focused, or the first row
  * once the list restarts for another search. Search and the sort order are only reached by moving
- * up from the top: on the one last used, Search the first time.
+ * up from the top: on the one last used, Search the first time. While a search narrows the list,
+ * a card between them and the list says so, and clears it.
  */
 export function TvChannelBrowserList({
   listKey,
-  searchSummary,
+  activeSearch,
+  onClearSearch,
   notice,
   onSearch,
   latestUploadsRow,
@@ -93,6 +94,13 @@ export function TvChannelBrowserList({
   const focusLatestUploads = useCallback(() => onFocusRow(null), [onFocusRow]);
   const pressLatestUploads = useCallback(() => onPressRow(null), [onPressRow]);
 
+  const searchButtonRef = useRef<TvFocusableView>(null);
+  /** The card goes away with the search, so the focus moves on first, rather than get lost. */
+  const clearSearch = () => {
+    searchButtonRef.current?.requestTVFocus?.();
+    onClearSearch();
+  };
+
   return (
     // The whole column is the focus area, its controls included, so it spans the screen's height: left
     // from anywhere in the videos lands here, as Android picks the area in line first.
@@ -106,36 +114,25 @@ export function TvChannelBrowserList({
       onFocusLeave={onFocusLeave}
       style={styles.panel}
     >
-      {/* Not a TvFocusRow, which stops right at its end: here right goes on to the videos. */}
       <TvFocusGuide
-        autoFocus
         onFocusEnter={() => onControlsFocusChange(true)}
         onFocusLeave={() => onControlsFocusChange(false)}
         style={styles.controls}
       >
-        <TvButton
-          label="Search"
-          iconName="magnify"
-          onPress={onSearch}
-          style={[styles.control, styles.searchButton]}
-        />
-        <TvSortPicker style={styles.control} />
+        {/* Not a TvFocusRow, which stops right at its end: here right goes on to the videos. */}
+        <TvFocusGuide autoFocus style={styles.controlRow}>
+          <TvButton
+            viewRef={searchButtonRef}
+            label="Search"
+            iconName="magnify"
+            onPress={onSearch}
+            style={[styles.control, styles.searchButton]}
+          />
+          <TvSortPicker style={styles.control} />
+        </TvFocusGuide>
+        {activeSearch ? <TvActiveSearchCard search={activeSearch} onClear={clearSearch} /> : null}
       </TvFocusGuide>
-      {searchSummary || notice ? (
-        <View style={styles.header}>
-          {searchSummary ? (
-            <>
-              <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-                {searchSummary.title}
-              </Text>
-              <Text style={styles.subtitle} numberOfLines={1}>
-                {searchSummary.subtitle}
-              </Text>
-            </>
-          ) : null}
-          {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-        </View>
-      ) : null}
+      {notice ? <Text style={styles.notice}>{notice}</Text> : null}
       {/*
         The list gets a measured height: inside a focus guide, flex can't size a FlatList, which
         then grew past the screen's bottom edge and let the remote focus rows it thought visible.
@@ -207,10 +204,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   controls: {
-    flexDirection: 'row',
-    gap: tvSpacing.small - 2,
+    gap: tvSpacing.small + 2,
     paddingHorizontal: tvSpacing.small + 2,
     paddingBottom: tvSpacing.small + 4,
+  },
+  controlRow: {
+    flexDirection: 'row',
+    gap: tvSpacing.small - 2,
   },
   /** Narrower than other buttons, so the longest sort order fits beside Search. */
   control: {
@@ -220,21 +220,9 @@ const styles = StyleSheet.create({
   searchButton: {
     flex: 1,
   },
-  header: {
-    gap: 2,
+  notice: {
     paddingHorizontal: tvSpacing.medium + 2,
     paddingBottom: tvSpacing.small,
-  },
-  title: {
-    color: colors.textPrimary,
-    fontSize: tvFontSizes.title,
-    fontWeight: '800',
-  },
-  subtitle: {
-    color: colors.textSecondary,
-    fontSize: tvFontSizes.caption,
-  },
-  notice: {
     color: colors.warning,
     fontSize: tvFontSizes.caption,
   },

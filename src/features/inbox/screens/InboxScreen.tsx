@@ -3,12 +3,10 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'rea
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { NameSheet } from '@/components/NameSheet';
 import { SearchField } from '@/components/SearchField';
 import { StatusView } from '@/components/StatusView';
 import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
 import {
-  FOLDER_NAME_FIELD,
   findFolder,
   getFolderNamesOfChannel,
   type FolderLibrary,
@@ -22,11 +20,13 @@ import {
 } from '@/features/inbox/channelFilter';
 import { filterChannelsByName } from '@/features/inbox/channelNameSearch';
 import { ChannelRow } from '@/features/inbox/components/ChannelRow';
+import { ChannelTopicsHint } from '@/features/inbox/components/ChannelTopicsHint';
 import { FirstTopicGuide } from '@/features/inbox/components/FirstTopicGuide';
 import { FolderActionsSheet } from '@/features/inbox/components/FolderActionsSheet';
 import { InboxHeader } from '@/features/inbox/components/InboxHeader';
 import { SelectionActionBar } from '@/features/inbox/components/SelectionActionBar';
 import { SortPicker } from '@/features/inbox/components/SortPicker';
+import { TopicMenuSheet } from '@/features/inbox/components/TopicMenuSheet';
 import { TopicPills } from '@/features/inbox/components/TopicPills';
 import { TopicsSheet } from '@/features/inbox/components/TopicsSheet';
 import { describeChannelSubtitle } from '@/features/inbox/describeChannelSubtitle';
@@ -36,6 +36,7 @@ import { useChannelSelection } from '@/features/inbox/useChannelSelection';
 import { useGestureHint } from '@/features/inbox/useGestureHint';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { usePersistedBoolean } from '@/utils/usePersistedBoolean';
 
 /** A row of the channel list; pinned channels only exist inside a folder. */
 type ChannelListItem = {
@@ -85,7 +86,6 @@ function OrganizedInbox() {
     isRefreshing,
     subscriptionsProblem,
     refreshSubscriptions,
-    createFolder,
     removeChannelsFromFolder,
     setChannelPinned,
   } = useChannelInbox();
@@ -94,7 +94,9 @@ function OrganizedInbox() {
   const [requestedFilter, setRequestedFilter] = useState<ChannelFilter>(ALL_CHANNELS_FILTER);
   const [searchQuery, setSearchQuery] = useState('');
   const [isTopicsSheetVisible, setIsTopicsSheetVisible] = useState(false);
-  const [isNewFolderSheetVisible, setIsNewFolderSheetVisible] = useState(false);
+  const [isTopicMenuVisible, setIsTopicMenuVisible] = useState(false);
+  const topicsHint = usePersistedBoolean('hintSeen:channelTopicsLongPress', false);
+  const { setValue: setTopicsHintSeen } = topicsHint;
   const [folderIdForActions, setFolderIdForActions] = useState<string | null>(null);
   const channelSelectionHint = useGestureHint('selectChannels');
   const { markGestureUsed: markChannelSelectionUsed } = channelSelectionHint;
@@ -133,8 +135,13 @@ function OrganizedInbox() {
   useEffect(() => {
     if (hasSelection) {
       markChannelSelectionUsed();
+      // Found the long press: the tip has done its job.
+      setTopicsHintSeen(true);
     }
-  }, [hasSelection, markChannelSelectionUsed]);
+  }, [hasSelection, markChannelSelectionUsed, setTopicsHintSeen]);
+
+  const isTopicsHintVisible =
+    topicsHint.isLoaded && !topicsHint.value && library.folders.length > 0;
 
   const selectFilter = useCallback(
     (filter: ChannelFilter) => {
@@ -206,7 +213,7 @@ function OrganizedInbox() {
           hasUnassignedPill={hasUnassignedChannels && library.folders.length > 0}
           onSelect={selectFilter}
           onFolderLongPress={setFolderIdForActions}
-          onCreateFolder={() => setIsNewFolderSheetVisible(true)}
+          onCreateFolder={() => setIsTopicMenuVisible(true)}
         />
       </View>
 
@@ -236,6 +243,11 @@ function OrganizedInbox() {
             {library.folders.length === 0 && subscribedChannels.length > 0 ? (
               <View style={styles.firstTopicGuide}>
                 <FirstTopicGuide />
+              </View>
+            ) : null}
+            {isTopicsHintVisible ? (
+              <View style={styles.firstTopicGuide}>
+                <ChannelTopicsHint onDismiss={() => setTopicsHintSeen(true)} />
               </View>
             ) : null}
             <RefreshProblemText
@@ -283,14 +295,7 @@ function OrganizedInbox() {
         onClose={() => setFolderIdForActions(null)}
         onDeleted={() => selectFilter(ALL_CHANNELS_FILTER)}
       />
-      <NameSheet
-        {...FOLDER_NAME_FIELD}
-        isVisible={isNewFolderSheetVisible}
-        title="New topic"
-        submitLabel="Create"
-        onSubmit={createFolder}
-        onClose={() => setIsNewFolderSheetVisible(false)}
-      />
+      <TopicMenuSheet isVisible={isTopicMenuVisible} onClose={() => setIsTopicMenuVisible(false)} />
     </SafeAreaView>
   );
 }
@@ -362,7 +367,7 @@ function describeEmptyChannelList(channelFilter: ChannelFilter, isSearching: boo
     case 'unassigned':
       return 'Every channel has a topic. Nice and tidy!';
     case 'folder':
-      return 'No channels here yet. In All, long press channels to select them, then tap Topics… to file them here.';
+      return 'No channels here yet. Tap + beside the topics and choose "Add channels to a topic", or press and hold channels in All to select them.';
   }
 }
 

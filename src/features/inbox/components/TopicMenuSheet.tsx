@@ -1,0 +1,114 @@
+import { useState } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
+
+import { BottomSheet } from '@/components/BottomSheet';
+import { SheetOption } from '@/components/SheetOption';
+import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
+import { spacing } from '@/theme/colors';
+
+import { TopicNameStep } from './NewTopicSheet';
+import { TopicChannelPicker } from './TopicChannelPicker';
+
+type TopicMenuStep =
+  | { kind: 'menu' }
+  | { kind: 'naming' }
+  | { kind: 'choosingTopic' }
+  | { kind: 'pickingChannels'; folderId: string; folderName: string; isNewTopic: boolean };
+
+type TopicMenuSheetProps = {
+  isVisible: boolean;
+  onClose: () => void;
+};
+
+/**
+ * What the "+" beside the topic pills opens: make a new topic, or put channels into a topic
+ * that exists. Both end in a list of channels to tick, which is where people expect to find it.
+ */
+export function TopicMenuSheet({ isVisible, onClose }: TopicMenuSheetProps) {
+  const { library } = useChannelInbox();
+  const [step, setStep] = useState<TopicMenuStep>({ kind: 'menu' });
+
+  function close() {
+    setStep({ kind: 'menu' });
+    onClose();
+  }
+
+  return (
+    <BottomSheet isVisible={isVisible} title={describeTitle(step)} onClose={close}>
+      {isVisible && step.kind === 'menu' ? (
+        <>
+          <SheetOption
+            iconName="folder-plus-outline"
+            label="New topic"
+            tone="accent"
+            onPress={() => setStep({ kind: 'naming' })}
+          />
+          <SheetOption
+            iconName="playlist-plus"
+            label="Add channels to a topic"
+            isDisabled={library.folders.length === 0}
+            onPress={() => setStep({ kind: 'choosingTopic' })}
+          />
+        </>
+      ) : null}
+      {isVisible && step.kind === 'naming' ? (
+        <TopicNameStep
+          onCreated={(folderId, folderName) =>
+            setStep({ kind: 'pickingChannels', folderId, folderName, isNewTopic: true })
+          }
+          onCancel={close}
+        />
+      ) : null}
+      {isVisible && step.kind === 'choosingTopic' ? (
+        <ScrollView contentContainerStyle={styles.topics}>
+          {library.folders.map((folder) => (
+            <SheetOption
+              key={folder.id}
+              iconName={folder.isPinned ? 'pin' : 'folder-outline'}
+              label={folder.name}
+              onPress={() =>
+                setStep({
+                  kind: 'pickingChannels',
+                  folderId: folder.id,
+                  folderName: folder.name,
+                  isNewTopic: false,
+                })
+              }
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+      {isVisible && step.kind === 'pickingChannels' ? (
+        <TopicChannelPicker
+          folderId={step.folderId}
+          mode={step.isNewTopic ? 'new' : 'existing'}
+          hint={
+            step.isNewTopic
+              ? 'Pick a few channels to start. You can add more later.'
+              : `Tick the channels that belong in ${step.folderName}.`
+          }
+          onDone={close}
+        />
+      ) : null}
+    </BottomSheet>
+  );
+}
+
+function describeTitle(step: TopicMenuStep): string {
+  switch (step.kind) {
+    case 'menu':
+      return 'Topics';
+    case 'naming':
+      return 'New topic';
+    case 'choosingTopic':
+      return 'Add channels to which topic?';
+    case 'pickingChannels':
+      return `Channels in ${step.folderName}`;
+  }
+}
+
+const styles = StyleSheet.create({
+  topics: {
+    gap: spacing.extraSmall,
+  },
+});

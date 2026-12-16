@@ -3,7 +3,6 @@ import { useCallback, useMemo, useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { IconButton } from '@/components/IconButton';
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
 import { TabBar } from '@/components/TabBar';
@@ -17,6 +16,7 @@ import {
 } from '@/features/channels/channelTabs';
 import { useChannelUploads, type ChannelUploads } from '@/features/channels/channelUploads';
 import { ChannelProfileHeader } from '@/features/channels/components/ChannelProfileHeader';
+import { ChannelTopicsBar } from '@/features/channels/components/ChannelTopicsBar';
 import { useChannelProfile } from '@/features/channels/useChannelProfile';
 import { getFolderNamesOfChannel } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
@@ -28,7 +28,7 @@ import { colors } from '@/theme/colors';
 
 /**
  * A channel's page: its banner, details and description, then its longer videos, its Shorts
- * (both newest first) or its playlists. The folder button picks the channel's topics.
+ * (both newest first) or its playlists. The topics bar under the details picks its topics.
  */
 export function ChannelScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
@@ -49,6 +49,7 @@ export function ChannelScreen() {
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [isTopicsSheetVisible, setIsTopicsSheetVisible] = useState(false);
 
+  const openTopicsSheet = useCallback(() => setIsTopicsSheetVisible(true), []);
   const toggleDescription = useCallback(
     () => setIsDescriptionExpanded((wasExpanded) => !wasExpanded),
     [],
@@ -61,6 +62,7 @@ export function ChannelScreen() {
         isDescriptionExpanded={isDescriptionExpanded}
         onToggleDescription={toggleDescription}
       />
+      <ChannelTopicsBar topicNames={topicNames} onEditTopics={openTopicsSheet} />
       <TabBar tabs={CHANNEL_TABS} selectedKey={selectedTab} onSelect={selectTab} />
     </>
   );
@@ -70,14 +72,7 @@ export function ChannelScreen() {
       <ScreenTopBar
         title={displayedProfile.title}
         subtitle={topicNames.length > 0 ? `in ${topicNames.join(', ')}` : 'No topic yet'}
-      >
-        <IconButton
-          iconName={topicNames.length > 0 ? 'folder-edit-outline' : 'folder-plus-outline'}
-          color={colors.accent}
-          accessibilityLabel="Choose topics"
-          onPress={() => setIsTopicsSheetVisible(true)}
-        />
-      </ScreenTopBar>
+      />
 
       {/* A tab stays mounted once opened, so switching back keeps its data and scroll. */}
       {UPLOADS_TAB_KEYS.filter((tabKey) => openedTabs.has(tabKey)).map((tabKey) => (

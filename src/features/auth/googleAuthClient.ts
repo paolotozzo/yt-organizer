@@ -158,28 +158,32 @@ export async function checkGoogleAccessRevoked(): Promise<boolean> {
 }
 
 /** The token request in progress, shared by every caller until it settles. */
-let pendingAccessToken: Promise<string> | null = null;
+let pendingTokens: Promise<GoogleIdentityTokens> | null = null;
 
 /**
- * Returns a fresh access token for calling the YouTube APIs.
- * The native SDK caches the token and refreshes it when it expires. It also rejects a second
+ * The native SDK caches the tokens and refreshes them when they expire. It also rejects a second
  * getTokens call while one is running, so callers that ask at the same time (e.g. a screen
- * loading several resources at once) share one request.
+ * loading several resources while cloud sync signs in) share one request.
  */
-export function getGoogleAccessToken(): Promise<string> {
-  pendingAccessToken ??= GoogleSignin.getTokens()
-    .then((tokens) => tokens.accessToken)
+function getSharedTokens(): Promise<GoogleIdentityTokens> {
+  pendingTokens ??= GoogleSignin.getTokens()
+    .then(({ idToken, accessToken }) => ({ idToken, accessToken }))
     .finally(() => {
-      pendingAccessToken = null;
+      pendingTokens = null;
     });
 
-  return pendingAccessToken;
+  return pendingTokens;
+}
+
+/** Returns a fresh access token for calling the YouTube APIs. */
+export async function getGoogleAccessToken(): Promise<string> {
+  const { accessToken } = await getSharedTokens();
+  return accessToken;
 }
 
 /** The signed-in person's Google tokens, renewed when needed, e.g. to sign in to Firebase. */
-export async function getGoogleIdentityTokens(): Promise<GoogleIdentityTokens> {
-  const { idToken, accessToken } = await GoogleSignin.getTokens();
-  return { idToken, accessToken };
+export function getGoogleIdentityTokens(): Promise<GoogleIdentityTokens> {
+  return getSharedTokens();
 }
 
 function isSignInRequiredError(error: unknown): boolean {

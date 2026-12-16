@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import { restorePreviousGoogleSession } from './googleAuthClient';
+import {
+  getGoogleAccessToken,
+  getGoogleIdentityTokens,
+  restorePreviousGoogleSession,
+} from './googleAuthClient';
 
 const SIGN_IN_REQUIRED = 'SIGN_IN_REQUIRED';
 const CACHED_USER = {
@@ -13,6 +17,7 @@ const mockGoogleSignin = {
   signInSilently: jest.fn<() => Promise<unknown>>(),
   getCurrentUser: jest.fn<() => unknown>(() => null),
   signOut: jest.fn(async () => {}),
+  getTokens: jest.fn<() => Promise<{ idToken: string; accessToken: string }>>(),
 };
 
 jest.mock('@react-native-google-signin/google-signin', () => ({
@@ -69,5 +74,33 @@ describe('restorePreviousGoogleSession', () => {
     mockGoogleSignin.signInSilently.mockRejectedValue(codedError('NETWORK_ERROR'));
 
     await expect(restorePreviousGoogleSession()).resolves.toEqual({ status: 'signedOut' });
+  });
+});
+
+describe('Google tokens', () => {
+  it('shares one native request between the YouTube calls and the Firebase sign-in', async () => {
+    let finish: (tokens: { idToken: string; accessToken: string }) => void = () => {};
+    mockGoogleSignin.getTokens.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+
+    const accessToken = getGoogleAccessToken();
+    const identityTokens = getGoogleIdentityTokens();
+    finish({ idToken: 'id', accessToken: 'access' });
+
+    await expect(accessToken).resolves.toBe('access');
+    await expect(identityTokens).resolves.toEqual({ idToken: 'id', accessToken: 'access' });
+    expect(mockGoogleSignin.getTokens).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again once the previous request has settled', async () => {
+    mockGoogleSignin.getTokens.mockResolvedValue({ idToken: 'id', accessToken: 'access' });
+
+    await getGoogleAccessToken();
+    await getGoogleIdentityTokens();
+
+    expect(mockGoogleSignin.getTokens).toHaveBeenCalledTimes(2);
   });
 });

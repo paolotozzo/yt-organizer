@@ -1,0 +1,8 @@
+{
+  "saveFailedTitle": "Changes not saved",
+  "saveFailedMessage": "VidBento couldn't save your latest changes on this device, so they may be lost when the app closes. Free up some storage, then try again.",
+  "deletedTitle": "Your data was deleted",
+  "deletedMessage": "Your topics, lists, watch progress and settings are gone from this device and your other devices. Nothing changed on YouTube.",
+  "deleteFailedTitle": "Couldn't delete all your data",
+  "deleteFailedMessage": "Please try again."
+}

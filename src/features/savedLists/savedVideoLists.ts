@@ -1,4 +1,5 @@
 import type { ChannelVideo } from '@/features/videos/channelVideo';
+import { i18n } from '@/i18n/i18n';
 
 /**
  * Pure functions for the user's own video lists, kept on the device. Saving to them is free
@@ -47,8 +48,12 @@ export const MAX_LIST_NAME_LENGTH = 40;
 
 /** How the list name field looks wherever a list is named. */
 export const LIST_NAME_FIELD = {
-  placeholder: 'e.g. Watch later, Recipes, Learn Rust',
-  accessibilityLabel: 'List name',
+  get placeholder() {
+    return i18n.t('savedLists.nameField.placeholder');
+  },
+  get accessibilityLabel() {
+    return i18n.t('savedLists.nameField.label');
+  },
   maxLength: MAX_LIST_NAME_LENGTH,
 } as const;
 
@@ -87,11 +92,11 @@ export function validateListName(
   const listName = proposedName.trim();
 
   if (listName.length === 0) {
-    return { isValid: false, problem: 'Give the list a name.' };
+    return { isValid: false, problem: i18n.t('savedLists.nameField.empty') };
   }
 
   if (listName.length > MAX_LIST_NAME_LENGTH) {
-    return { isValid: false, problem: `Keep the name under ${MAX_LIST_NAME_LENGTH} characters.` };
+    return { isValid: false, problem: i18n.t('common.nameTooLong', { count: MAX_LIST_NAME_LENGTH }) };
   }
 
   const isNameTaken = library.lists.some(
@@ -101,7 +106,7 @@ export function validateListName(
   );
 
   if (isNameTaken) {
-    return { isValid: false, problem: `A list named "${listName}" already exists.` };
+    return { isValid: false, problem: i18n.t('savedLists.nameField.taken', { name: listName }) };
   }
 
   return { isValid: true, listName };

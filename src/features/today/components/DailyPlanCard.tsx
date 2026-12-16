@@ -5,9 +5,10 @@ import { colors, spacing } from '@/theme/colors';
 import type { DailyPlan } from '../dailyPlan';
 import { formatMinutes } from '@/features/videos/videoFormatting';
 
-import { describeCount, joinNames } from '../planFormatting';
+import { joinNames } from '../planFormatting';
 
 import { BudgetPicker } from './BudgetPicker';
+import { useTranslation } from 'react-i18next';
 
 type DailyPlanCardProps = {
   plan: DailyPlan;
@@ -19,9 +20,6 @@ type DailyPlanCardProps = {
 };
 
 /** The plan's total time, its topics, how much was already watched, and the budget choice. */
-const ESTIMATE_NOTE =
-  "~ Some lengths haven't loaded from YouTube yet, so those videos count as 15 min for now.";
-
 export function DailyPlanCard({
   plan,
   topicNames,
@@ -29,16 +27,17 @@ export function DailyPlanCard({
   budgetMinutes,
   onSelectBudget,
 }: DailyPlanCardProps) {
+  const { t } = useTranslation();
   const estimatePrefix = plan.hasEstimatedDurations ? '~' : '';
   const plannedLabel = `${estimatePrefix}${formatMinutes(plan.plannedSeconds)}`;
   const watchedFraction = plan.plannedSeconds > 0 ? plan.watchedSeconds / plan.plannedSeconds : 0;
-  const videoSummary = [describeCount(plan.items.length, 'video', 'videos'), joinNames(topicNames)]
+  const videoSummary = [t('common.videoCount', { count: plan.items.length }), joinNames(topicNames)]
     .filter(Boolean)
     .join(' · ');
 
   return (
     <View style={styles.card}>
-      <Text style={styles.caption}>Your plan for today</Text>
+      <Text style={styles.caption}>{t('today.yourPlan')}</Text>
       <Text style={styles.total}>{plannedLabel}</Text>
       <Text style={styles.summary} numberOfLines={2}>
         {videoSummary}
@@ -53,11 +52,14 @@ export function DailyPlanCard({
         <View style={[styles.fill, { width: `${Math.min(1, watchedFraction) * 100}%` }]} />
       </View>
       <Text style={styles.progressText}>
-        {`${formatMinutes(plan.watchedSeconds)} of ${plannedLabel} watched`}
+        {t('today.watchedOfPlanned', {
+          watched: formatMinutes(plan.watchedSeconds),
+          planned: plannedLabel,
+        })}
       </Text>
 
       <View style={styles.budget}>
-        <Text style={styles.caption}>Time for today</Text>
+        <Text style={styles.caption}>{t('today.timeForToday')}</Text>
         <BudgetPicker
           choicesMinutes={budgetChoicesMinutes}
           selectedMinutes={budgetMinutes}
@@ -67,7 +69,7 @@ export function DailyPlanCard({
 
       {plan.hasEstimatedDurations ? (
         <Text style={styles.note}>
-          {ESTIMATE_NOTE}
+          {t('today.estimateNote')}
         </Text>
       ) : null}
     </View>

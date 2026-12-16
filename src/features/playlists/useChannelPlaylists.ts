@@ -3,6 +3,7 @@ import { youtubeCacheEntryNames, youtubeCacheMaxAge } from '@/features/youtube/f
 
 import { isChannelPlaylistList } from './channelPlaylist';
 import { fetchAllChannelPlaylists } from './playlistsApi';
+import { i18n } from '@/i18n/i18n';
 
 /** The playlists a channel made, from the cache when it is recent enough. */
 export function useChannelPlaylists(channelId: string, getAccessToken: () => Promise<string>) {
@@ -11,6 +12,6 @@ export function useChannelPlaylists(channelId: string, getAccessToken: () => Pro
     maxAgeMilliseconds: youtubeCacheMaxAge.channelPlaylists,
     isValidValue: isChannelPlaylistList,
     fetchFreshValue: async () => fetchAllChannelPlaylists(await getAccessToken(), channelId),
-    fallbackErrorMessage: 'Could not load the playlists. Pull down to try again.',
+    fallbackErrorMessage: i18n.t('errors.loadChannelPlaylists'),
   });
 }

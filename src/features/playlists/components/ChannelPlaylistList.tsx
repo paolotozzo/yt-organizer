@@ -12,6 +12,7 @@ import { spacing } from '@/theme/colors';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
 
 import { ChannelPlaylistRow } from './ChannelPlaylistRow';
+import { useTranslation } from 'react-i18next';
 
 type ChannelPlaylistListProps = {
   channelId: string;
@@ -21,6 +22,7 @@ type ChannelPlaylistListProps = {
 
 /** A channel's Playlists tab. Tapping a playlist opens its videos. */
 export function ChannelPlaylistList({ channelId, header }: ChannelPlaylistListProps) {
+  const { t } = useTranslation();
   const { getAccessToken } = useAuth();
   const playlists = useChannelPlaylists(channelId, getAccessToken);
   const { state } = playlists;
@@ -65,7 +67,7 @@ export function ChannelPlaylistList({ channelId, header }: ChannelPlaylistListPr
             onRetry={playlists.refresh}
           />
         ) : (
-          <ListStatus status="empty" message="This channel has no public playlists." />
+          <ListStatus status="empty" message={t('playlists.channelHasNone')} />
         )
       }
     />

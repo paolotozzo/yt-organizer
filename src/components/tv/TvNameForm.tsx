@@ -6,6 +6,7 @@ import { TvButton } from '@/components/tv/TvButton';
 import { TvTextField } from '@/components/tv/TvTextField';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { useTranslation } from 'react-i18next';
 
 /**
  * The phone's NameForm for the remote: names or renames a topic or a list, inside a dialog or a
@@ -20,6 +21,7 @@ export function TvNameForm({
   onSubmit,
   onCancel,
 }: NameFormProps) {
+  const { t } = useTranslation();
   const [proposedName, setProposedName] = useState(initialName);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -49,7 +51,7 @@ export function TvNameForm({
       {problem ? <Text style={styles.problem}>{problem}</Text> : null}
       <View style={styles.actions}>
         <TvButton label={submitLabel} iconName="check" onPress={submit} />
-        <TvButton label="Cancel" onPress={onCancel} />
+        <TvButton label={t('common.cancel')} onPress={onCancel} />
       </View>
     </>
   );

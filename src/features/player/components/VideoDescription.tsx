@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { splitDescriptionTimestamps } from '@/features/player/descriptionTimestamps';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type VideoDescriptionProps = {
   description: string;
@@ -19,6 +20,7 @@ const COLLAPSED_CHARACTER_COUNT = 150;
  * chapters, jump the player to that moment.
  */
 export function VideoDescription({ description, onTimestampPress }: VideoDescriptionProps) {
+  const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const trimmedDescription = description.trim();
   const segments = useMemo(
@@ -36,7 +38,7 @@ export function VideoDescription({ description, onTimestampPress }: VideoDescrip
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={isExpanded ? 'Collapse description' : 'Expand description'}
+      accessibilityLabel={isExpanded ? t('channels.collapseDescription') : t('channels.expandDescription')}
       onPress={() => setIsExpanded((wasExpanded) => !wasExpanded)}
       style={styles.card}
     >
@@ -60,7 +62,7 @@ export function VideoDescription({ description, onTimestampPress }: VideoDescrip
         )}
       </Text>
       {isLongerThanCollapsed ? (
-        <Text style={styles.toggle}>{isExpanded ? 'Show less' : 'Show more'}</Text>
+        <Text style={styles.toggle}>{isExpanded ? t('channels.showLess') : t('channels.showMore')}</Text>
       ) : null}
     </Pressable>
   );

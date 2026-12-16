@@ -8,6 +8,7 @@ import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { CHANNEL_SORT_ORDERS, type ChannelSortOrder } from '@/features/sorting/channelSorting';
 import { tvSpacing } from '@/theme/tvTheme';
+import { useTranslation } from 'react-i18next';
 
 type TvSortPickerProps = {
   /** The pill's layout, as for a TvButton. */
@@ -20,6 +21,7 @@ type TvSortPickerProps = {
  * menu without a change.
  */
 export function TvSortPicker({ style }: TvSortPickerProps) {
+  const { t } = useTranslation();
   const { sortOrder, setSortOrder, sortProgress } = useChannelInbox();
   const pillRef = useRef<TvFocusableView>(null);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
@@ -46,8 +48,8 @@ export function TvSortPicker({ style }: TvSortPickerProps) {
     <>
       <TvButton
         viewRef={pillRef}
-        label={selectedOption?.label ?? 'Sort'}
-        accessibilityLabel={`Sorted by ${selectedOption?.label ?? ''}`}
+        label={selectedOption?.label ?? t('inbox.sort.button')}
+        accessibilityLabel={t('inbox.sort.sortedByPlain', { order: selectedOption?.label ?? '' })}
         iconName="sort"
         isBusy={sortProgress.status !== 'idle'}
         onPress={openMenu}
@@ -56,7 +58,7 @@ export function TvSortPicker({ style }: TvSortPickerProps) {
 
       <TvChoiceDialog
         isVisible={isMenuVisible}
-        title="Sort channels"
+        title={t('inbox.sort.title')}
         choices={CHANNEL_SORT_ORDERS}
         selectedValue={sortOrder}
         onPick={pickSortOrder}

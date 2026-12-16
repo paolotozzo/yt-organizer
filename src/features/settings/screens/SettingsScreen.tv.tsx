@@ -8,10 +8,12 @@ import { useCloudSyncSummary } from '@/features/sync/useCloudSyncSummary';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
+import { TvLanguageSettingRow } from '../components/tv/TvLanguageSettingRow';
 import { TvSettingsRow } from '../components/tv/TvSettingsRow';
 import { DELETE_DATA_ACTION, DISCONNECT_ACCOUNT_ACTION } from '../accountActions';
 import { LEGAL_LINKS } from '../settingsLinks';
 import { useSettingsScreen } from '../useSettingsScreen';
+import { useTranslation } from 'react-i18next';
 
 const ACCOUNT_AVATAR_SIZE = 48;
 
@@ -21,22 +23,23 @@ const ACCOUNT_AVATAR_SIZE = 48;
  * their address to visit on a phone instead of opening.
  */
 export function SettingsScreen() {
+  const { t } = useTranslation();
   const settings = useSettingsScreen();
   const sync = useCloudSyncSummary();
 
   return (
     <View style={styles.screen}>
       <Text style={styles.title} accessibilityRole="header">
-        Settings
+        {t('settings.title')}
       </Text>
       <View style={styles.columns}>
         <View style={styles.column}>
           {settings.user ? <AccountSummary user={settings.user} /> : null}
-          <SettingsGroup title="Account">
+          <SettingsGroup title={t('settings.sections.account')}>
             <TvSettingsRow
               iconName="filmstrip-box-multiple"
-              label="Hide Shorts"
-              value={settings.isHidingShorts ? 'On' : 'Off'}
+              label={t('common.hideShorts')}
+              value={settings.isHidingShorts ? t('settings.on') : t('settings.off')}
               accessibilityRole="switch"
               accessibilityState={{ checked: settings.isHidingShorts }}
               onPress={() => settings.setIsHidingShorts(!settings.isHidingShorts)}
@@ -44,12 +47,12 @@ export function SettingsScreen() {
             />
             <TvSettingsRow
               iconName="cached"
-              label="Clear cached data"
-              value={settings.isReloadingSubscriptions ? 'Reloading…' : undefined}
+              label={t('settings.clearCache.label')}
+              value={settings.isReloadingSubscriptions ? t('settings.clearCache.reloadingShort') : undefined}
               // Stays focusable while reloading, so the focus doesn't jump away from it.
               onPress={settings.isReloadingSubscriptions ? () => {} : settings.clearCachedData}
             />
-            <TvSettingsRow iconName="logout" label="Sign out" onPress={settings.signOut} />
+            <TvSettingsRow iconName="logout" label={t('settings.signOut')} onPress={settings.signOut} />
             <TvSettingsRow
               iconName={DELETE_DATA_ACTION.iconName}
               label={DELETE_DATA_ACTION.label}
@@ -58,38 +61,41 @@ export function SettingsScreen() {
             <TvSettingsRow
               iconName={DISCONNECT_ACCOUNT_ACTION.iconName}
               label={DISCONNECT_ACCOUNT_ACTION.label}
-              value={settings.isDisconnecting ? 'Disconnecting…' : undefined}
+              value={settings.isDisconnecting ? t('settings.disconnecting') : undefined}
               // Stays focusable while disconnecting, so the focus doesn't jump away from it.
               onPress={settings.isDisconnecting ? () => {} : settings.disconnectAccount}
             />
           </SettingsGroup>
+          <SettingsGroup title={t('settings.sections.language')}>
+            <TvLanguageSettingRow />
+          </SettingsGroup>
         </View>
 
         <View style={styles.column}>
-          <SettingsGroup title="Sync">
+          <SettingsGroup title={t('settings.sections.sync')}>
             <TvSettingsRow
               iconName="cloud-sync-outline"
-              label="Sync"
+              label={t('settings.sync')}
               value={sync.stateLabel}
               // Stays focusable when there is nothing to retry, so the focus doesn't skip it.
               onPress={sync.retry ?? (() => {})}
             />
             <Text style={styles.syncSummary}>{sync.detail}</Text>
           </SettingsGroup>
-          <SettingsGroup title="About">
+          <SettingsGroup title={t('settings.sections.about')}>
             <TvSettingsRow
               iconName="information-outline"
-              label="Version"
+              label={t('settings.version')}
               value={settings.appVersion}
             />
             <TvSettingsRow
               iconName="license"
-              label="Open-source licenses"
+              label={t('settings.licenses.title')}
               onPress={() => router.push('/settings/open-source-licenses')}
             />
             {LEGAL_LINKS.map(({ label, iconName, displayUrl }) => (
               <TvSettingsRow
-                key={label}
+                key={iconName}
                 iconName={iconName}
                 label={label}
                 value={displayUrl ?? undefined}

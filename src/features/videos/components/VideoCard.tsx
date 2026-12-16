@@ -11,6 +11,7 @@ import type { SubscribedChannel } from '@/features/subscriptions/subscribedChann
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { formatCompactCount, formatDuration } from '@/features/videos/videoFormatting';
 import { colors, spacing } from '@/theme/colors';
+import { i18n } from '@/i18n/i18n';
 
 type VideoCardProps = {
   video: ChannelVideo;
@@ -46,7 +47,7 @@ export const VideoCard = memo(function VideoCard({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={video.title}
-      accessibilityHint="Plays the video"
+      accessibilityHint={i18n.t('videos.playHint')}
       onPress={() => onPress(video)}
       style={({ pressed }) => [styles.card, pressed && styles.pressedCard]}
     >
@@ -90,7 +91,7 @@ function ThumbnailBadge({ video }: { video: ChannelVideo }) {
   if (video.liveStatus === 'live') {
     return (
       <View style={[styles.badge, styles.liveBadge]}>
-        <Text style={[styles.badgeText, styles.liveBadgeText]}>LIVE</Text>
+        <Text style={[styles.badgeText, styles.liveBadgeText]}>{i18n.t('videos.liveBadge')}</Text>
       </View>
     );
   }
@@ -98,7 +99,7 @@ function ThumbnailBadge({ video }: { video: ChannelVideo }) {
   if (video.liveStatus === 'upcoming') {
     return (
       <View style={styles.badge}>
-        <Text style={styles.badgeText}>UPCOMING</Text>
+        <Text style={styles.badgeText}>{i18n.t('videos.upcomingBadge')}</Text>
       </View>
     );
   }
@@ -127,7 +128,7 @@ function VideoMetadata({ video, channelTitle, now }: VideoMetadataProps) {
         {channelTitle}
       </Text>
       {video.viewCount !== null ? (
-        <View style={styles.viewCount} accessibilityLabel={`${video.viewCount} views`} accessible>
+        <View style={styles.viewCount} accessibilityLabel={i18n.t('videos.viewCount', { count: video.viewCount })} accessible>
           <MaterialCommunityIcons name="play-outline" size={14} color={colors.textSecondary} />
           <Text style={styles.metadataText}>{formatCompactCount(video.viewCount)}</Text>
         </View>

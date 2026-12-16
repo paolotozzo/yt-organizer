@@ -5,7 +5,7 @@ import type { IconName } from '@/components/IconButton';
 import { colors } from '@/theme/colors';
 import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
-import { COMING_SOON_LABEL } from '../../settingsLinks';
+import { i18n } from '@/i18n/i18n';
 
 type TvSettingsRowProps = {
   iconName: IconName;
@@ -38,7 +38,7 @@ export function TvSettingsRow({
   isComingSoon = false,
 }: TvSettingsRowProps) {
   const isFocusable = Boolean(onPress) && !isComingSoon;
-  const trailingText = isComingSoon ? COMING_SOON_LABEL : value;
+  const trailingText = isComingSoon ? i18n.t('settings.comingSoon') : value;
 
   return (
     <Pressable

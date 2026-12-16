@@ -1,0 +1,47 @@
+{
+  "sort": {
+    "relevance": {
+      "label": "Relevance",
+      "description": "YouTube's ranking, roughly the channels you engage with most"
+    },
+    "unread": {
+      "label": "Unread",
+      "description": "Channels with activity you have not seen yet come first"
+    },
+    "latestUpload": {
+      "label": "Latest upload",
+      "description": "Channels that uploaded most recently come first"
+    },
+    "alphabetical": {
+      "label": "A to Z",
+      "description": "Channel names in alphabetical order"
+    }
+  },
+  "unavailable": "This channel is no longer available on YouTube.",
+  "tabs": {
+    "videos": "Videos",
+    "shorts": "Shorts",
+    "playlists": "Playlists"
+  },
+  "emptyTab": {
+    "videos": "No videos besides Shorts among the recent uploads.",
+    "shorts": "No Shorts among the recent uploads."
+  },
+  "subscriberCount_one": "{{formattedCount}} subscriber",
+  "subscriberCount_other": "{{formattedCount}} subscribers",
+  "collapseDescription": "Collapse description",
+  "expandDescription": "Expand description",
+  "showLess": "Show less",
+  "showMore": "Show more",
+  "topicsBar": {
+    "inTopicsLabel": "In {{topics}}. Change topics",
+    "noTopicLabel": "Not in a topic yet. Add to topic",
+    "noTopic": "Not in a topic yet",
+    "change": "Change",
+    "addToTopic": "Add to topic"
+  },
+  "inTopics": "In {{topics}}",
+  "noTopicYet": "No topic yet",
+  "checkingNewVideos": "Checking for new videos…",
+  "topicsFor": "Topics for {{channel}}"
+}

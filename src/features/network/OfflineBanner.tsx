@@ -4,9 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '@/theme/colors';
 
 import { useIsOffline } from './networkStatus';
+import { useTranslation } from 'react-i18next';
 
 /** A small notice over the top of the screen while the device has no internet connection. */
 export function OfflineBanner() {
+  const { t } = useTranslation();
   const isOffline = useIsOffline();
   const { top } = useSafeAreaInsets();
 
@@ -17,7 +19,7 @@ export function OfflineBanner() {
   return (
     <View pointerEvents="none" style={[styles.container, { top: top + spacing.small }]}>
       <Text accessibilityRole="alert" style={styles.label}>
-        {"You're offline. Showing saved data."}
+        {t('common.offlineBanner')}
       </Text>
     </View>
   );

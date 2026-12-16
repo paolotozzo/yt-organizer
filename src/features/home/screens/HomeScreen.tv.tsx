@@ -16,7 +16,7 @@ import type { SubscribedChannel } from '@/features/subscriptions/subscribedChann
 import type { TopicVideo } from '@/features/topics/topicFeed';
 import type { DailyPlan } from '@/features/today/dailyPlan';
 import {
-  BRIEFING_DESCRIPTION,
+  describeBriefing,
   DAILY_BUDGET_CHOICES_MINUTES,
   useTodayBriefing,
 } from '@/features/today/useTodayBriefing';
@@ -28,6 +28,8 @@ import { formatMinutes } from '@/features/videos/videoFormatting';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 /** Enough of each topic to browse; the Topics section has the rest. */
 const LATEST_VIDEOS_PER_TOPIC = 10;
@@ -39,10 +41,11 @@ const LATEST_VIDEOS_PER_TOPIC = 10;
  * it, and Right from there goes to the first video.
  */
 export function HomeScreen() {
+  const { t } = useTranslation();
   const inbox = useChannelInbox();
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
-    return <StatusView status="loading" message="Preparing your day…" />;
+    return <StatusView status="loading" message={t('home.preparing')} />;
   }
 
   if (inbox.subscriptionsState.status === 'failed') {
@@ -59,6 +62,7 @@ export function HomeScreen() {
 }
 
 function HomeBriefingView() {
+  const { t } = useTranslation();
   const briefing = useTodayBriefing();
   const { subscribedChannels } = useChannelInbox();
   const playVideo = usePlayVideo();
@@ -82,12 +86,12 @@ function HomeBriefingView() {
         .filter((topicFeed) => topicFeed.videos.length > 0)
         .map(({ folder, videos }) => ({
           key: folder.id,
-          title: `Latest in ${folder.name}`,
+          title: t('home.latestIn', { topic: folder.name }),
           videos: videos
             .slice(0, LATEST_VIDEOS_PER_TOPIC)
             .map((video) => toQueuedVideo(video, channelsById.get(video.channelId))),
         })),
-    [briefing.topicFeeds, channelsById],
+    [briefing.topicFeeds, channelsById, t],
   );
 
   const rows = useMemo<TvVideoRowData[]>(
@@ -97,7 +101,7 @@ function HomeBriefingView() {
         ? [
             {
               key: 'queue',
-              title: `Your queue · ${describePlanTime(briefing.plan)}`,
+              title: t('home.queueWithTime', { time: describePlanTime(briefing.plan) }),
               videos: planVideos,
             },
           ]
@@ -106,14 +110,14 @@ function HomeBriefingView() {
         ? [
             {
               key: 'continueWatching',
-              title: 'Continue watching',
+              title: t('yourList.continueWatching'),
               videos: unfinishedVideos.map(({ video }) => video),
             },
           ]
         : []),
       ...(feeds.hasReadCache ? topicRows : []),
     ],
-    [briefing.plan, feeds.hasReadCache, isPlanReady, planVideos, topicRows, unfinishedVideos],
+    [briefing.plan, feeds.hasReadCache, isPlanReady, planVideos, t, topicRows, unfinishedVideos],
   );
 
   const firstUnwatchedItem = briefing.plan.items.find((item) => !item.isWatched);
@@ -134,13 +138,13 @@ function HomeBriefingView() {
       <View style={styles.header}>
         <View style={styles.headerTexts}>
           <Text style={styles.title} accessibilityRole="header">
-            Home
+            {t('home.title')}
           </Text>
           <Text style={styles.subtitle}>
             {describeDataStatus({
               feeds,
               isCheckingForShorts: briefing.isCheckingForShorts,
-              usualText: BRIEFING_DESCRIPTION,
+              usualText: describeBriefing(),
               now,
             })}
           </Text>
@@ -149,12 +153,9 @@ function HomeBriefingView() {
       </View>
 
       {briefing.channelCount === 0 ? (
-        <Text style={styles.message}>
-          Your queue is made from the channels in your topics. Create one with Manage topics in
-          Topics, or open a channel and choose Topics.
-        </Text>
+        <Text style={styles.message}>{t('home.noTopicChannelsTv')}</Text>
       ) : !feeds.hasReadCache ? (
-        <Text style={styles.message}>Preparing your day…</Text>
+        <Text style={styles.message}>{t('home.preparing')}</Text>
       ) : (
         <>
           <TvFocusRow style={styles.controls}>
@@ -163,10 +164,10 @@ function HomeBriefingView() {
               onPick={briefing.setBudgetMinutes}
             />
             {firstUnwatchedItem ? (
-              <TvButton label="Play all" iconName="play" onPress={playAll} />
+              <TvButton label={t('home.playAll')} iconName="play" onPress={playAll} />
             ) : null}
             <TvButton
-              label="Reshuffle"
+              label={t('home.reshuffle')}
               iconName="shuffle-variant"
               onPress={briefing.createNewPlan}
             />
@@ -224,24 +225,33 @@ function describeMissingQueue({
   hasRows: boolean;
 }): string | null {
   if (!isPlanReady) {
-    return hasRows ? null : 'Preparing your queue…';
+    return hasRows ? null : i18n.t('home.preparingQueue');
   }
 
   return hasPlanVideos
     ? null
-    : 'No unplayed videos from the last two weeks fit your time. Pick a longer time.';
+    : i18n.t('home.emptyPlanTv');
 }
 
 /** "45 min, 15 min watched", with "about" when some lengths are guesses. */
 function describePlanTime(plan: DailyPlan): string {
-  const planned = `${plan.hasEstimatedDurations ? 'about ' : ''}${formatMinutes(plan.plannedSeconds)}`;
+  const plannedTime = formatMinutes(plan.plannedSeconds);
+  const planned = plan.hasEstimatedDurations
+    ? i18n.t('home.aboutTime', { time: plannedTime })
+    : plannedTime;
   return plan.watchedSeconds > 0
-    ? `${planned}, ${formatMinutes(plan.watchedSeconds)} watched`
+    ? i18n.t('home.plannedAndWatched', { planned, watched: formatMinutes(plan.watchedSeconds) })
     : planned;
 }
 
+/** Labels are read when the dialog shows, so they are in the app's current language. */
 const DAILY_TIME_CHOICES: readonly TvChoice<number>[] = DAILY_BUDGET_CHOICES_MINUTES.map(
-  (minutes) => ({ value: minutes, label: formatMinutes(minutes * 60) }),
+  (minutes) => ({
+    value: minutes,
+    get label() {
+      return formatMinutes(minutes * 60);
+    },
+  }),
 );
 
 /** The time for today's plan: a button showing the current time that opens the choices. */
@@ -252,18 +262,19 @@ function TvDailyTimePicker({
   budgetMinutes: number;
   onPick: (minutes: number) => void;
 }) {
+  const { t } = useTranslation();
   const [isDialogVisible, setIsDialogVisible] = useState(false);
 
   return (
     <>
       <TvButton
-        label={`Time today: ${formatMinutes(budgetMinutes * 60)}`}
+        label={t('home.timeTodayValue', { time: formatMinutes(budgetMinutes * 60) })}
         iconName="clock-outline"
         onPress={() => setIsDialogVisible(true)}
       />
       <TvChoiceDialog
         isVisible={isDialogVisible}
-        title="Time today"
+        title={t('home.timeToday')}
         choices={DAILY_TIME_CHOICES}
         selectedValue={budgetMinutes}
         onPick={(minutes) => {

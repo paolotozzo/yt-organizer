@@ -5,6 +5,8 @@ import { Avatar } from '@/components/Avatar';
 import type { ChannelProfile } from '@/features/channels/channelProfile';
 import { formatCompactCount } from '@/features/videos/videoFormatting';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 const AVATAR_SIZE = 72;
 /** The part of a banner YouTube keeps visible on phones (1546 x 423 of 2560 x 1440). */
@@ -65,8 +67,8 @@ export function ChannelProfileHeader({
 
 function ChannelCounts({ profile }: { profile: ChannelProfile }) {
   const counts = [
-    formatCountWithNoun(profile.subscriberCount, 'subscriber'),
-    formatCountWithNoun(profile.videoCount, 'video'),
+    formatCount(profile.subscriberCount, 'channels.subscriberCount'),
+    formatCount(profile.videoCount, 'common.compactVideoCount'),
   ].filter((count) => count !== null);
 
   if (counts.length === 0) {
@@ -87,6 +89,7 @@ type ChannelDescriptionProps = {
 };
 
 function ChannelDescription({ description, isExpanded, onToggle }: ChannelDescriptionProps) {
+  const { t } = useTranslation();
   const isLongerThanCollapsed =
     description.length > COLLAPSED_DESCRIPTION_CHARACTER_COUNT ||
     description.split('\n').length > COLLAPSED_DESCRIPTION_LINE_COUNT;
@@ -98,7 +101,7 @@ function ChannelDescription({ description, isExpanded, onToggle }: ChannelDescri
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={isExpanded ? 'Collapse description' : 'Expand description'}
+      accessibilityLabel={isExpanded ? t('channels.collapseDescription') : t('channels.expandDescription')}
       disabled={!isLongerThanCollapsed}
       onPress={onToggle}
       style={styles.description}
@@ -110,18 +113,22 @@ function ChannelDescription({ description, isExpanded, onToggle }: ChannelDescri
         {description}
       </Text>
       {isLongerThanCollapsed ? (
-        <Text style={styles.descriptionToggle}>{isExpanded ? 'Show less' : 'Show more'}</Text>
+        <Text style={styles.descriptionToggle}>{isExpanded ? t('channels.showLess') : t('channels.showMore')}</Text>
       ) : null}
     </Pressable>
   );
 }
 
-function formatCountWithNoun(count: number | null, noun: string): string | null {
+/** "1.2M subscribers", the number shortened and the noun agreeing with the exact count. */
+function formatCount(
+  count: number | null,
+  key: 'channels.subscriberCount' | 'common.compactVideoCount',
+): string | null {
   if (count === null) {
     return null;
   }
 
-  return `${formatCompactCount(count)} ${count === 1 ? noun : `${noun}s`}`;
+  return i18n.t(key, { count, formattedCount: formatCompactCount(count) });
 }
 
 const styles = StyleSheet.create({

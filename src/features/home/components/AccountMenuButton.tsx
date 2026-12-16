@@ -8,6 +8,7 @@ import { SheetOption } from '@/components/SheetOption';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 const AVATAR_SIZE = 36;
 
@@ -15,6 +16,7 @@ const AVATAR_SIZE = 36;
  * The account avatar, whose menu opens Settings and offers clearing cached data and signing out.
  */
 export function AccountMenuButton() {
+  const { t } = useTranslation();
   const { session, signOut } = useAuth();
   const { clearCachedDataAndReload, isRefreshing } = useChannelInbox();
   const [isAccountMenuVisible, setIsAccountMenuVisible] = useState(false);
@@ -44,7 +46,7 @@ export function AccountMenuButton() {
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Account ${user.email}`}
+        accessibilityLabel={t('home.account.label', { email: user.email })}
         onPress={() => setIsAccountMenuVisible(true)}
         hitSlop={8}
       >
@@ -60,25 +62,24 @@ export function AccountMenuButton() {
         <View style={styles.menuOptions}>
           <SheetOption
             iconName="cog-outline"
-            label="Settings and about"
+            label={t('home.account.settings')}
             onPress={openSettingsAndCloseMenu}
           />
           <SheetOption
             iconName="cached"
-            label="Clear cached data"
+            label={t('home.account.clearCache')}
             isDisabled={isRefreshing}
             onPress={clearCacheAndCloseMenu}
           />
           <SheetOption
             iconName="logout"
-            label="Sign out"
+            label={t('home.account.signOut')}
             tone="danger"
             onPress={signOutAndCloseMenu}
           />
         </View>
         <Text style={styles.menuHint}>
-          Clearing reloads your subscriptions from YouTube. Topics, lists and the sort order are
-          kept.
+          {t('home.account.clearCacheHint')}
         </Text>
       </BottomSheet>
     </>

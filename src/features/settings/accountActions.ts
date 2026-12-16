@@ -1,6 +1,7 @@
 import { Alert } from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
+import { i18n } from '@/i18n/i18n';
 
 export type AccountActionCopy = {
   label: string;
@@ -9,32 +10,38 @@ export type AccountActionCopy = {
 };
 
 export const DISCONNECT_ACCOUNT_ACTION: AccountActionCopy = {
-  label: 'Disconnect YouTube account',
-  description:
-    "Removes VidBento's access to your Google account and deletes your data on all your devices.",
+  get label() {
+    return i18n.t('settings.accountActions.disconnect.label');
+  },
+  get description() {
+    return i18n.t('settings.accountActions.disconnect.description');
+  },
   iconName: 'link-variant-off',
 };
 
 export const DELETE_DATA_ACTION: AccountActionCopy = {
-  label: 'Delete my data',
-  description:
-    'Erases your topics, lists and watch progress on all your devices. Nothing changes on YouTube.',
+  get label() {
+    return i18n.t('settings.accountActions.deleteData.label');
+  },
+  get description() {
+    return i18n.t('settings.accountActions.deleteData.description');
+  },
   iconName: 'delete-outline',
 };
 
 /** Asks before revoking access, then runs `disconnect`; its error message is shown as is. */
 export function confirmDisconnect(disconnect: () => Promise<void>): void {
   Alert.alert(
-    'Disconnect your YouTube account?',
-    "VidBento loses access to your Google account and signs you out. Your topics, lists, watch progress and settings are deleted from VidBento's cloud and from your devices, and cached data from this device. Your subscriptions, playlists and history on YouTube are not affected.",
+    i18n.t('settings.accountActions.disconnect.confirmTitle'),
+    i18n.t('settings.accountActions.disconnect.confirmMessage'),
     [
-      { text: 'Cancel', style: 'cancel' },
+      { text: i18n.t('common.cancel'), style: 'cancel' },
       {
-        text: 'Disconnect',
+        text: i18n.t('settings.accountActions.disconnect.confirm'),
         style: 'destructive',
         onPress: () => {
           disconnect().catch((error: unknown) => {
-            Alert.alert("Couldn't disconnect", describeError(error));
+            Alert.alert(i18n.t('settings.accountActions.disconnect.failed'), describeError(error));
           });
         },
       },
@@ -45,15 +52,15 @@ export function confirmDisconnect(disconnect: () => Promise<void>): void {
 /** Asks before erasing the account's data everywhere, then runs `deleteData`. */
 export function confirmDeleteData(deleteData: () => void): void {
   Alert.alert(
-    'Delete your data?',
-    "Your topics, lists, watch progress and settings are erased from VidBento's cloud and from all your devices, and cached YouTube data from this device. Your subscriptions, playlists and history on YouTube are not affected, and you stay signed in.",
+    i18n.t('settings.accountActions.deleteData.confirmTitle'),
+    i18n.t('settings.accountActions.deleteData.confirmMessage'),
     [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: deleteData },
+      { text: i18n.t('common.cancel'), style: 'cancel' },
+      { text: i18n.t('common.delete'), style: 'destructive', onPress: deleteData },
     ],
   );
 }
 
 function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : 'Please try again.';
+  return error instanceof Error ? error.message : i18n.t('errors.pleaseTryAgain');
 }

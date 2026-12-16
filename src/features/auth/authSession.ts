@@ -1,4 +1,5 @@
 import type { ScopeCoverage } from './scopeCoverage';
+import { i18n } from '@/i18n/i18n';
 
 export type AuthenticatedUser = {
   id: string;
@@ -53,7 +54,7 @@ export type RestoredSessionResult =
  */
 export class GoogleAccessRevokedError extends Error {
   constructor(options?: { cause?: unknown }) {
-    super('VidBento no longer has access to your Google account. Please sign in again.', options);
+    super(i18n.t('auth.errors.accessRevoked'), options);
     this.name = 'GoogleAccessRevokedError';
   }
 }

@@ -25,6 +25,7 @@ import { TvPagedVideoGrid } from '@/features/videos/components/tv/TvPagedVideoGr
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 import { useSettledValue } from '@/utils/useSettledValue';
+import { useTranslation } from 'react-i18next';
 
 const AVATAR_SIZE = 56;
 
@@ -57,6 +58,7 @@ export function TvChannelView({
   takesFocusWhenLoaded = true,
   onFirstVideoView,
 }: TvChannelViewProps) {
+  const { t } = useTranslation();
   const { getAccessToken } = useAuth();
   const { subscribedChannels, library } = useChannelInbox();
   const channel = subscribedChannels.find((candidate) => candidate.channelId === channelId);
@@ -89,9 +91,11 @@ export function TvChannelView({
               {title}
             </Text>
             <Text style={styles.subtitle} numberOfLines={1}>
-              {topicNames.length > 0 ? `In ${topicNames.join(', ')}` : 'No topic yet'}
+              {topicNames.length > 0
+                ? t('channels.inTopics', { topics: topicNames.join(', ') })
+                : t('channels.noTopicYet')}
               {isCheckingNoticeShown ? (
-                <Text style={styles.checkingNotice}> · Checking for new videos…</Text>
+                <Text style={styles.checkingNotice}> · {t('channels.checkingNewVideos')}</Text>
               ) : null}
             </Text>
           </View>
@@ -108,8 +112,8 @@ export function TvChannelView({
             />
           ))}
           <TvButton
-            label="Topics"
-            accessibilityLabel={`Topics for ${title}`}
+            label={t('navigation.topics')}
+            accessibilityLabel={t('channels.topicsFor', { channel: title })}
             iconName="folder-multiple-outline"
             onPress={() => setIsTopicsDialogVisible(true)}
           />

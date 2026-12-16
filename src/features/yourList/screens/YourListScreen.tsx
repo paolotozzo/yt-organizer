@@ -18,10 +18,7 @@ import {
   type VideoCollection,
 } from '@/features/yourList/useVideoCollections';
 import { colors, spacing } from '@/theme/colors';
-
-const NO_DEVICE_LISTS_MESSAGE =
-  'Videos you start and don’t finish show up here for 30 days. Tap the save button on any ' +
-  'video to start a list, such as Watch later, or tap + to create one here.';
+import { useTranslation } from 'react-i18next';
 
 type CollectionSection = {
   key: 'device' | 'youtube';
@@ -34,6 +31,7 @@ type CollectionSection = {
  * user's YouTube playlists. Tapping one opens its videos.
  */
 export function YourListScreen() {
+  const { t } = useTranslation();
   const device = useDeviceCollections(getThumbnailUrl);
   const youtube = useYoutubeCollections();
   const [isNewListSheetVisible, setIsNewListSheetVisible] = useState(false);
@@ -58,7 +56,7 @@ export function YourListScreen() {
             details={collection.details}
             imageUrl={collection.coverUrl}
             iconName={collection.iconName}
-            accessibilityHint="Opens the videos of this list"
+            accessibilityHint={t('yourList.openHint')}
             onPress={() => router.push(collection.href)}
           />
         )}
@@ -66,19 +64,19 @@ export function YourListScreen() {
           section.key === 'device' ? (
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle} accessibilityRole="header">
-                On this phone
+                {t('yourList.onThisPhone')}
               </Text>
               <IconButton
                 iconName="bookmark-plus-outline"
                 color={colors.accent}
-                accessibilityLabel="Create a list"
+                accessibilityLabel={t('yourList.createList')}
                 onPress={() => setIsNewListSheetVisible(true)}
               />
             </View>
           ) : (
             <View style={styles.youtubeSectionHeader}>
               <Text style={styles.sectionTitle} accessibilityRole="header">
-                Your YouTube lists
+                {t('yourList.youtubeLists')}
               </Text>
               <RefreshProblemText
                 problem={youtube.problem}
@@ -91,7 +89,7 @@ export function YourListScreen() {
         renderSectionFooter={({ section }) =>
           section.key === 'device' ? (
             device.isLoaded && section.data.length === 0 ? (
-              <ListStatus status="empty" message={NO_DEVICE_LISTS_MESSAGE} />
+              <ListStatus status="empty" message={t('yourList.emptyPhone')} />
             ) : null
           ) : (
             <YoutubeSectionStatus state={youtube.state} onRetry={youtube.refresh} />
@@ -101,9 +99,9 @@ export function YourListScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <Text style={styles.title} accessibilityRole="header">
-              Your list
+              {t('yourList.title')}
             </Text>
-            <Text style={styles.subtitle}>Videos to finish, your saved lists and playlists</Text>
+            <Text style={styles.subtitle}>{t('yourList.subtitle')}</Text>
           </View>
         }
         refreshControl={
@@ -115,8 +113,8 @@ export function YourListScreen() {
       <NameSheet
         {...LIST_NAME_FIELD}
         isVisible={isNewListSheetVisible}
-        title="New list"
-        submitLabel="Create"
+        title={t('yourList.newList')}
+        submitLabel={t('common.create')}
         onSubmit={createList}
         onClose={() => setIsNewListSheetVisible(false)}
       />
@@ -135,6 +133,7 @@ type YoutubeSectionStatusProps = {
 
 /** What shows in place of the playlists while there are none. */
 function YoutubeSectionStatus({ state, onRetry }: YoutubeSectionStatusProps) {
+  const { t } = useTranslation();
   switch (state.status) {
     case 'loading':
       return <ListStatus status="loading" />;
@@ -142,7 +141,7 @@ function YoutubeSectionStatus({ state, onRetry }: YoutubeSectionStatusProps) {
       return <ListStatus status="failed" errorMessage={state.errorMessage} onRetry={onRetry} />;
     case 'loaded':
       return state.value.length === 0 ? (
-        <ListStatus status="empty" message="You have no playlists on YouTube." />
+        <ListStatus status="empty" message={t('yourList.noPlaylists')} />
       ) : null;
   }
 }

@@ -1,0 +1,16 @@
+{
+  "title": "Your list",
+  "subtitle": "Videos to finish, your saved lists and playlists",
+  "continueWatching": "Continue watching",
+  "openHint": "Opens the videos of this list",
+  "onThisPhone": "On this phone",
+  "onThisTv": "On this TV",
+  "createList": "Create a list",
+  "newList": "New list",
+  "youtubeLists": "Your YouTube lists",
+  "emptyPhone": "Videos you start and don’t finish show up here for 30 days. Tap the save button on any video to start a list, such as Watch later, or tap + to create one here.",
+  "emptyTv": "Videos you start and don’t finish show up here for 30 days.",
+  "noPlaylists": "You have no playlists on YouTube.",
+  "loadingPlaylists": "Loading your playlists…",
+  "noPlaylistsWithVideos": "You have no playlists with videos on YouTube."
+}

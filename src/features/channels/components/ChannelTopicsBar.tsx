@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type ChannelTopicsBarProps = {
   topicNames: readonly string[];
@@ -14,13 +15,16 @@ type ChannelTopicsBarProps = {
  * where YouTube puts Subscribe. An icon in the top bar alone went unnoticed.
  */
 export function ChannelTopicsBar({ topicNames, onEditTopics }: ChannelTopicsBarProps) {
+  const { t } = useTranslation();
   const hasTopics = topicNames.length > 0;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={
-        hasTopics ? `In ${topicNames.join(', ')}. Change topics` : 'Not in a topic yet. Add to topic'
+        hasTopics
+          ? t('channels.topicsBar.inTopicsLabel', { topics: topicNames.join(', ') })
+          : t('channels.topicsBar.noTopicLabel')
       }
       onPress={onEditTopics}
       style={styles.bar}
@@ -31,13 +35,13 @@ export function ChannelTopicsBar({ topicNames, onEditTopics }: ChannelTopicsBarP
         color={colors.textSecondary}
       />
       <View style={styles.texts}>
-        <Text style={styles.label}>Topics</Text>
+        <Text style={styles.label}>{t('navigation.topics')}</Text>
         <Text style={styles.topics} numberOfLines={2}>
-          {hasTopics ? topicNames.join(', ') : 'Not in a topic yet'}
+          {hasTopics ? topicNames.join(', ') : t('channels.topicsBar.noTopic')}
         </Text>
       </View>
       <PrimaryButton
-        label={hasTopics ? 'Change' : 'Add to topic'}
+        label={hasTopics ? t('channels.topicsBar.change') : t('channels.topicsBar.addToTopic')}
         variant={hasTopics ? 'outlined' : 'filled'}
         onPress={onEditTopics}
         style={styles.button}

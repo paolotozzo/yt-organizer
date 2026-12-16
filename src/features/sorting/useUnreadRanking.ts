@@ -5,6 +5,7 @@ import { youtubeCacheEntryNames, youtubeCacheMaxAge } from '@/features/youtube/f
 import { useYoutubeResource } from '@/features/youtube/useYoutubeResource';
 
 import { buildRankByChannelId } from './channelSorting';
+import { i18n } from '@/i18n/i18n';
 
 const NO_RANKS: ReadonlyMap<string, number> = new Map();
 
@@ -19,8 +20,7 @@ export function useUnreadRanking(getAccessToken: () => Promise<string>, isEnable
         const channels = await fetchAllSubscribedChannels(await getAccessToken(), 'unread');
         return channels.map((channel) => channel.channelId);
       },
-      fallbackErrorMessage:
-        'Could not load the sort order from YouTube. Pull down to try again.',
+      fallbackErrorMessage: i18n.t('errors.loadSortOrder'),
     },
     { isEnabled },
   );

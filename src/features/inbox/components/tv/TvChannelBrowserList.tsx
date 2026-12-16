@@ -10,6 +10,7 @@ import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 import { TvActiveSearchCard, type TvActiveSearch } from './TvActiveSearchCard';
 import { TV_CHANNEL_ROW_HEIGHT, TvChannelListRow, TvLatestUploadsRow } from './TvChannelListRow';
 import { TvSortPicker } from './TvSortPicker';
+import { useTranslation } from 'react-i18next';
 
 /** The column's width, which the channel browser slides by to show or hide it. */
 export const TV_CHANNEL_LIST_WIDTH = 280;
@@ -79,6 +80,7 @@ export function TvChannelBrowserList({
   onControlsFocusChange,
   areaRef,
 }: TvChannelBrowserListProps) {
+  const { t } = useTranslation();
   const [listHeight, setListHeight] = useState<number>();
   const [selectedRowView, setSelectedRowView] = useState<TvFocusableView | null>(null);
   const destinations = useMemo(() => (selectedRowView ? [selectedRowView] : []), [selectedRowView]);
@@ -123,7 +125,7 @@ export function TvChannelBrowserList({
         <TvFocusGuide autoFocus style={styles.controlRow}>
           <TvButton
             viewRef={searchButtonRef}
-            label="Search"
+            label={t('common.search')}
             iconName="magnify"
             onPress={onSearch}
             style={[styles.control, styles.searchButton]}

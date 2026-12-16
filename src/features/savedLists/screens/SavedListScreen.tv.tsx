@@ -7,9 +7,11 @@ import { findSavedVideoList, type SavedVideo } from '@/features/savedLists/saved
 import { formatVideoCount } from '@/features/videos/components/SaveTargetOption';
 import { TvVideoGrid } from '@/features/videos/components/tv/TvVideoGrid';
 import { colors } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 /** One of the user's lists on Google TV, newest saved first, as a grid. */
 export function SavedListScreen() {
+  const { t } = useTranslation();
   const { listId } = useLocalSearchParams<{ listId: string }>();
   const { library } = useSavedVideoLists();
   const list = findSavedVideoList(library, listId);
@@ -18,10 +20,10 @@ export function SavedListScreen() {
     <View style={styles.screen}>
       <TvVideoGrid
         videos={list?.videos ?? NO_VIDEOS}
-        emptyMessage={list ? 'Nothing saved here yet.' : 'This list no longer exists.'}
+        emptyMessage={list ? t('savedLists.emptyTv') : t('savedLists.notFoundMessage')}
         header={
           <TvScreenHeading
-            title={list?.name ?? 'List not found'}
+            title={list?.name ?? t('savedLists.notFoundTitle')}
             subtitle={list ? formatVideoCount(list.videos.length) : undefined}
           />
         }

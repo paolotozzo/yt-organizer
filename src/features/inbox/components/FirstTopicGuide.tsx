@@ -6,12 +6,14 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { colors, spacing } from '@/theme/colors';
 
 import { NewTopicSheet } from './NewTopicSheet';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Shown on Channels until the account has a topic: explains what topics are for and leads into
  * creating the first one and picking its channels, which Topics and Home need.
  */
 export function FirstTopicGuide() {
+  const { t } = useTranslation();
   const [isNewTopicSheetVisible, setIsNewTopicSheetVisible] = useState(false);
 
   return (
@@ -19,15 +21,14 @@ export function FirstTopicGuide() {
       <View style={styles.titleRow}>
         <MaterialCommunityIcons name="folder-star-outline" size={22} color={colors.accent} />
         <Text style={styles.title} accessibilityRole="header">
-          Sort your subscriptions into topics
+          {t('inbox.firstTopic.title')}
         </Text>
       </View>
       <Text style={styles.body}>
-        Group channels into topics like Cooking or Tech. Topics then shows their newest videos
-        together, and Home plans what to watch from them.
+        {t('inbox.firstTopic.body')}
       </Text>
       <PrimaryButton
-        label="Create your first topic"
+        label={t('inbox.firstTopic.create')}
         onPress={() => setIsNewTopicSheetVisible(true)}
       />
       <NewTopicSheet

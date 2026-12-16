@@ -4,12 +4,15 @@ import { colors } from '@/theme/colors';
 import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 import { OPEN_SOURCE_PACKAGES, type OpenSourcePackage } from '../openSourcePackages';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 /**
  * The open-source packages on Google TV. Each row is focusable only so the remote can scroll
  * the list; there is no browser to open their pages.
  */
 export function OpenSourceLicensesScreen() {
+  const { t } = useTranslation();
   return (
     <View style={styles.screen}>
       <FlatList
@@ -24,11 +27,10 @@ export function OpenSourceLicensesScreen() {
         ListHeaderComponent={
           <>
             <Text style={styles.title} accessibilityRole="header">
-              Open-source licenses
+              {t('settings.licenses.title')}
             </Text>
             <Text style={styles.intro}>
-              VidBento is built with these {OPEN_SOURCE_PACKAGES.length} open-source packages.
-              Thank you to their authors.
+              {t('settings.licenses.introWithCount', { count: OPEN_SOURCE_PACKAGES.length })}
             </Text>
           </>
         }
@@ -51,7 +53,7 @@ function OpenSourcePackageRow({
 
   return (
     <Pressable
-      accessibilityLabel={`${name} ${version}, ${license} license`}
+      accessibilityLabel={i18n.t('settings.licenses.packageLabel', { name, version, license })}
       hasTVPreferredFocus={hasTVPreferredFocus}
       style={({ focused }) => [styles.row, focused && styles.focusedRow]}
     >

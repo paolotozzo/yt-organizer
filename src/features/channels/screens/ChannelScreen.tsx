@@ -25,12 +25,14 @@ import { ChannelPlaylistList } from '@/features/playlists/components/ChannelPlay
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { PagedVideoList } from '@/features/videos/components/PagedVideoList';
 import { colors } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 /**
  * A channel's page: its banner, details and description, then its longer videos, its Shorts
  * (both newest first) or its playlists. The topics bar under the details picks its topics.
  */
 export function ChannelScreen() {
+  const { t } = useTranslation();
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
   const { getAccessToken } = useAuth();
   const { subscribedChannels, library } = useChannelInbox();
@@ -71,7 +73,11 @@ export function ChannelScreen() {
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScreenTopBar
         title={displayedProfile.title}
-        subtitle={topicNames.length > 0 ? `in ${topicNames.join(', ')}` : 'No topic yet'}
+        subtitle={
+          topicNames.length > 0
+            ? t('channels.inTopics', { topics: topicNames.join(', ') })
+            : t('channels.noTopicYet')
+        }
       />
 
       {/* A tab stays mounted once opened, so switching back keeps its data and scroll. */}
@@ -97,7 +103,7 @@ export function ChannelScreen() {
       <TopicsSheet
         isVisible={isTopicsSheetVisible}
         channelIds={channelIds}
-        title={`Topics for ${displayedProfile.title}`}
+        title={t('channels.topicsFor', { channel: displayedProfile.title })}
         onClose={() => setIsTopicsSheetVisible(false)}
       />
       <NavigationBarScrim />

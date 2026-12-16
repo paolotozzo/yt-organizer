@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type InboxHeaderProps = {
   /** A live summary under the title, e.g. how many channels have new uploads. */
@@ -9,10 +10,11 @@ type InboxHeaderProps = {
 
 /** The Channels tab's title. The account menu is on Home. */
 export function InboxHeader({ summary }: InboxHeaderProps) {
+  const { t } = useTranslation();
   return (
     <View style={styles.header}>
       <Text style={styles.title} accessibilityRole="header">
-        Channels
+        {t('navigation.channels')}
       </Text>
       <Text style={styles.summary}>{summary}</Text>
     </View>

@@ -6,6 +6,7 @@ import { formatDuration } from '@/features/videos/videoFormatting';
 import { colors, spacing } from '@/theme/colors';
 
 import { WatchProgressBar } from './WatchProgressBar';
+import { useTranslation } from 'react-i18next';
 
 type UpNextListProps = {
   videos: QueuedVideo[];
@@ -17,6 +18,7 @@ const THUMBNAIL_ASPECT_RATIO = 16 / 9;
 
 /** The next videos of the list the current one was opened from, as compact rows. */
 export function UpNextList({ videos, onVideoPress }: UpNextListProps) {
+  const { t } = useTranslation();
   if (videos.length === 0) {
     return null;
   }
@@ -24,7 +26,7 @@ export function UpNextList({ videos, onVideoPress }: UpNextListProps) {
   return (
     <View style={styles.section}>
       <Text style={styles.heading} accessibilityRole="header">
-        Up next
+        {t('player.upNext')}
       </Text>
       {videos.map((video) => (
         <UpNextRow key={video.videoId} video={video} onPress={() => onVideoPress(video)} />
@@ -34,11 +36,12 @@ export function UpNextList({ videos, onVideoPress }: UpNextListProps) {
 }
 
 function UpNextRow({ video, onPress }: { video: QueuedVideo; onPress: () => void }) {
+  const { t } = useTranslation();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={video.title}
-      accessibilityHint="Plays this video"
+      accessibilityHint={t('player.playsThisVideo')}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressedRow]}
     >

@@ -6,22 +6,21 @@ import { StatusView } from '@/components/StatusView';
 import { colors } from '@/theme/colors';
 
 import { reportError } from './errorReporting';
-
-const RENDER_FAILURE_MESSAGE =
-  'Something went wrong on this screen. Try again, and if it keeps happening, restart VidBento.';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Shown in place of the app when a screen throws while rendering, instead of a blank screen.
  * "Try again" renders the screens again; the error is reported once.
  */
 export function AppErrorScreen({ error, retry }: ErrorBoundaryProps) {
+  const { t } = useTranslation();
   useEffect(() => {
     reportError(error, { area: 'render' });
   }, [error]);
 
   return (
     <View style={styles.screen}>
-      <StatusView status="failed" errorMessage={RENDER_FAILURE_MESSAGE} onRetry={retry} />
+      <StatusView status="failed" errorMessage={t('common.renderFailure')} onRetry={retry} />
     </View>
   );
 }

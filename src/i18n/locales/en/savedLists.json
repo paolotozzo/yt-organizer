@@ -1,0 +1,20 @@
+{
+  "nameField": {
+    "placeholder": "e.g. Watch later, Recipes, Learn Rust",
+    "label": "List name",
+    "empty": "Give the list a name.",
+    "taken": "A list named \"{{name}}\" already exists."
+  },
+  "yourLists": "Your lists",
+  "newListEllipsis": "New list…",
+  "notFoundTitle": "List not found",
+  "notFoundMessage": "This list no longer exists.",
+  "removeFromList": "Remove from list",
+  "deleteTitle": "Delete \"{{name}}\"?",
+  "deleteMessage": "The videos stay on YouTube; only the list goes.",
+  "rename": "Rename list",
+  "delete": "Delete list",
+  "emptyPhone": "Nothing saved here yet. Open a channel and tap the save button beside a video.",
+  "emptyTv": "Nothing saved here yet.",
+  "createAndSave": "Create and save"
+}

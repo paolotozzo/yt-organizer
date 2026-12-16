@@ -8,6 +8,8 @@ import { spacing } from '@/theme/colors';
 
 import { TopicNameStep } from './NewTopicSheet';
 import { TopicChannelPicker } from './TopicChannelPicker';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 type TopicMenuStep =
   | { kind: 'menu' }
@@ -25,6 +27,7 @@ type TopicMenuSheetProps = {
  * that exists. Both end in a list of channels to tick, which is where people expect to find it.
  */
 export function TopicMenuSheet({ isVisible, onClose }: TopicMenuSheetProps) {
+  const { t } = useTranslation();
   const { library } = useChannelInbox();
   const [step, setStep] = useState<TopicMenuStep>({ kind: 'menu' });
 
@@ -39,13 +42,13 @@ export function TopicMenuSheet({ isVisible, onClose }: TopicMenuSheetProps) {
         <>
           <SheetOption
             iconName="folder-plus-outline"
-            label="New topic"
+            label={t('topics.newTopic')}
             tone="accent"
             onPress={() => setStep({ kind: 'naming' })}
           />
           <SheetOption
             iconName="playlist-plus"
-            label="Add channels to a topic"
+            label={t('topics.addChannelsToTopic')}
             isDisabled={library.folders.length === 0}
             onPress={() => setStep({ kind: 'choosingTopic' })}
           />
@@ -84,8 +87,8 @@ export function TopicMenuSheet({ isVisible, onClose }: TopicMenuSheetProps) {
           mode={step.isNewTopic ? 'new' : 'existing'}
           hint={
             step.isNewTopic
-              ? 'Pick a few channels to start. You can add more later.'
-              : `Tick the channels that belong in ${step.folderName}.`
+              ? t('topics.pickChannelsNew')
+              : t('topics.tickChannels', { topic: step.folderName })
           }
           onDone={close}
         />
@@ -97,13 +100,13 @@ export function TopicMenuSheet({ isVisible, onClose }: TopicMenuSheetProps) {
 function describeTitle(step: TopicMenuStep): string {
   switch (step.kind) {
     case 'menu':
-      return 'Topics';
+      return i18n.t('navigation.topics');
     case 'naming':
-      return 'New topic';
+      return i18n.t('topics.newTopic');
     case 'choosingTopic':
-      return 'Add channels to which topic?';
+      return i18n.t('topics.chooseTopic');
     case 'pickingChannels':
-      return `Channels in ${step.folderName}`;
+      return i18n.t('topics.channelsIn', { topic: step.folderName });
   }
 }
 

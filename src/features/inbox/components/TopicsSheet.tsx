@@ -16,6 +16,7 @@ import {
 } from '@/features/folders/topicChecks';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type TopicsSheetProps = {
   isVisible: boolean;
@@ -39,8 +40,9 @@ export function TopicsSheet({
   onApplied,
   onClose,
 }: TopicsSheetProps) {
+  const { t } = useTranslation();
   const [isCreatingTopic, setIsCreatingTopic] = useState(false);
-  const channelsLabel = channelIds.length === 1 ? '1 channel' : `${channelIds.length} channels`;
+  const channelsLabel = t('common.channelCount', { count: channelIds.length });
 
   function close() {
     setIsCreatingTopic(false);
@@ -50,7 +52,11 @@ export function TopicsSheet({
   return (
     <BottomSheet
       isVisible={isVisible}
-      title={isCreatingTopic ? 'New topic' : (title ?? `Topics for ${channelsLabel}`)}
+      title={
+        isCreatingTopic
+          ? t('topics.newTopic')
+          : (title ?? t('channels.topicsFor', { channel: channelsLabel }))
+      }
       onClose={close}
     >
       {/* Mounted only while visible, so every opening starts from the current topics. */}
@@ -85,6 +91,7 @@ function TopicChecklist({
   onApplied,
   onCancel,
 }: TopicChecklistProps) {
+  const { t } = useTranslation();
   const { library, createFolder, changeFolderMemberships } = useChannelInbox();
   const [initialStates] = useState(() => getTopicCheckStates(library, channelIds));
   const [currentStates, setCurrentStates] = useState(initialStates);
@@ -132,7 +139,7 @@ function TopicChecklist({
     return (
       <NameForm
         {...FOLDER_NAME_FIELD}
-        submitLabel="Create"
+        submitLabel={t('common.create')}
         onSubmit={createTopicAndCheckIt}
         onCancel={() => onCreatingTopicChange(false)}
       />
@@ -144,7 +151,7 @@ function TopicChecklist({
       {/* Above the list, not in it, so it stays in view however long the list is. */}
       <SheetOption
         iconName="folder-plus-outline"
-        label="New topic…"
+        label={t('topics.newTopicEllipsis')}
         tone="accent"
         onPress={() => onCreatingTopicChange(true)}
       />
@@ -163,8 +170,8 @@ function TopicChecklist({
         ))}
       </ScrollView>
       <View style={styles.buttons}>
-        <PrimaryButton label="Cancel" variant="outlined" onPress={onCancel} style={styles.button} />
-        <PrimaryButton label="Done" onPress={applyChanges} style={styles.button} />
+        <PrimaryButton label={t('common.cancel')} variant="outlined" onPress={onCancel} style={styles.button} />
+        <PrimaryButton label={t('common.done')} onPress={applyChanges} style={styles.button} />
       </View>
     </View>
   );

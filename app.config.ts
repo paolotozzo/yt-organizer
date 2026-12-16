@@ -112,6 +112,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-web-browser',
     'expo-sqlite',
     'expo-secure-store',
+    // Declares the app's languages, so Android 13+ and iOS offer them in the per-app language
+    // setting. Keep in step with SUPPORTED_LANGUAGES in src/i18n/languages.ts. RTL stays off: no
+    // supported language needs it and the layouts are not built for it.
+    [
+      'expo-localization',
+      { supportedLocales: ['en', 'it', 'es'], supportsRTL: false },
+    ],
     // Lets the player screen rotate while the rest of the app stays portrait.
     ['expo-screen-orientation', { initialOrientation: 'PORTRAIT_UP' }],
     // The YouTube cache outgrew AsyncStorage's 6 MB default on Android with hundreds of channels.

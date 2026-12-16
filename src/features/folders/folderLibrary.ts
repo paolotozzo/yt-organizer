@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/i18n';
+
 /**
  * Pure functions describing how topic folders organize subscribed channels.
  *
@@ -30,8 +32,12 @@ export const MAX_FOLDER_NAME_LENGTH = 40;
 
 /** How the folder name field looks wherever a folder is named. */
 export const FOLDER_NAME_FIELD = {
-  placeholder: 'e.g. Tech, Geopolitics, Health',
-  accessibilityLabel: 'Topic name',
+  get placeholder() {
+    return i18n.t('topics.nameField.placeholder');
+  },
+  get accessibilityLabel() {
+    return i18n.t('topics.nameField.label');
+  },
   maxLength: MAX_FOLDER_NAME_LENGTH,
 } as const;
 
@@ -80,13 +86,13 @@ export function validateFolderName(
   const folderName = proposedName.trim();
 
   if (folderName.length === 0) {
-    return { isValid: false, problem: 'Give the topic a name.' };
+    return { isValid: false, problem: i18n.t('topics.nameField.empty') };
   }
 
   if (folderName.length > MAX_FOLDER_NAME_LENGTH) {
     return {
       isValid: false,
-      problem: `Keep the name under ${MAX_FOLDER_NAME_LENGTH} characters.`,
+      problem: i18n.t('common.nameTooLong', { count: MAX_FOLDER_NAME_LENGTH }),
     };
   }
 
@@ -97,7 +103,7 @@ export function validateFolderName(
   );
 
   if (isNameTaken) {
-    return { isValid: false, problem: `A topic named "${folderName}" already exists.` };
+    return { isValid: false, problem: i18n.t('topics.nameField.taken', { name: folderName }) };
   }
 
   return { isValid: true, folderName };

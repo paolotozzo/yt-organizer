@@ -11,6 +11,8 @@ import { useSavedVideoLists } from '@/features/savedLists/SavedVideoListsProvide
 import type { SavedVideoList } from '@/features/savedLists/savedVideoLists';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { formatVideoCount } from '@/features/videos/components/SaveTargetOption';
+import { useAppLanguage } from '@/i18n/useAppLanguage';
+import { i18n } from '@/i18n/i18n';
 
 /** A list on the Your list screen, whatever it is made of; opening it shows its videos. */
 export type VideoCollection = {
@@ -39,6 +41,7 @@ export function useDeviceCollections(getCoverUrl: GetCoverUrl): {
   const unfinishedVideos = useUnfinishedVideos();
   const { isLoaded: isProgressLoaded } = useWatchProgress();
   const { library, isLibraryLoaded } = useSavedVideoLists();
+  const language = useAppLanguage();
 
   const collections = useMemo(() => {
     const savedLists = library.lists.map((list) => toSavedListCollection(list, getCoverUrl));
@@ -52,7 +55,9 @@ export function useDeviceCollections(getCoverUrl: GetCoverUrl): {
           ),
           ...savedLists,
         ];
-  }, [getCoverUrl, library.lists, unfinishedVideos]);
+    // The language makes the names and counts again when it changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [getCoverUrl, language, library.lists, unfinishedVideos]);
 
   return { collections, isLoaded: isProgressLoaded && isLibraryLoaded };
 }
@@ -64,9 +69,12 @@ export function useDeviceCollections(getCoverUrl: GetCoverUrl): {
 export function useYoutubeCollections() {
   const { getAccessToken } = useAuth();
   const { state, problem, isRefreshing, refresh } = useUserPlaylists(getAccessToken);
+  const language = useAppLanguage();
   const collections = useMemo(
     () => (state.status === 'loaded' ? state.value.map(toYoutubePlaylistCollection) : []),
-    [state],
+    // The language makes the counts again when it changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state, language],
   );
 
   return { collections, state, problem, isRefreshing, refresh };
@@ -78,7 +86,7 @@ function toContinueWatchingCollection(
 ): VideoCollection {
   return {
     key: 'continueWatching',
-    name: 'Continue watching',
+    name: i18n.t('yourList.continueWatching'),
     details: formatVideoCount(videos.length),
     videoCount: videos.length,
     coverUrl: videos.length > 0 ? getCoverUrl(videos[0]) : null,

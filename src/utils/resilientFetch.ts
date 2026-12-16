@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/i18n';
 /**
  * `fetch` with the two safeguards React Native's own lacks: a timeout, so a stalled request on a
  * bad network fails instead of hanging a screen forever, and retries after a short pause for
@@ -16,7 +17,7 @@ const RETRY_JITTER_RATIO = 0.5;
 /** Thrown when a request gets no answer in time. Its message can be shown as is. */
 export class RequestTimeoutError extends Error {
   constructor(url: string) {
-    super('The server took too long to answer. Check your connection and try again.', {
+    super(i18n.t('errors.serverTimedOut'), {
       cause: `No answer from ${new URL(url).host} in time`,
     });
     this.name = 'RequestTimeoutError';

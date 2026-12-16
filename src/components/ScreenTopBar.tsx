@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { IconButton } from '@/components/IconButton';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type ScreenTopBarProps = {
   title: string;
@@ -16,9 +17,10 @@ type ScreenTopBarProps = {
 
 /** Back button, title and optional actions, at the top of pushed screens. */
 export function ScreenTopBar({ title, subtitle, leading, children }: ScreenTopBarProps) {
+  const { t } = useTranslation();
   return (
     <View style={styles.topBar}>
-      <IconButton iconName="arrow-left" accessibilityLabel="Back" onPress={() => router.back()} />
+      <IconButton iconName="arrow-left" accessibilityLabel={t('common.back')} onPress={() => router.back()} />
       {leading}
       <View style={styles.titles}>
         <Text style={styles.title} numberOfLines={1} accessibilityRole="header">

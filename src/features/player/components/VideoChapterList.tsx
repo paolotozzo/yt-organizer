@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { VideoChapter } from '@/features/player/videoChapters';
 import { formatDuration } from '@/features/videos/videoFormatting';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type VideoChapterListProps = {
   chapters: readonly VideoChapter[];
@@ -26,6 +27,7 @@ export function VideoChapterList({
   currentChapterIndex,
   onChapterPress,
 }: VideoChapterListProps) {
+  const { t } = useTranslation();
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function VideoChapterList({
   return (
     <View style={styles.section}>
       <Text style={styles.heading} accessibilityRole="header">
-        Chapters
+        {t('player.chapters')}
       </Text>
       <ScrollView
         ref={scrollViewRef}
@@ -75,13 +77,14 @@ type ChapterCardProps = {
 };
 
 function ChapterCard({ chapter, isCurrent, onPress }: ChapterCardProps) {
+  const { t } = useTranslation();
   const startTime = formatDuration(chapter.startSeconds);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${chapter.title}, at ${startTime}`}
-      accessibilityHint="Plays from this chapter"
+      accessibilityLabel={t('player.chapterAt', { title: chapter.title, time: startTime })}
+      accessibilityHint={t('player.playsFromChapter')}
       accessibilityState={{ selected: isCurrent }}
       onPress={onPress}
       style={({ pressed }) => [

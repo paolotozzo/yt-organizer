@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { IconButton } from '@/components/IconButton';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { colors, spacing } from '@/theme/colors';
+import { i18n } from '@/i18n/i18n';
 
 type ChannelRowProps = {
   channel: SubscribedChannel;
@@ -43,9 +44,11 @@ export const ChannelRow = memo(function ChannelRow({
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
       accessibilityLabel={
-        hasNewItems ? `${channel.title}, ${channel.newItemCount} new` : channel.title
+        hasNewItems
+          ? i18n.t('inbox.channelNewLabel', { channel: channel.title, count: channel.newItemCount })
+          : channel.title
       }
-      accessibilityHint="Long press to select"
+      accessibilityHint={i18n.t('inbox.longPressHint')}
       onPress={() => onPress(channel.channelId)}
       onLongPress={() => onLongPress(channel.channelId)}
       delayLongPress={300}
@@ -78,7 +81,11 @@ export const ChannelRow = memo(function ChannelRow({
         <IconButton
           iconName={isPinned ? 'pin' : 'pin-outline'}
           color={isPinned ? colors.pin : colors.textSecondary}
-          accessibilityLabel={isPinned ? `Unpin ${channel.title}` : `Pin ${channel.title} to the top`}
+          accessibilityLabel={
+            isPinned
+              ? i18n.t('inbox.unpin', { channel: channel.title })
+              : i18n.t('inbox.pin', { channel: channel.title })
+          }
           onPress={() => onTogglePin(channel.channelId, !isPinned)}
         />
       ) : null}

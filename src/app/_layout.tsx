@@ -1,3 +1,6 @@
+// Loads the translations before any screen renders.
+import '@/i18n/i18n';
+
 import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';

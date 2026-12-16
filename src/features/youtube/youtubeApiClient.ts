@@ -4,6 +4,7 @@ import { RequestTimeoutError } from '@/utils/resilientFetch';
 
 import { QUOTA_UNIT_COSTS } from './quotaBudget';
 import { quotaUnitsUsedToday, trySpendQuotaUnits } from './quotaBudgetTracker';
+import { i18n } from '@/i18n/i18n';
 
 const YOUTUBE_DATA_API_BASE_URL = 'https://www.googleapis.com/youtube/v3';
 
@@ -130,7 +131,7 @@ async function requestYoutubeResource(
 
   if (!trySpendQuotaUnits(write ? QUOTA_UNIT_COSTS.write : QUOTA_UNIT_COSTS.read)) {
     throw new YoutubeApiError(
-      "You've reached today's YouTube limit for VidBento. It resets tomorrow.",
+      i18n.t('errors.youtube.appDailyLimit'),
       { reason: APP_DAILY_BUDGET_EXCEEDED_REASON, cause: 'Daily per-account quota budget spent' },
     );
   }
@@ -181,8 +182,8 @@ function reportQuotaError(error: YoutubeApiError, resourcePath: string): void {
 
 function describeUnreachable(error: unknown): string {
   return error instanceof RequestTimeoutError
-    ? 'YouTube took too long to answer. Check your connection and try again.'
-    : 'Could not reach YouTube. Check your connection and try again.';
+    ? i18n.t('errors.youtube.timedOut')
+    : i18n.t('errors.youtube.unreachable');
 }
 
 async function toYoutubeApiError(response: Response): Promise<YoutubeApiError> {
@@ -202,29 +203,29 @@ async function toYoutubeApiError(response: Response): Promise<YoutubeApiError> {
 
 function describeFailure(httpStatus: number, reason: string | undefined, cause: string): string {
   if (httpStatus === 401) {
-    return 'Your Google session expired. Sign out and sign in again.';
+    return i18n.t('errors.youtube.sessionExpired');
   }
 
   switch (reason) {
     case 'quotaExceeded':
     case 'dailyLimitExceeded':
-      return 'The YouTube API quota is used up for today. Try again tomorrow.';
+      return i18n.t('errors.youtube.quotaExceeded');
     case 'accessNotConfigured':
-      return 'The YouTube Data API is not enabled for this app in Google Cloud.';
+      return i18n.t('errors.youtube.apiNotEnabled');
     case 'insufficientPermissions':
     case 'ACCESS_TOKEN_SCOPE_INSUFFICIENT':
-      return 'The app is missing YouTube access. Sign out, sign in again and allow every permission.';
+      return i18n.t('errors.youtube.missingPermissions');
     case 'subscriptionForbidden':
-      return 'Your subscriptions are not accessible for this account.';
+      return i18n.t('errors.youtube.subscriptionsForbidden');
     case 'playlistContainsMaximumNumberOfVideos':
-      return 'That playlist is full.';
+      return i18n.t('errors.youtube.playlistFull');
     case 'playlistOperationUnsupported':
-      return 'YouTube does not let apps change this playlist.';
+      return i18n.t('errors.youtube.playlistUnsupported');
     case 'playlistItemsNotAccessible':
     case 'forbidden':
-      return 'You can only change your own playlists.';
+      return i18n.t('errors.youtube.notYourPlaylist');
     default:
-      return `YouTube returned an error (${cause}).`;
+      return i18n.t('errors.youtube.other', { cause });
   }
 }
 

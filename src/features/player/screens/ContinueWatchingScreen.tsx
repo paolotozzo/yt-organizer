@@ -13,9 +13,11 @@ import type { UnfinishedVideo } from '@/features/player/watchProgress';
 import { formatVideoCount } from '@/features/videos/components/SaveTargetOption';
 import { colors, spacing } from '@/theme/colors';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
+import { useTranslation } from 'react-i18next';
 
 /** Every video started and not finished, last played first. Each can be taken off the list. */
 export function ContinueWatchingScreen() {
+  const { t } = useTranslation();
   const { removeFromContinueWatching } = useWatchProgress();
   const unfinishedVideos = useUnfinishedVideos();
   const playVideo = usePlayVideo();
@@ -37,7 +39,7 @@ export function ContinueWatchingScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScreenTopBar
-        title="Continue watching"
+        title={t('yourList.continueWatching')}
         subtitle={formatVideoCount(unfinishedVideos.length)}
       />
       <FlashList
@@ -54,7 +56,7 @@ export function ContinueWatchingScreen() {
         ListEmptyComponent={
           <ListStatus
             status="empty"
-            message="Videos you start in the app and don’t finish show up here for 30 days."
+            message={t('player.continueEmptyPhone')}
           />
         }
       />

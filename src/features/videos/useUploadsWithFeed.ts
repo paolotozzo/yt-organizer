@@ -12,6 +12,7 @@ import { isChannelVideosPage, type ChannelVideo, type ChannelVideosPage } from '
 import { usePagedVideos, type PagedVideos } from './usePagedVideos';
 import { useVideoLengths } from './useVideoLengths';
 import type { VideoLengthAndShape } from './videoLengthsApi';
+import { i18n } from '@/i18n/i18n';
 
 const NO_IDS: readonly string[] = [];
 
@@ -47,7 +48,7 @@ export function useUploadsWithFeed({
       check: async (cachedPage: ChannelVideosPage) =>
         compareNewestUpload(cachedPage, await feedStore.getFeedNow(feedId)),
       unverifiedMaxAgeMilliseconds: UNVERIFIED_CHANNEL_VIDEOS_MAX_AGE_MILLISECONDS,
-      problemMessage: "Couldn't check for new videos.",
+      problemMessage: i18n.t('errors.checkNewVideos'),
     }),
     [feedId, feedStore],
   );

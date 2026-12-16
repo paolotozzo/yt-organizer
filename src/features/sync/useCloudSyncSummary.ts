@@ -1,7 +1,10 @@
 import { useIsOffline } from '@/features/network/networkStatus';
+import { formatClockTime } from '@/i18n/formatting';
 
 import { useCloudSync, useCloudSyncStatus } from './CloudSyncProvider';
 import type { CloudSyncStatus } from './cloudSyncStatus';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 type CloudSyncSummary = {
   /** Short state for a value column, e.g. "Up to date". */
@@ -14,6 +17,8 @@ type CloudSyncSummary = {
 
 /** How Settings describes sync on this device, shared by the phone and TV layouts. */
 export function useCloudSyncSummary(): CloudSyncSummary {
+  // Describes the state again when the language changes.
+  useTranslation();
   const status = useCloudSyncStatus();
   const isOffline = useIsOffline();
   const { reconnect } = useCloudSync();
@@ -28,45 +33,41 @@ export function describeCloudSync(
 ): CloudSyncSummary {
   if (status.connection === 'connecting') {
     return {
-      stateLabel: 'Connecting…',
-      detail: 'Your data is kept on this device meanwhile.',
+      stateLabel: i18n.t('sync.connecting'),
+      detail: i18n.t('sync.connectingDetail'),
       retry: null,
     };
   }
 
   if (status.connection === 'failed') {
     return {
-      stateLabel: 'Not connected',
+      stateLabel: i18n.t('sync.notConnected'),
       detail: isOffline
-        ? 'Changes stay on this device and sync once you are back online.'
-        : `Couldn't connect (${status.problem ?? 'unknown error'}). Select to try again.`,
+        ? i18n.t('sync.notConnectedOffline')
+        : i18n.t('sync.notConnectedDetail', {
+            problem: status.problem ?? i18n.t('sync.unknownError'),
+          }),
       retry: isOffline ? null : reconnect,
     };
   }
 
   if (status.pendingWriteCount > 0) {
     return {
-      stateLabel: isOffline ? 'Waiting for network' : 'Syncing…',
-      detail: isOffline
-        ? 'Changes are saved on this device and sync once you are back online.'
-        : 'Sending your latest changes to your other devices.',
+      stateLabel: isOffline ? i18n.t('sync.waitingForNetwork') : i18n.t('sync.syncing'),
+      detail: isOffline ? i18n.t('sync.waitingForNetworkDetail') : i18n.t('sync.syncingDetail'),
       retry: null,
     };
   }
 
   if (status.problem) {
-    return { stateLabel: 'Sync problem', detail: status.problem, retry: null };
+    return { stateLabel: i18n.t('sync.problem'), detail: status.problem, retry: null };
   }
 
   return {
-    stateLabel: 'Up to date',
+    stateLabel: i18n.t('sync.upToDate'),
     detail: status.lastSyncedAt
-      ? `Topics, lists, progress and settings match your other devices. Last synced at ${formatTime(status.lastSyncedAt)}.`
-      : 'Topics, lists, progress and settings sync with your other devices.',
+      ? i18n.t('sync.upToDateDetail', { time: formatClockTime(status.lastSyncedAt) })
+      : i18n.t('sync.upToDateNeverSynced'),
     retry: null,
   };
-}
-
-function formatTime(epochMilliseconds: number): string {
-  return new Date(epochMilliseconds).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }

@@ -1,6 +1,7 @@
 import { fetchYoutubeResource } from '@/features/youtube/youtubeApiClient';
 
 import type { SubscribedChannel } from './subscribedChannel';
+import { i18n } from '@/i18n/i18n';
 
 /** The orders subscriptions.list can return. "relevance" is YouTube's engagement ranking. */
 export type SubscriptionListOrder = 'alphabetical' | 'relevance' | 'unread';
@@ -123,7 +124,7 @@ function toSubscribedChannel(subscription: YoutubeSubscriptionResource): Subscri
 
   return {
     channelId,
-    title: snippet.title ?? 'Untitled channel',
+    title: snippet.title ?? i18n.t('common.untitledChannel'),
     description: snippet.description ?? '',
     thumbnailUrl: thumbnails?.medium?.url ?? thumbnails?.default?.url ?? thumbnails?.high?.url ?? null,
     newItemCount: subscription.contentDetails?.newItemCount ?? 0,

@@ -16,8 +16,8 @@ import {
 } from '@/features/yourList/useVideoCollections';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
-
-const NO_DEVICE_LISTS_MESSAGE = 'Videos you start and don’t finish show up here for 30 days.';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 /**
  * Your list on Google TV: every list of videos as a stacked card. First the ones kept on this TV
@@ -26,6 +26,7 @@ const NO_DEVICE_LISTS_MESSAGE = 'Videos you start and don’t finish show up her
  * in them, and they are filled from the phone or on YouTube.
  */
 export function YourListScreen() {
+  const { t } = useTranslation();
   const device = useDeviceCollections(getTvThumbnailUrl);
   const youtube = useYoutubeCollections();
 
@@ -37,9 +38,9 @@ export function YourListScreen() {
       {
         heading: (
           <SectionHeading
-            title="On this TV"
+            title={t('yourList.onThisTv')}
             message={
-              device.isLoaded && deviceCollections.length === 0 ? NO_DEVICE_LISTS_MESSAGE : null
+              device.isLoaded && deviceCollections.length === 0 ? t('yourList.emptyTv') : null
             }
           />
         ),
@@ -49,7 +50,7 @@ export function YourListScreen() {
         heading: (
           <View style={styles.separatedHeading}>
             <SectionHeading
-              title="Your YouTube lists"
+              title={t('yourList.youtubeLists')}
               message={
                 youtubeCollections.length === 0 ? describeMissingPlaylists(youtube.state) : null
               }
@@ -64,7 +65,7 @@ export function YourListScreen() {
         items: youtubeCollections,
       },
     ];
-  }, [device.collections, device.isLoaded, youtube.collections, youtube.problem, youtube.state]);
+  }, [device.collections, device.isLoaded, t, youtube.collections, youtube.problem, youtube.state]);
 
   return (
     <View style={styles.screen}>
@@ -75,7 +76,7 @@ export function YourListScreen() {
         renderItem={(collection, _, itemWidth) => (
           <TvCollectionCard collection={collection} onPress={openCollection} width={itemWidth} />
         )}
-        ListHeaderComponent={<TvScreenHeading title="Your list" />}
+        ListHeaderComponent={<TvScreenHeading title={t('yourList.title')} />}
       />
     </View>
   );
@@ -110,11 +111,11 @@ function describeMissingPlaylists(
 ): string {
   switch (state.status) {
     case 'loading':
-      return 'Loading your playlists…';
+      return i18n.t('yourList.loadingPlaylists');
     case 'failed':
       return state.errorMessage;
     case 'loaded':
-      return 'You have no playlists with videos on YouTube.';
+      return i18n.t('yourList.noPlaylistsWithVideos');
   }
 }
 

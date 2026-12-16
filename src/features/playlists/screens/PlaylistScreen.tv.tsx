@@ -5,9 +5,11 @@ import { TvPagedVideoGrid } from '@/features/videos/components/tv/TvPagedVideoGr
 import { colors } from '@/theme/colors';
 
 import { usePlaylistScreen } from '../usePlaylistScreen';
+import { useTranslation } from 'react-i18next';
 
 /** A channel's playlist or one of the user's own on Google TV, in its own order, as a grid. */
 export function PlaylistScreen() {
+  const { t } = useTranslation();
   const { title, owningChannel, videos, getVideoChannel } = usePlaylistScreen();
 
   return (
@@ -15,7 +17,7 @@ export function PlaylistScreen() {
       <TvPagedVideoGrid
         pagedVideos={videos}
         getVideoChannel={getVideoChannel}
-        emptyMessage="This playlist has no videos to show."
+        emptyMessage={t('playlists.empty')}
         header={<TvScreenHeading title={title} subtitle={owningChannel?.title} />}
       />
     </View>

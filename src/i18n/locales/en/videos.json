@@ -1,0 +1,13 @@
+{
+  "saveTo": "Save to",
+  "playHint": "Plays the video",
+  "liveBadge": "LIVE",
+  "upcomingBadge": "UPCOMING",
+  "newBadge": "NEW",
+  "newVideoLabel": "New: {{title}}, {{channel}}",
+  "viewCount_one": "{{count}} view",
+  "viewCount_other": "{{count}} views",
+  "loading": "Loading videos…",
+  "loadingMore": "Loading more videos…",
+  "createAndSave": "Create and save"
+}

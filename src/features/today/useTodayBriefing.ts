@@ -24,9 +24,12 @@ import {
 import { isHeldBackFromQueue } from './queueHistory';
 import { useQueueHistory } from './useQueueHistory';
 import { useSavedPlan, type SavedPlan } from './useSavedPlan';
+import { i18n } from '@/i18n/i18n';
 
 /** Home's subtitle while there is nothing to report. */
-export const BRIEFING_DESCRIPTION = 'Made from the last two weeks’ uploads in your topics';
+export function describeBriefing(): string {
+  return i18n.t('today.briefingDescription');
+}
 
 /** The budgets offered on the plan card, in minutes. */
 export const DAILY_BUDGET_CHOICES_MINUTES = [15, 30, 60, 90, 120, 150, 180] as const;

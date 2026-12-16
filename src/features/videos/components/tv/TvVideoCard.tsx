@@ -9,6 +9,7 @@ import { formatDuration } from '@/features/videos/videoFormatting';
 import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import { colors } from '@/theme/colors';
 import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { i18n } from '@/i18n/i18n';
 
 export const TV_VIDEO_CARD_WIDTH = 208;
 /**
@@ -51,7 +52,11 @@ export const TvVideoCard = memo(function TvVideoCard({
     <Pressable
       ref={viewRef}
       accessibilityRole="button"
-      accessibilityLabel={`${isNew ? 'New: ' : ''}${video.title}, ${video.channelTitle}`}
+      accessibilityLabel={
+        isNew
+          ? i18n.t('videos.newVideoLabel', { title: video.title, channel: video.channelTitle })
+          : `${video.title}, ${video.channelTitle}`
+      }
       hasTVPreferredFocus={hasTVPreferredFocus}
       onPress={() => onPress(video.videoId)}
       style={[styles.card, { width }]}
@@ -69,7 +74,7 @@ export const TvVideoCard = memo(function TvVideoCard({
               <Text style={styles.duration}>{formatDuration(video.durationSeconds)}</Text>
             ) : null}
             <WatchProgressBar videoId={video.videoId} />
-            {isNew ? <Text style={styles.newBadge}>NEW</Text> : null}
+            {isNew ? <Text style={styles.newBadge}>{i18n.t('videos.newBadge')}</Text> : null}
           </View>
           <Text style={[styles.title, focused && styles.focusedTitle]} numberOfLines={2}>
             {video.title}

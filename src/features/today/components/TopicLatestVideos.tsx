@@ -8,6 +8,8 @@ import type { TopicVideo } from '@/features/topics/topicFeed';
 import { colors, spacing } from '@/theme/colors';
 
 import { buildDescriptionSnippet } from '../descriptionSnippet';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 type TopicLatestVideosProps = {
   topicName: string;
@@ -31,6 +33,7 @@ export function TopicLatestVideos({
   onPressVideo,
   onSeeAll,
 }: TopicLatestVideosProps) {
+  const { t } = useTranslation();
   return (
     <View style={styles.section}>
       <View style={styles.header}>
@@ -39,12 +42,12 @@ export function TopicLatestVideos({
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`See all of ${topicName}`}
+          accessibilityLabel={t('today.seeAllOf', { topic: topicName })}
           onPress={onSeeAll}
           hitSlop={8}
           style={({ pressed }) => pressed && styles.pressed}
         >
-          <Text style={styles.seeAll}>See all</Text>
+          <Text style={styles.seeAll}>{t('today.seeAll')}</Text>
         </Pressable>
       </View>
 
@@ -83,7 +86,7 @@ const LatestVideoRow = memo(function LatestVideoRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${video.title}. ${details}`}
-      accessibilityHint="Plays the video"
+      accessibilityHint={i18n.t('videos.playHint')}
       onPress={() => onPress(video)}
       style={({ pressed }) => [styles.row, pressed && styles.pressedRow]}
     >

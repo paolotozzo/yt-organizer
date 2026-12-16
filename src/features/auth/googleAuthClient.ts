@@ -17,6 +17,7 @@ import type {
 } from './authSession';
 import { calculateScopeCoverage } from './scopeCoverage';
 import { YOUTUBE_SCOPES, YOUTUBE_SCOPE_URLS } from './youtubeScopes';
+import { i18n } from '@/i18n/i18n';
 
 export type GoogleSignInResult =
   | { status: 'signedIn'; session: AuthSession }
@@ -116,7 +117,7 @@ export async function disconnectGoogleAccount(): Promise<void> {
   try {
     await GoogleSignin.revokeAccess();
   } catch (error) {
-    throw new GoogleAuthError("Couldn't reach Google. Check your connection and try again.", {
+    throw new GoogleAuthError(i18n.t('auth.errors.unreachable'), {
       cause: error,
     });
   }
@@ -223,21 +224,18 @@ function buildAuthSession(googleUser: GoogleUser): AuthSession {
 
 function toGoogleAuthError(error: unknown): GoogleAuthError {
   if (!isErrorWithCode(error)) {
-    return new GoogleAuthError('Something went wrong while signing in. Please try again.', {
+    return new GoogleAuthError(i18n.t('auth.errors.generic'), {
       cause: error,
     });
   }
 
   switch (error.code) {
     case statusCodes.IN_PROGRESS:
-      return new GoogleAuthError('A sign-in is already in progress.', { cause: error });
+      return new GoogleAuthError(i18n.t('auth.errors.inProgress'), { cause: error });
     case statusCodes.PLAY_SERVICES_NOT_AVAILABLE:
-      return new GoogleAuthError(
-        'Google Play Services is missing or out of date on this device.',
-        { cause: error },
-      );
+      return new GoogleAuthError(i18n.t('auth.errors.playServices'), { cause: error });
     default:
-      return new GoogleAuthError(`Google sign-in failed (${error.code}). Please try again.`, {
+      return new GoogleAuthError(i18n.t('auth.errors.failedWithCode', { code: error.code }), {
         cause: error,
       });
   }

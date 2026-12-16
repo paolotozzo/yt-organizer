@@ -9,6 +9,7 @@ import {
   parseIsVerticalOrSquare,
   type YoutubePlayerPart,
 } from './videoShape';
+import { i18n } from '@/i18n/i18n';
 
 /**
  * Videos per page, the most YouTube allows. Each page costs 2 quota units whatever its size: one
@@ -152,7 +153,7 @@ function toPlaylistVideo(resource: VideoResource): PlaylistVideo | null {
 
   return {
     videoId: resource.id,
-    title: resource.snippet.title ?? 'Untitled video',
+    title: resource.snippet.title ?? i18n.t('common.untitledVideo'),
     channelId: resource.snippet.channelId,
     channelTitle: resource.snippet.channelTitle ?? '',
     thumbnailUrl: pickThumbnailUrl(resource.snippet.thumbnails),

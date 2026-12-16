@@ -7,12 +7,14 @@ import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { CHANNEL_SORT_ORDERS, type ChannelSortOrder } from '@/features/sorting/channelSorting';
 import type { SortProgress } from '@/features/sorting/useChannelSorting';
 import { colors, spacing } from '@/theme/colors';
+import { Trans, useTranslation } from 'react-i18next';
 
 /**
  * "Sorted by …" control for the channel lists, with the progress of loading the data that
  * order needs. The choice applies to every list and is remembered.
  */
 export function SortPicker() {
+  const { t } = useTranslation();
   const { sortOrder, setSortOrder, sortProgress, sortErrorMessage } = useChannelInbox();
   const [isSheetVisible, setIsSheetVisible] = useState(false);
   const selectedOption = CHANNEL_SORT_ORDERS.find((option) => option.value === sortOrder);
@@ -26,14 +28,18 @@ export function SortPicker() {
     <View style={styles.container}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Sorted by ${selectedOption?.label}. Change sort order`}
+        accessibilityLabel={t('inbox.sort.label', { order: selectedOption?.label })}
         onPress={() => setIsSheetVisible(true)}
         hitSlop={8}
         style={styles.trigger}
       >
         <MaterialCommunityIcons name="sort" size={18} color={colors.textSecondary} />
         <Text style={styles.triggerLabel}>
-          Sorted by <Text style={styles.triggerValue}>{selectedOption?.label}</Text>
+          <Trans
+            i18nKey="inbox.sort.sortedBy"
+            values={{ order: selectedOption?.label }}
+            components={{ value: <Text style={styles.triggerValue} /> }}
+          />
         </Text>
         <MaterialCommunityIcons name="chevron-down" size={18} color={colors.textSecondary} />
         <SortProgressIndicator progress={sortProgress} />
@@ -42,7 +48,7 @@ export function SortPicker() {
 
       <BottomSheet
         isVisible={isSheetVisible}
-        title="Sort channels"
+        title={t('inbox.sort.title')}
         onClose={() => setIsSheetVisible(false)}
       >
         <View style={styles.options}>

@@ -2,6 +2,7 @@ import { fetchYoutubeResource } from '@/features/youtube/youtubeApiClient';
 
 import type { ChannelPlaylist } from './channelPlaylist';
 import type { UserPlaylist } from './userPlaylist';
+import { i18n } from '@/i18n/i18n';
 
 /** The largest page size playlists.list allows. */
 const MAX_RESULTS_PER_PAGE = 50;
@@ -83,7 +84,7 @@ function toUserPlaylist(resource: PlaylistResource): UserPlaylist | null {
 
   return {
     playlistId: resource.id,
-    title: resource.snippet?.title || 'Untitled playlist',
+    title: resource.snippet?.title || i18n.t('common.untitledPlaylist'),
     itemCount: resource.contentDetails?.itemCount ?? 0,
     thumbnailUrl: pickCoverUrl(resource),
     privacyStatus: toPrivacyStatus(resource.status?.privacyStatus),
@@ -97,7 +98,7 @@ function toChannelPlaylist(resource: PlaylistResource): ChannelPlaylist | null {
 
   return {
     playlistId: resource.id,
-    title: resource.snippet?.title || 'Untitled playlist',
+    title: resource.snippet?.title || i18n.t('common.untitledPlaylist'),
     itemCount: resource.contentDetails?.itemCount ?? 0,
     thumbnailUrl: pickCoverUrl(resource),
   };

@@ -27,6 +27,7 @@ import {
 import { useChannelFeedVideos } from '@/features/topics/useChannelFeedVideos';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useTranslation } from 'react-i18next';
 
 type TopicListItem = {
   folder: TopicFolder;
@@ -41,12 +42,13 @@ type TopicListItem = {
  * feeds, in the same order as in the topic.
  */
 export function TopicsScreen() {
+  const { t } = useTranslation();
   const inbox = useChannelInbox();
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
     return (
       <SafeAreaView style={styles.screen}>
-        <StatusView status="loading" message="Loading your topics…" />
+        <StatusView status="loading" message={t('topics.loading')} />
       </SafeAreaView>
     );
   }
@@ -55,6 +57,7 @@ export function TopicsScreen() {
 }
 
 function TopicList() {
+  const { t } = useTranslation();
   const { library, subscribedChannels } = useChannelInbox();
   const { getProgress } = useWatchProgress();
   const [folderIdForActions, setFolderIdForActions] = useState<string | null>(null);
@@ -109,13 +112,13 @@ function TopicList() {
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
         <Text style={styles.title} accessibilityRole="header">
-          Topics
+          {t('navigation.topics')}
         </Text>
         <Text style={styles.subtitle}>
           {describeDataStatus({
             feeds,
             isCheckingForShorts: false,
-            usualText: 'The newest videos of each topic, from all its channels',
+            usualText: t('topics.subtitlePhone'),
             now,
           })}
         </Text>
@@ -142,8 +145,8 @@ function TopicList() {
         ListEmptyComponent={
           <ListStatus
             status="empty"
-            message="Topics group your channels, like Cooking or Tech, and show their newest videos together."
-            action={{ label: 'Create a topic', onPress: () => setIsNewTopicSheetVisible(true) }}
+            message={t('topics.emptyPhone')}
+            action={{ label: t('topics.createTopic'), onPress: () => setIsNewTopicSheetVisible(true) }}
           />
         }
       />

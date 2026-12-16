@@ -2,6 +2,7 @@ import { fetchYoutubeResource, YoutubeApiError } from '@/features/youtube/youtub
 import { parseYoutubeCount } from '@/features/youtube/youtubeCount';
 
 import type { ChannelProfile } from './channelProfile';
+import { i18n } from '@/i18n/i18n';
 
 type YoutubeThumbnails = {
   default?: { url?: string };
@@ -39,7 +40,7 @@ export async function fetchChannelProfile(
   const resource = response.items?.[0];
 
   if (!resource?.id || !resource.snippet) {
-    throw new YoutubeApiError('This channel is no longer available on YouTube.');
+    throw new YoutubeApiError(i18n.t('channels.unavailable'));
   }
 
   return toChannelProfile(resource.id, resource);
@@ -51,7 +52,7 @@ function toChannelProfile(channelId: string, resource: ChannelResource): Channel
 
   return {
     channelId,
-    title: snippet?.title || 'Untitled channel',
+    title: snippet?.title || i18n.t('common.untitledChannel'),
     handle: toHandle(snippet?.customUrl),
     description: snippet?.description?.trim() ?? '',
     avatarUrl:

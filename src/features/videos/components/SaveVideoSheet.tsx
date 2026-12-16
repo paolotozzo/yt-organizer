@@ -10,6 +10,7 @@ import { LIST_NAME_FIELD } from '@/features/savedLists/savedVideoLists';
 import { useVideoListMembership } from '@/features/savedLists/useVideoListMembership';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type SaveVideoSheetProps = {
   /** The video to save; the sheet is hidden while this is null. */
@@ -22,6 +23,7 @@ type SaveVideoSheetProps = {
  * Puts a video in any of the user's own lists (free) and YouTube playlists, or takes it out.
  */
 export function SaveVideoSheet({ video, channel, onClose }: SaveVideoSheetProps) {
+  const { t } = useTranslation();
   const [isCreatingList, setIsCreatingList] = useState(false);
 
   function close() {
@@ -32,7 +34,7 @@ export function SaveVideoSheet({ video, channel, onClose }: SaveVideoSheetProps)
   return (
     <BottomSheet
       isVisible={video !== null}
-      title={isCreatingList ? 'New list' : 'Save to'}
+      title={isCreatingList ? t('yourList.newList') : t('videos.saveTo')}
       onClose={close}
     >
       {/* Mounted only while visible, so playlists load on demand and each video starts fresh. */}
@@ -63,6 +65,7 @@ type NewListFormProps = {
 
 /** Names a new list and saves the video into it straight away. */
 function NewListForm({ video, channel, onDone }: NewListFormProps) {
+  const { t } = useTranslation();
   const { createListWithVideo } = useVideoListMembership(video, channel);
 
   function submit(proposedName: string): NameValidationResult {
@@ -78,7 +81,7 @@ function NewListForm({ video, channel, onDone }: NewListFormProps) {
   return (
     <NameForm
       {...LIST_NAME_FIELD}
-      submitLabel="Create and save"
+      submitLabel={t('savedLists.createAndSave')}
       onSubmit={submit}
       onCancel={onDone}
     />

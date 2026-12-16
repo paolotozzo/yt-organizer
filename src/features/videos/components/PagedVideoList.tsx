@@ -13,6 +13,7 @@ import type { PagedVideos } from '@/features/videos/usePagedVideos';
 import { spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
+import { useTranslation } from 'react-i18next';
 
 type PagedVideoListProps<Video extends ChannelVideo> = {
   pagedVideos: PagedVideos<Video>;
@@ -33,6 +34,7 @@ export function PagedVideoList<Video extends ChannelVideo>({
   emptyMessage,
   header,
 }: PagedVideoListProps<Video>) {
+  const { t } = useTranslation();
   const { state } = pagedVideos;
   const loadedVideos = state.status === 'loaded' ? state.value.videos : null;
   const now = useCurrentTime();
@@ -52,11 +54,11 @@ export function PagedVideoList<Video extends ChannelVideo>({
   const saveAction = useMemo<VideoCardAction>(
     () => ({
       iconName: 'playlist-plus',
-      label: 'Save',
+      label: t('common.save'),
       // VideoCard hands back the video it was given, which is always a Video here.
       onPress: (video) => setVideoToSave(video as Video),
     }),
-    [],
+    [t],
   );
 
   return (

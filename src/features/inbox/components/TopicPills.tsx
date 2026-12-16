@@ -11,6 +11,7 @@ import {
   type ChannelFilter,
 } from '@/features/inbox/channelFilter';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type TopicPillsProps = {
   folders: readonly TopicFolder[];
@@ -37,11 +38,12 @@ export function TopicPills({
   onFolderLongPress,
   onCreateFolder,
 }: TopicPillsProps) {
+  const { t } = useTranslation();
   return (
     <View style={styles.container}>
-      <FilterPillRow accessibilityLabel="Topics" contentContainerStyle={styles.rowClearOfButton}>
+      <FilterPillRow accessibilityLabel={t('navigation.topics')} contentContainerStyle={styles.rowClearOfButton}>
         <FilterPill
-          label="All"
+          label={t('inbox.filterAll')}
           isSelected={isSameChannelFilter(selectedFilter, ALL_CHANNELS_FILTER)}
           onPress={() => onSelect(ALL_CHANNELS_FILTER)}
         />
@@ -56,13 +58,13 @@ export function TopicPills({
               isSelected={isSameChannelFilter(selectedFilter, folderFilter)}
               onPress={() => onSelect(folderFilter)}
               onLongPress={() => onFolderLongPress(folder.id)}
-              accessibilityHint="Long press for topic options"
+              accessibilityHint={t('inbox.topicPillHint')}
             />
           );
         })}
         {hasUnassignedPill ? (
           <FilterPill
-            label="Unassigned"
+            label={t('inbox.filterUnassigned')}
             isSelected={isSameChannelFilter(selectedFilter, UNASSIGNED_FILTER)}
             onPress={() => onSelect(UNASSIGNED_FILTER)}
           />
@@ -80,7 +82,7 @@ export function TopicPills({
         <View style={styles.newFolderButtonContainer}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Create a topic"
+            accessibilityLabel={t('topics.createTopic')}
             onPress={onCreateFolder}
             style={({ pressed }) => [styles.newFolderButton, pressed && styles.pressedButton]}
           >

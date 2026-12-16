@@ -6,6 +6,7 @@ import type { IconName } from '@/components/IconButton';
 import { colors } from '@/theme/colors';
 
 import { usePhoneTabBarSafeAreaStyle } from './usePhoneTabBarSafeAreaStyle';
+import { useTranslation } from 'react-i18next';
 
 /**
  * The bottom navigation, with the same sections as the TV's side menu: Home (what to watch now),
@@ -14,6 +15,7 @@ import { usePhoneTabBarSafeAreaStyle } from './usePhoneTabBarSafeAreaStyle';
  * cover the bar.
  */
 export function MainTabsLayout() {
+  const { t } = useTranslation();
   const tabBarSafeAreaStyle = usePhoneTabBarSafeAreaStyle();
 
   return (
@@ -32,28 +34,28 @@ export function MainTabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: t('navigation.home'),
           tabBarIcon: renderTabIcon('home-variant', 'home-variant-outline'),
         }}
       />
       <Tabs.Screen
         name="channel-browser"
         options={{
-          title: 'Channels',
+          title: t('navigation.channels'),
           tabBarIcon: renderTabIcon('account-box-multiple', 'account-box-multiple-outline'),
         }}
       />
       <Tabs.Screen
         name="topics"
         options={{
-          title: 'Topics',
+          title: t('navigation.topics'),
           tabBarIcon: renderTabIcon('folder-play', 'folder-play-outline'),
         }}
       />
       <Tabs.Screen
         name="your-list"
         options={{
-          title: 'Your list',
+          title: t('navigation.yourList'),
           tabBarIcon: renderTabIcon('bookmark-multiple', 'bookmark-multiple-outline'),
         }}
       />

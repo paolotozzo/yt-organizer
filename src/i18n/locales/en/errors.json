@@ -1,0 +1,27 @@
+{
+  "loadChannelPlaylists": "Could not load the playlists. Pull down to try again.",
+  "loadYourPlaylists": "Could not load your playlists.",
+  "loadSubscriptions": "Could not load your subscriptions. Pull down to try again.",
+  "loadVideos": "Could not load the videos. Pull down to try again.",
+  "loadMoreVideos": "Could not load more videos.",
+  "checkNewVideos": "Couldn't check for new videos.",
+  "loadSortOrder": "Could not load the sort order from YouTube. Pull down to try again.",
+  "checkPlaylist": "Could not check the playlist.",
+  "loadChannelDetails": "Could not load the channel details.",
+  "pleaseTryAgain": "Please try again.",
+  "youtube": {
+    "appDailyLimit": "You've reached today's YouTube limit for VidBento. It resets tomorrow.",
+    "timedOut": "YouTube took too long to answer. Check your connection and try again.",
+    "unreachable": "Could not reach YouTube. Check your connection and try again.",
+    "sessionExpired": "Your Google session expired. Sign out and sign in again.",
+    "quotaExceeded": "The YouTube API quota is used up for today. Try again tomorrow.",
+    "apiNotEnabled": "The YouTube Data API is not enabled for this app in Google Cloud.",
+    "missingPermissions": "The app is missing YouTube access. Sign out, sign in again and allow every permission.",
+    "subscriptionsForbidden": "Your subscriptions are not accessible for this account.",
+    "playlistFull": "That playlist is full.",
+    "playlistUnsupported": "YouTube does not let apps change this playlist.",
+    "notYourPlaylist": "You can only change your own playlists.",
+    "other": "YouTube returned an error ({{cause}})."
+  },
+  "serverTimedOut": "The server took too long to answer. Check your connection and try again."
+}

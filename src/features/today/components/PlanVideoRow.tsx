@@ -9,6 +9,7 @@ import { formatMinutes } from '@/features/videos/videoFormatting';
 import { colors, spacing } from '@/theme/colors';
 
 import type { PlanItem } from '../dailyPlan';
+import { i18n } from '@/i18n/i18n';
 
 
 type PlanVideoRowProps = {
@@ -49,7 +50,7 @@ export const PlanVideoRow = memo(function PlanVideoRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${video.title}. ${[topicName, details].filter(Boolean).join(', ')}`}
-      accessibilityHint="Plays the video"
+      accessibilityHint={i18n.t('videos.playHint')}
       onPress={() => onPress(item)}
       style={({ pressed }) => [
         styles.row,
@@ -89,7 +90,7 @@ export const PlanVideoRow = memo(function PlanVideoRow({
 
       <IconButton
         iconName="close"
-        accessibilityLabel={`Not for me: remove ${video.title} from your queue`}
+        accessibilityLabel={i18n.t('today.notForMe', { title: video.title })}
         onPress={() => onRemove(item)}
       />
     </Pressable>

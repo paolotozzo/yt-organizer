@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/i18n';
+
 /**
  * Saving the user's own data (topics, lists, progress, settings) can fail, for example when
  * the device is out of space. The failure must reach the person instead of a console warning,
@@ -35,14 +37,16 @@ export function shouldAlertSaveFailure(lastAlertAt: number | null, now: number):
   return lastAlertAt === null || now - lastAlertAt >= SAVE_FAILURE_ALERT_PAUSE_MILLISECONDS;
 }
 
-export function describeSaveFailure({ dataDescription }: SaveFailure): {
+/**
+ * The alert names no data: which store failed (`dataDescription`) goes to the log, since its
+ * English name doesn't fit into the translated sentence.
+ */
+export function describeSaveFailure(_failure: SaveFailure): {
   title: string;
   message: string;
 } {
   return {
-    title: 'Changes not saved',
-    message:
-      `VidBento couldn't save your ${dataDescription} on this device, so your latest ` +
-      'changes may be lost when the app closes. Free up some storage, then try again.',
+    title: i18n.t('userData.saveFailedTitle'),
+    message: i18n.t('userData.saveFailedMessage'),
   };
 }

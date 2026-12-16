@@ -27,6 +27,7 @@ import { formatTimeAgo } from '@/features/sorting/formatRelativeTime';
 import { formatCompactCount } from '@/features/videos/videoFormatting';
 import { colors } from '@/theme/colors';
 import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { i18n } from '@/i18n/i18n';
 
 type TvPlayerControlStripProps = {
   video: QueuedVideo;
@@ -145,7 +146,7 @@ export const TvPlayerControlStrip = memo(function TvPlayerControlStrip({
         <View style={styles.buttonGroup}>
           <ControlButton
             iconName="skip-previous"
-            label="Previous video"
+            label={i18n.t('player.previousVideo')}
             onPress={onPrevious}
             upTarget={progressBarTag}
             downTarget={currentChapterTag}
@@ -159,7 +160,7 @@ export const TvPlayerControlStrip = memo(function TvPlayerControlStrip({
           />
           <ControlButton
             iconName="skip-next"
-            label="Next video"
+            label={i18n.t('player.nextVideo')}
             onPress={onNext}
             upTarget={progressBarTag}
             downTarget={currentChapterTag}
@@ -168,16 +169,16 @@ export const TvPlayerControlStrip = memo(function TvPlayerControlStrip({
         <View style={styles.buttonGroup}>
           <ControlButton
             iconName="playlist-plus"
-            label="Save to a list or playlist"
-            caption="Save to"
+            label={i18n.t('player.saveLabel')}
+            caption={i18n.t('videos.saveTo')}
             onPress={onSave}
             upTarget={progressBarTag}
             downTarget={currentChapterTag}
           />
           <ControlButton
             iconName="text-box-outline"
-            label="Show the description"
-            caption="Description"
+            label={i18n.t('player.showDescription')}
+            caption={i18n.t('player.description')}
             onPress={onShowDescription}
             upTarget={progressBarTag}
             downTarget={currentChapterTag}
@@ -192,16 +193,16 @@ export const TvPlayerControlStrip = memo(function TvPlayerControlStrip({
         <View style={styles.buttonGroup}>
           <ControlButton
             iconName="share-variant-outline"
-            label="Share the video"
-            caption="Share"
+            label={i18n.t('player.shareLabel')}
+            caption={i18n.t('player.share')}
             onPress={onShare}
             upTarget={progressBarTag}
             downTarget={currentChapterTag}
           />
           <ControlButton
             iconName="open-in-new"
-            label="Open in the YouTube app"
-            caption="YouTube"
+            label={i18n.t('player.openInYoutubeApp')}
+            caption={i18n.t('player.youtube')}
             onPress={onOpenInYoutube}
             upTarget={progressBarTag}
             downTarget={currentChapterTag}
@@ -257,7 +258,7 @@ function PlayPauseButton({ statusStore, ...buttonProps }: StatusButtonProps) {
     <ControlButton
       {...buttonProps}
       iconName={isPlaying ? 'pause' : 'play'}
-      label={isPlaying ? 'Pause' : 'Play'}
+      label={isPlaying ? i18n.t('player.pause') : i18n.t('player.play')}
     />
   );
 }
@@ -270,8 +271,12 @@ function SettingsButton({ statusStore, ...buttonProps }: StatusButtonProps) {
     <ControlButton
       {...buttonProps}
       iconName="cog-outline"
-      label={`Player settings, speed ${formatPlaybackRate(playbackRate)}`}
-      caption={playbackRate === NORMAL_PLAYBACK_RATE ? 'Settings' : formatPlaybackRate(playbackRate)}
+      label={i18n.t('player.settingsLabel', { speed: formatPlaybackRate(playbackRate) })}
+      caption={
+        playbackRate === NORMAL_PLAYBACK_RATE
+          ? i18n.t('player.settings')
+          : formatPlaybackRate(playbackRate)
+      }
     />
   );
 }
@@ -339,7 +344,12 @@ const ControlButton = memo(function ControlButton({
 function describeVideo(video: QueuedVideo, now: number): string {
   return [
     video.channelTitle,
-    video.viewCount !== null ? `${formatCompactCount(video.viewCount)} views` : null,
+    video.viewCount !== null
+      ? i18n.t('player.statistics.views', {
+          count: video.viewCount,
+          formattedCount: formatCompactCount(video.viewCount),
+        })
+      : null,
     formatTimeAgo(video.publishedAt, now),
   ]
     .filter(Boolean)

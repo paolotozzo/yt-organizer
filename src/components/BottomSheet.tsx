@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme/colors';
 import { useKeyboardHeight } from '@/utils/useKeyboardHeight';
+import { useTranslation } from 'react-i18next';
 
 type BottomSheetProps = PropsWithChildren<{
   isVisible: boolean;
@@ -16,6 +17,7 @@ type BottomSheetProps = PropsWithChildren<{
  * closes it.
  */
 export function BottomSheet({ isVisible, title, onClose, children }: BottomSheetProps) {
+  const { t } = useTranslation();
   const safeAreaInsets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardHeight();
   // The modal draws edge to edge, so Android does not shrink it for the keyboard: lift the
@@ -35,7 +37,7 @@ export function BottomSheet({ isVisible, title, onClose, children }: BottomSheet
         <Pressable
           style={styles.scrim}
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t('common.close')}
           onPress={onClose}
         />
         <View style={[styles.sheet, { paddingBottom: bottomInset + spacing.medium }]}>

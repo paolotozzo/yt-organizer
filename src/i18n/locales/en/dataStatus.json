@@ -1,0 +1,12 @@
+{
+  "checkingShorts": "Checking new videos for Shorts…",
+  "checkingUploads_one": "Checking new uploads… {{checkedCount}} of {{count}} channel",
+  "checkingUploads_other": "Checking new uploads… {{checkedCount}} of {{count}} channels",
+  "uncheckedChannels_one": "{{count}} channel couldn't be checked, trying again soon",
+  "uncheckedChannels_other": "{{count}} channels couldn't be checked, trying again soon",
+  "refreshFailed": {
+    "videos": "Couldn't refresh. Showing videos from {{time}}.",
+    "playlists": "Couldn't refresh. Showing playlists from {{time}}.",
+    "channels": "Couldn't refresh. Showing channels from {{time}}."
+  }
+}

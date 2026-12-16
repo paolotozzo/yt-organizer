@@ -2,6 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, spacing } from '@/theme/colors';
+import { i18n } from '@/i18n/i18n';
 
 type SaveTargetOptionProps = {
   title: string;
@@ -52,7 +53,7 @@ export function SaveTargetOption({
 }
 
 export function formatVideoCount(videoCount: number): string {
-  return videoCount === 1 ? '1 video' : `${videoCount} videos`;
+  return i18n.t('common.videoCount', { count: videoCount });
 }
 
 const CHECKBOX_SIZE = 24;

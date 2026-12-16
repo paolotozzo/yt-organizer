@@ -11,6 +11,7 @@ import type { PagedVideos } from '@/features/videos/usePagedVideos';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 import { TvVideoGrid, type TvVideoGridProps } from './TvVideoGrid';
+import { useTranslation } from 'react-i18next';
 
 type TvPagedVideoGridProps<Video extends ChannelVideo> = Omit<
   TvVideoGridProps,
@@ -32,6 +33,7 @@ export function TvPagedVideoGrid<Video extends ChannelVideo>({
   horizontalPadding = tvSpacing.screenHorizontal,
   ...gridProps
 }: TvPagedVideoGridProps<Video>) {
+  const { t } = useTranslation();
   const { state, isLoadingMore, loadMore } = pagedVideos;
 
   const queue = useMemo<QueuedVideo[]>(
@@ -46,7 +48,7 @@ export function TvPagedVideoGrid<Video extends ChannelVideo>({
     return state.status === 'failed' ? (
       <StatusView status="failed" errorMessage={state.errorMessage} onRetry={pagedVideos.refresh} />
     ) : (
-      <TvLoadingMessage message="Loading videos…" horizontalPadding={horizontalPadding} />
+      <TvLoadingMessage message={t('videos.loading')} horizontalPadding={horizontalPadding} />
     );
   }
 
@@ -68,7 +70,7 @@ export function TvPagedVideoGrid<Video extends ChannelVideo>({
       // Below the last row while the next page loads, so reaching the end shows more is coming.
       footer={
         isLoadingMore ? (
-          <TvLoadingMessage message="Loading more videos…" horizontalPadding={0} />
+          <TvLoadingMessage message={t('videos.loadingMore')} horizontalPadding={0} />
         ) : null
       }
       onEndReached={state.value.nextPageToken ? loadMore : undefined}

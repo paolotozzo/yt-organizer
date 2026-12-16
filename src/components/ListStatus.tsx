@@ -2,6 +2,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type ListStatusProps =
   | { status: 'loading' }
@@ -15,6 +16,7 @@ type ListStatusProps =
 
 /** Loading, error or empty state shown inside a list, under its header. */
 export function ListStatus(props: ListStatusProps) {
+  const { t } = useTranslation();
   switch (props.status) {
     case 'loading':
       return (
@@ -26,7 +28,7 @@ export function ListStatus(props: ListStatusProps) {
       return (
         <View style={styles.container}>
           <Text style={styles.errorMessage}>{props.errorMessage}</Text>
-          <PrimaryButton label="Try again" onPress={props.onRetry} />
+          <PrimaryButton label={t('common.tryAgain')} onPress={props.onRetry} />
         </View>
       );
     case 'empty':

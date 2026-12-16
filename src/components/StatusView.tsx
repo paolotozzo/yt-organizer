@@ -2,6 +2,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type StatusViewProps =
   | { status: 'loading'; message: string }
@@ -9,6 +10,7 @@ type StatusViewProps =
 
 /** Full-screen loading or error state, shown before a screen's data is ready. */
 export function StatusView(props: StatusViewProps) {
+  const { t } = useTranslation();
   if (props.status === 'loading') {
     return (
       <View style={styles.container}>
@@ -21,7 +23,7 @@ export function StatusView(props: StatusViewProps) {
   return (
     <View style={styles.container}>
       <Text style={styles.errorMessage}>{props.errorMessage}</Text>
-      <PrimaryButton label="Try again" onPress={props.onRetry} />
+      <PrimaryButton label={t('common.tryAgain')} onPress={props.onRetry} />
     </View>
   );
 }

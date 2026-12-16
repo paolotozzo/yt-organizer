@@ -31,6 +31,8 @@ import { PagedVideoList } from '@/features/videos/components/PagedVideoList';
 import type { PagedVideos } from '@/features/videos/usePagedVideos';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 /**
  * A topic's feed: the newest uploads of all its channels, newest first, from their free RSS
@@ -38,6 +40,7 @@ import { useCurrentTime } from '@/utils/useCurrentTime';
  * play in the app with the visible feed as "Up next".
  */
 export default function TopicFeedScreen() {
+  const { t } = useTranslation();
   const { folderId } = useLocalSearchParams<{ folderId: string }>();
   const { library } = useChannelInbox();
   const folder = findFolder(library, folderId);
@@ -45,8 +48,8 @@ export default function TopicFeedScreen() {
   if (!folder) {
     return (
       <SafeAreaView style={styles.screen}>
-        <ScreenTopBar title="Topic not found" />
-        <Text style={styles.hint}>This topic no longer exists.</Text>
+        <ScreenTopBar title={t('topics.feed.notFoundTitle')} />
+        <Text style={styles.hint}>{t('topics.feed.notFoundMessage')}</Text>
       </SafeAreaView>
     );
   }
@@ -55,6 +58,7 @@ export default function TopicFeedScreen() {
 }
 
 function TopicFeed({ folder }: { folder: TopicFolder }) {
+  const { t } = useTranslation();
   const { library, subscribedChannels } = useChannelInbox();
   const { getProgress } = useWatchProgress();
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
@@ -124,8 +128,8 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
             <View style={styles.toggles}>
               <HideShortsToggle />
               <LabeledSwitch
-                label="Hide watched"
-                accessibilityLabel="Hide watched videos"
+                label={t('topics.feed.hideWatched')}
+                accessibilityLabel={t('topics.feed.hideWatchedLabel')}
                 isOn={hideWatched.value}
                 onToggle={hideWatched.setValue}
               />
@@ -149,6 +153,7 @@ function useTopicFeedAsPagedVideos(
   channelIds: readonly string[],
   isCheckingLengths: boolean,
 ): PagedVideos<TopicVideo> {
+  const { t } = useTranslation();
   const { hasReadCache, checkProgress, unavailableChannelCount, isRefreshing, refresh } = feeds;
   const channelCount = channelIds.length;
   const hasNoVideosYet = !channelIds.some((channelId) => feeds.videosByChannelId.has(channelId));
@@ -166,7 +171,7 @@ function useTopicFeedAsPagedVideos(
         : haveAllFeedsFailed
           ? {
               status: 'failed',
-              errorMessage: "Couldn't load the uploads of this topic's channels.",
+              errorMessage: t('topics.feed.loadFailed'),
             }
           : { status: 'loaded', value: { videos: visibleVideos, nextPageToken: null } },
       isRefreshing,
@@ -186,6 +191,7 @@ function useTopicFeedAsPagedVideos(
     isCheckingLengths,
     isRefreshing,
     refresh,
+    t,
     unavailableChannelCount,
     visibleVideos,
   ]);
@@ -214,11 +220,11 @@ function useVideoChannelLookup(
 }
 
 function describeChannelCount(channelCount: number): string {
-  return channelCount === 1 ? '1 channel' : `${channelCount} channels`;
+  return i18n.t('common.channelCount', { count: channelCount });
 }
 
 function describeVideoCount(videoCount: number): string {
-  return videoCount === 1 ? '1 video' : `${videoCount} videos`;
+  return i18n.t('common.videoCount', { count: videoCount });
 }
 
 function describeEmptyFeed(
@@ -227,20 +233,20 @@ function describeEmptyFeed(
   isHidingShorts: boolean,
 ): string {
   if (channelCount === 0) {
-    return 'No channels in this topic yet. In Channels, long press channels and tap Topics… to add them.';
+    return i18n.t('topics.feed.emptyNoChannels');
   }
 
   if (isHidingWatched && isHidingShorts) {
-    return 'Nothing left to show. Turn off Hide watched or Hide Shorts to see more.';
+    return i18n.t('topics.feed.emptyAllHidden');
   }
 
   if (isHidingWatched) {
-    return 'You have watched everything here. Turn off Hide watched to see it again.';
+    return i18n.t('topics.feed.emptyAllWatched');
   }
 
   return isHidingShorts
-    ? 'Only Shorts here. Turn off Hide Shorts to see them.'
-    : 'No uploads found for these channels.';
+    ? i18n.t('topics.feed.emptyOnlyShorts')
+    : i18n.t('topics.feed.emptyNoUploads');
 }
 
 const styles = StyleSheet.create({

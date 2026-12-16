@@ -1,12 +1,13 @@
+import { i18n } from '@/i18n/i18n';
+
 /** ["Tech"] -> "Tech", ["Tech", "Health", "News"] -> "Tech, Health and News". */
 export function joinNames(names: readonly string[]): string {
   if (names.length <= 1) {
     return names[0] ?? '';
   }
 
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-}
-
-export function describeCount(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
+  return i18n.t('common.listAnd', {
+    items: names.slice(0, -1).join(', '),
+    last: names[names.length - 1],
+  });
 }

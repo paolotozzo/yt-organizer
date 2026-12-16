@@ -54,6 +54,8 @@ import { tvSpacing } from '@/theme/tvTheme';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 import { useSettledValue } from '@/utils/useSettledValue';
 import { useStableCallback } from '@/utils/useStableCallback';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 /**
  * How long the focus rests on a channel, or the list changes, before its videos load. Moving
@@ -87,10 +89,11 @@ const SLIDE_MILLISECONDS = 200;
  * - Back steps out: from the page to its row in the list, then to the menu, then out of the app.
  */
 export function ChannelBrowserScreen() {
+  const { t } = useTranslation();
   const inbox = useChannelInbox();
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
-    return <StatusView status="loading" message="Loading your subscriptions…" />;
+    return <StatusView status="loading" message={t('inbox.loadingSubscriptions')} />;
   }
 
   if (inbox.subscriptionsState.status === 'failed') {
@@ -110,6 +113,7 @@ export function ChannelBrowserScreen() {
 type RowFocus = { listKey: string; channelId: string | null };
 
 function ChannelBrowser() {
+  const { t } = useTranslation();
   const { library, subscribedChannels, subscriptionsProblem, sortErrorMessage } = useChannelInbox();
   const playVideo = usePlayVideo();
   const now = useCurrentTime();
@@ -331,7 +335,9 @@ function ChannelBrowser() {
           selectedChannelId={focusedChannelId}
           onFocusRow={focusRow}
           onPressRow={enterRowPage}
-          emptyMessage={isSearchingByName ? 'No channel matches your search.' : 'No channels here.'}
+          emptyMessage={
+            isSearchingByName ? t('inbox.tv.noSearchMatch') : t('inbox.tv.noChannelsHere')
+          }
           onFocusEnter={() => {
             isListFocusedRef.current = true;
             slideListIn();
@@ -367,7 +373,7 @@ function ChannelBrowser() {
               />
             ) : (
               <TvLoadingMessage
-                message={`Loading ${focusedChannel.title}…`}
+                message={t('inbox.tv.loadingChannel', { channel: focusedChannel.title })}
                 horizontalPadding={PANE_PADDING_HORIZONTAL}
               />
             )
@@ -457,7 +463,7 @@ function describeLatestUploadsPanel(
   if (!isLatestUploadsCurrent || !latestUploads.feeds.hasReadRequestedChannels) {
     return {
       videos: null,
-      statusMessage: 'Loading videos…',
+      statusMessage: i18n.t('videos.loading'),
       subtitle,
       isSettledWithoutVideos: false,
     };
@@ -469,10 +475,10 @@ function describeLatestUploadsPanel(
     videos: latestUploads.videos,
     statusMessage:
       channelCount === 0
-        ? 'No channels to gather uploads from. Open a channel and choose Topics to add it to one.'
+        ? i18n.t('inbox.tv.noChannelsToGather')
         : isStillLoading
-          ? 'Checking your channels for new uploads…'
-          : 'No recent uploads here.',
+          ? i18n.t('inbox.tv.checkingUploads')
+          : i18n.t('inbox.tv.noRecentUploads'),
     subtitle,
     isSettledWithoutVideos: latestUploads.videos.length === 0 && !isStillLoading,
   };
@@ -510,7 +516,7 @@ function buildTopicChoices(
       ? [
           {
             key: UNASSIGNED_TOPIC_KEY,
-            label: 'Unassigned',
+            label: i18n.t('inbox.filterUnassigned'),
             channelCount: unassignedChannelCount,
             hasNewUploads: hasUnassignedNewUploads,
           },
@@ -523,7 +529,7 @@ function buildTopicChoices(
 function describeTopics(library: FolderLibrary, topicKeys: readonly string[]): string | null {
   const names = topicKeys.map((topicKey) =>
     topicKey === UNASSIGNED_TOPIC_KEY
-      ? 'Unassigned'
+      ? i18n.t('inbox.filterUnassigned')
       : (findFolder(library, topicKey)?.name ?? topicKey),
   );
 
@@ -531,7 +537,9 @@ function describeTopics(library: FolderLibrary, topicKeys: readonly string[]): s
     return null;
   }
 
-  return names.length <= 2 ? names.join(', ') : `${names.length} topics`;
+  return names.length <= 2
+    ? names.join(', ')
+    : i18n.t('inbox.tv.topicCount', { count: names.length });
 }
 
 /** "“news” in Money", "“news”" or "Money, Tech", then "3 of 240 channels". */
@@ -541,16 +549,25 @@ function describeActiveSearch(
   listedChannelCount: number,
   allChannelCount: number,
 ): TvActiveSearch {
-  const keywords = query === '' ? null : `“${query}”`;
+  const keywords = query === '' ? null : i18n.t('inbox.tv.quotedQuery', { query });
+  const title =
+    keywords !== null && topicsName !== null
+      ? i18n.t('inbox.tv.queryInTopics', { query: keywords, topics: topicsName })
+      : (keywords ?? topicsName ?? '');
 
   return {
-    title: [keywords, topicsName].filter((part) => part !== null).join(' in '),
-    subtitle: `${listedChannelCount} of ${allChannelCount} channels`,
+    title,
+    subtitle: i18n.t('inbox.tv.listedOfAll', {
+      listedCount: listedChannelCount,
+      count: allChannelCount,
+    }),
   };
 }
 
 function describeLatestUploadsTitle(topicsName: string | null): string {
-  return topicsName ? `New in ${topicsName}` : 'New in topics';
+  return topicsName
+    ? i18n.t('inbox.tv.newIn', { topics: topicsName })
+    : i18n.t('inbox.tv.newInTopics');
 }
 
 /** "From 6 channels · 4 new this week", unless there is something to report. */
@@ -560,12 +577,15 @@ function describeLatestUploadsSubtitle(
   latestUploads: TvLatestUploads,
   now: number,
 ): string {
-  const channels = channelCount === 1 ? 'From 1 channel' : `From ${channelCount} channels`;
+  const channels = i18n.t('inbox.tv.fromChannels', { count: channelCount });
 
   return describeDataStatus({
     feeds: latestUploads.feeds,
     isCheckingForShorts: latestUploads.isCheckingLengths,
-    usualText: newThisWeekCount > 0 ? `${channels} · ${newThisWeekCount} new this week` : channels,
+    usualText:
+      newThisWeekCount > 0
+        ? i18n.t('inbox.tv.withNewThisWeek', { channels, count: newThisWeekCount })
+        : channels,
     now,
   });
 }

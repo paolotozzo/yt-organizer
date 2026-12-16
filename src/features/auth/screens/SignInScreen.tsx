@@ -10,31 +10,27 @@ import {
 } from '@/features/settings/settingsLinks';
 import { colors, spacing } from '@/theme/colors';
 import { openWebPage } from '@/utils/openWebPage';
+import type { ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 
 export function SignInScreen() {
+  const { t } = useTranslation();
   const { status, errorMessage, signIn } = useAuth();
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.hero}>
         <Text style={styles.title}>VidBento</Text>
-        <Text style={styles.subtitle}>
-          Organize the channels you follow into topics, and catch up on their newest videos.
-        </Text>
+        <Text style={styles.subtitle}>{t('auth.signIn.subtitlePhone')}</Text>
       </View>
 
       <View style={styles.footer}>
-        <Text style={styles.permissionsNote}>
-          Google will ask you to let VidBento see your YouTube account, so it can list the
-          channels you follow and your playlists, and manage it, so it can add a video to your
-          playlists or take it out when you ask. VidBento never posts, comments or subscribes on
-          YouTube.
-        </Text>
+        <Text style={styles.permissionsNote}>{t('auth.signIn.permissionsPhone')}</Text>
 
         {errorMessage ? <Text style={styles.errorMessage}>{errorMessage}</Text> : null}
 
         <PrimaryButton
-          label="Continue with Google"
+          label={t('auth.signIn.continueWithGoogle')}
           onPress={signIn}
           isLoading={status === 'signingIn'}
         />
@@ -52,18 +48,23 @@ export function SignInScreen() {
 function LegalAgreementNote() {
   return (
     <Text style={styles.legalNote}>
-      By continuing, you agree to the VidBento{' '}
-      <LegalLink label="Terms of use" url={TERMS_OF_USE_URL} /> and{' '}
-      <LegalLink label="Privacy policy" url={PRIVACY_POLICY_URL} />, and to the{' '}
-      <LegalLink label="YouTube Terms of Service" url={YOUTUBE_TERMS_OF_SERVICE_URL} />.
+      <Trans
+        i18nKey="auth.signIn.legalPhone"
+        components={{
+          terms: <LegalLink url={TERMS_OF_USE_URL} />,
+          privacy: <LegalLink url={PRIVACY_POLICY_URL} />,
+          youtube: <LegalLink url={YOUTUBE_TERMS_OF_SERVICE_URL} />,
+        }}
+      />
     </Text>
   );
 }
 
-function LegalLink({ label, url }: { label: string; url: string }) {
+/** The link's words come from the translation, as Trans's children. */
+function LegalLink({ url, children }: { url: string; children?: ReactNode }) {
   return (
     <Text style={styles.legalLink} accessibilityRole="link" onPress={() => openWebPage(url)}>
-      {label}
+      {children}
     </Text>
   );
 }

@@ -3,6 +3,7 @@ import { youtubeCacheEntryNames, youtubeCacheMaxAge } from '@/features/youtube/f
 
 import { isChannelProfile } from './channelProfile';
 import { fetchChannelProfile } from './channelProfileApi';
+import { i18n } from '@/i18n/i18n';
 
 /** The channel's banner, handle, counts and description, cached for a day. */
 export function useChannelProfile(channelId: string, getAccessToken: () => Promise<string>) {
@@ -11,6 +12,6 @@ export function useChannelProfile(channelId: string, getAccessToken: () => Promi
     maxAgeMilliseconds: youtubeCacheMaxAge.channelProfile,
     isValidValue: isChannelProfile,
     fetchFreshValue: async () => fetchChannelProfile(await getAccessToken(), channelId),
-    fallbackErrorMessage: 'Could not load the channel details.',
+    fallbackErrorMessage: i18n.t('errors.loadChannelDetails'),
   });
 }

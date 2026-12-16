@@ -22,6 +22,7 @@ import {
   type GoogleUserProfile,
 } from './tv/googleDeviceAuthorization';
 import { TV_SIGN_IN_SCOPE_URLS, TV_YOUTUBE_SCOPES } from './youtubeScopes';
+import { i18n } from '@/i18n/i18n';
 
 /**
  * The Google TV version of `googleAuthClient.ts`, with the same exports. Google Sign-In's native
@@ -66,7 +67,7 @@ export async function signInWithGoogle(options?: SignInOptions): Promise<GoogleS
 
     const tokens = await waitForDeviceApproval(client, authorization, signal);
     if (!tokens.refreshToken) {
-      throw new GoogleAuthError('Google returned no refresh token. Please sign in again.');
+      throw new GoogleAuthError(i18n.t('auth.errors.noRefreshToken'));
     }
 
     await saveTokens(tokens.refreshToken, tokens.grantedScopes);
@@ -204,7 +205,7 @@ async function renewAccessToken(): Promise<string> {
   const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_STORAGE_KEY);
 
   if (!refreshToken) {
-    throw new GoogleAuthError('You are signed out. Please sign in again.');
+    throw new GoogleAuthError(i18n.t('auth.errors.signedOut'));
   }
 
   try {
@@ -279,7 +280,7 @@ function toDisconnectError(error: unknown): GoogleAuthError {
   const reason =
     error instanceof DeviceAuthorizationError
       ? error.message
-      : "Couldn't reach Google. Check your connection and try again.";
+      : i18n.t('auth.errors.unreachable');
 
   return new GoogleAuthError(reason, { cause: error });
 }
@@ -293,7 +294,7 @@ function toGoogleAuthError(error: unknown): GoogleAuthError {
     return new GoogleAuthError(error.message, { cause: error });
   }
 
-  return new GoogleAuthError('Something went wrong while signing in. Please try again.', {
+  return new GoogleAuthError(i18n.t('auth.errors.generic'), {
     cause: error,
   });
 }

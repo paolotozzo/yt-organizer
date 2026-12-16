@@ -47,6 +47,7 @@ import {
   signInWithGoogle,
   signOutOfGoogle,
 } from './googleAuthClient';
+import { i18n } from '@/i18n/i18n';
 
 /** `erasingData`: access ended, and the account's data is being deleted from the device. */
 type AuthStatus = 'restoring' | 'signedOut' | 'signingIn' | 'signedIn' | 'erasingData';
@@ -69,9 +70,6 @@ type AuthContextValue = {
   disconnect: () => Promise<void>;
   getAccessToken: () => Promise<string>;
 };
-
-const ACCESS_ENDED_MESSAGE =
-  'Your Google sign-in has ended. Sign in again to keep using VidBento. Your topics and lists stay on this device for 6 days.';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -112,7 +110,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
     signOutOfFirebaseQuietly();
 
-    setErrorMessage(ACCESS_ENDED_MESSAGE);
+    setErrorMessage(i18n.t('auth.accessEnded'));
     setSession(null);
     setStatus('signedOut');
   }, []);
@@ -346,5 +344,5 @@ function describeError(error: unknown): string {
     return error.message;
   }
 
-  return 'Something went wrong while signing in. Please try again.';
+  return i18n.t('auth.errors.generic');
 }

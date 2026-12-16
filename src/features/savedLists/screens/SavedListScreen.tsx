@@ -22,9 +22,11 @@ import { VideoCard, type VideoCardAction } from '@/features/videos/components/Vi
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
+import { useTranslation } from 'react-i18next';
 
 /** One of the user's lists: its videos, newest saved first, plus rename and delete. */
 export function SavedListScreen() {
+  const { t } = useTranslation();
   const { listId } = useLocalSearchParams<{ listId: string }>();
   const { library } = useSavedVideoLists();
   const list = findSavedVideoList(library, listId);
@@ -32,8 +34,8 @@ export function SavedListScreen() {
   if (!list) {
     return (
       <SafeAreaView style={styles.screen}>
-        <ScreenTopBar title="List not found" />
-        <Text style={styles.emptyHint}>This list no longer exists.</Text>
+        <ScreenTopBar title={t('savedLists.notFoundTitle')} />
+        <Text style={styles.emptyHint}>{t('savedLists.notFoundMessage')}</Text>
       </SafeAreaView>
     );
   }
@@ -42,6 +44,7 @@ export function SavedListScreen() {
 }
 
 function SavedListContents({ list }: { list: SavedVideoList }) {
+  const { t } = useTranslation();
   const { renameList, deleteList, removeVideoFromList } = useSavedVideoLists();
   const [isRenameSheetVisible, setIsRenameSheetVisible] = useState(false);
   const now = useCurrentTime();
@@ -55,17 +58,17 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
   const removeAction = useMemo<VideoCardAction>(
     () => ({
       iconName: 'bookmark-remove-outline',
-      label: 'Remove from list',
+      label: t('savedLists.removeFromList'),
       onPress: (video) => removeVideoFromList(list.id, video.videoId),
     }),
-    [list.id, removeVideoFromList],
+    [list.id, removeVideoFromList, t],
   );
 
   function confirmDelete() {
-    Alert.alert(`Delete "${list.name}"?`, 'The videos stay on YouTube; only the list goes.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('savedLists.deleteTitle', { name: list.name }), t('savedLists.deleteMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('common.delete'),
         style: 'destructive',
         onPress: () => {
           router.back();
@@ -80,13 +83,13 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
       <ScreenTopBar title={list.name} subtitle={formatVideoCount(list.videos.length)}>
         <IconButton
           iconName="pencil-outline"
-          accessibilityLabel="Rename list"
+          accessibilityLabel={t('savedLists.rename')}
           onPress={() => setIsRenameSheetVisible(true)}
         />
         <IconButton
           iconName="trash-can-outline"
           color={colors.danger}
-          accessibilityLabel="Delete list"
+          accessibilityLabel={t('savedLists.delete')}
           onPress={confirmDelete}
         />
       </ScreenTopBar>
@@ -105,17 +108,15 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
         )}
         contentContainerStyle={{ paddingBottom: listBottomPadding }}
         ListEmptyComponent={
-          <Text style={styles.emptyHint}>
-            Nothing saved here yet. Open a channel and tap the save button beside a video.
-          </Text>
+          <Text style={styles.emptyHint}>{t('savedLists.emptyPhone')}</Text>
         }
       />
 
       <NameSheet
         {...LIST_NAME_FIELD}
         isVisible={isRenameSheetVisible}
-        title="Rename list"
-        submitLabel="Save"
+        title={t('savedLists.rename')}
+        submitLabel={t('common.save')}
         initialName={list.name}
         onSubmit={(proposedName) => renameList(list.id, proposedName)}
         onClose={() => setIsRenameSheetVisible(false)}

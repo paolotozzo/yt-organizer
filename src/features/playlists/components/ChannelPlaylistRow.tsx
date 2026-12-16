@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ChannelPlaylist } from '@/features/playlists/channelPlaylist';
 import { formatVideoCount } from '@/features/videos/components/SaveTargetOption';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 const THUMBNAIL_WIDTH = 160;
 const THUMBNAIL_ASPECT_RATIO = 16 / 9;
@@ -20,13 +21,14 @@ export const ChannelPlaylistRow = memo(function ChannelPlaylistRow({
   playlist,
   onPress,
 }: ChannelPlaylistRowProps) {
+  const { t } = useTranslation();
   const videoCount = formatVideoCount(playlist.itemCount);
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${playlist.title}, ${videoCount}`}
-      accessibilityHint="Opens the playlist"
+      accessibilityHint={t('playlists.openHint')}
       onPress={() => onPress(playlist)}
       style={({ pressed }) => [styles.row, pressed && styles.pressedRow]}
     >

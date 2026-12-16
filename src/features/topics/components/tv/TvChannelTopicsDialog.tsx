@@ -12,6 +12,7 @@ import {
 import { countChannelsPerFolder, describeChannelCount } from '@/features/folders/folderViews';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { tvSpacing } from '@/theme/tvTheme';
+import { useTranslation } from 'react-i18next';
 
 type TvChannelTopicsDialogProps = {
   channelId: string;
@@ -32,18 +33,19 @@ export function TvChannelTopicsDialog({
   channelTitle,
   onClose,
 }: TvChannelTopicsDialogProps) {
+  const { t } = useTranslation();
   const [isNamingTopic, setIsNamingTopic] = useState(false);
 
   if (isNamingTopic) {
     return (
-      <TvDialog isVisible title="New topic" onClose={() => setIsNamingTopic(false)}>
+      <TvDialog isVisible title={t('topics.newTopic')} onClose={() => setIsNamingTopic(false)}>
         <NewTopicForChannel channelId={channelId} onDone={() => setIsNamingTopic(false)} />
       </TvDialog>
     );
   }
 
   return (
-    <TvDialog isVisible title={`Topics for ${channelTitle}`} onClose={onClose}>
+    <TvDialog isVisible title={t('channels.topicsFor', { channel: channelTitle })} onClose={onClose}>
       <ChannelTopicChecklist channelId={channelId} onNewTopic={() => setIsNamingTopic(true)} />
     </TvDialog>
   );
@@ -55,6 +57,7 @@ type ChannelTopicChecklistProps = {
 };
 
 function ChannelTopicChecklist({ channelId, onNewTopic }: ChannelTopicChecklistProps) {
+  const { t } = useTranslation();
   const { library, subscribedChannels, changeFolderMemberships } = useChannelInbox();
   const channelCountByFolderId = useMemo(
     () => countChannelsPerFolder(library, subscribedChannels),
@@ -69,7 +72,7 @@ function ChannelTopicChecklist({ channelId, onNewTopic }: ChannelTopicChecklistP
   return (
     <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
       <TvListRow
-        label="New topic"
+        label={t('topics.newTopic')}
         iconName="plus"
         isProminent
         hasTVPreferredFocus
@@ -176,12 +179,13 @@ type NewTopicForChannelProps = {
 
 /** Creates a topic with this channel already in it, then returns to the list. */
 function NewTopicForChannel({ channelId, onDone }: NewTopicForChannelProps) {
+  const { t } = useTranslation();
   const { createFolder, changeFolderMemberships } = useChannelInbox();
 
   return (
     <TvNameForm
       {...FOLDER_NAME_FIELD}
-      submitLabel="Create"
+      submitLabel={t('common.create')}
       onSubmit={(proposedName) => {
         const result = createFolder(proposedName);
 

@@ -6,9 +6,11 @@ import { useUnfinishedVideos } from '@/features/player/WatchProgressProvider';
 import { formatVideoCount } from '@/features/videos/components/SaveTargetOption';
 import { TvVideoGrid } from '@/features/videos/components/tv/TvVideoGrid';
 import { colors } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 /** Every video started and not finished on Google TV, last played first, as a grid. */
 export function ContinueWatchingScreen() {
+  const { t } = useTranslation();
   const unfinishedVideos = useUnfinishedVideos();
   const videos = useMemo(() => unfinishedVideos.map(({ video }) => video), [unfinishedVideos]);
 
@@ -16,9 +18,9 @@ export function ContinueWatchingScreen() {
     <View style={styles.screen}>
       <TvVideoGrid
         videos={videos}
-        emptyMessage="Videos you start and don’t finish show up here for 30 days."
+        emptyMessage={t('yourList.emptyTv')}
         header={
-          <TvScreenHeading title="Continue watching" subtitle={formatVideoCount(videos.length)} />
+          <TvScreenHeading title={t('yourList.continueWatching')} subtitle={formatVideoCount(videos.length)} />
         }
       />
     </View>

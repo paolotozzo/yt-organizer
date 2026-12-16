@@ -13,6 +13,7 @@ import type { VideoChapter } from '@/features/player/videoChapters';
 import { formatDuration } from '@/features/videos/videoFormatting';
 import { colors } from '@/theme/colors';
 import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { i18n } from '@/i18n/i18n';
 
 type TvChapterRowProps = {
   /** Each time the strip shows, the row starts at the current chapter again. */
@@ -127,7 +128,7 @@ const TvChapterButton = memo(function TvChapterButton({
       nextFocusLeft={isFirst ? ownTag : undefined}
       nextFocusRight={isLast ? ownTag : undefined}
       accessibilityRole="button"
-      accessibilityLabel={`Chapter ${chapter.title}, at ${startTime}`}
+      accessibilityLabel={i18n.t('player.chapterAtTv', { title: chapter.title, time: startTime })}
       accessibilityState={{ selected: isCurrent }}
       onPress={() => onSelect(chapter)}
       style={({ focused }) => [

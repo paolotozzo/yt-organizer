@@ -15,6 +15,7 @@ import { deleteCloudDataOfAccount } from '@/features/sync/cloudDataDeletion';
 import { useCloudSync } from '@/features/sync/CloudSyncProvider';
 
 import { deleteUserData } from './userDataStorage';
+import { i18n } from '@/i18n/i18n';
 
 type UserDataDeletionContextValue = {
   /**
@@ -80,12 +81,12 @@ export function useUserDataDeletion(): UserDataDeletionContextValue {
 
 function showDeletionConfirmation(): void {
   Alert.alert(
-    'Your data was deleted',
-    'Your topics, lists, watch progress and settings are gone from this device and your other devices. Nothing changed on YouTube.',
+    i18n.t('userData.deletedTitle'),
+    i18n.t('userData.deletedMessage'),
   );
 }
 
 function showDeletionFailure(error: unknown): void {
   console.warn("Could not delete the account's data", error);
-  Alert.alert("Couldn't delete all your data", 'Please try again.');
+  Alert.alert(i18n.t('userData.deleteFailedTitle'), i18n.t('userData.deleteFailedMessage'));
 }

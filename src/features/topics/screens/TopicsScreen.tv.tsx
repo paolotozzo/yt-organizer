@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { StatusView } from '@/components/StatusView';
 import { TvButton } from '@/components/tv/TvButton';
-import { describeDataStatus, SHORTS_CHECK_MESSAGE } from '@/features/dataStatus/describeDataStatus';
+import { describeDataStatus, describeShortsCheck } from '@/features/dataStatus/describeDataStatus';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { usePlayVideo, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
@@ -20,6 +20,7 @@ import {
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useTranslation } from 'react-i18next';
 
 /** Enough to fill a few screens of a row; older videos are a topic page away. */
 const MAX_VIDEOS_PER_ROW = 20;
@@ -30,16 +31,18 @@ const MAX_VIDEOS_PER_ROW = 20;
  * Uploads come from the free RSS feeds, as on the phone's Topics tab. Shorts can be hidden.
  */
 export function TopicsScreen() {
+  const { t } = useTranslation();
   const inbox = useChannelInbox();
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
-    return <StatusView status="loading" message="Loading your topics…" />;
+    return <StatusView status="loading" message={t('topics.loading')} />;
   }
 
   return <TopicRows />;
 }
 
 function TopicRows() {
+  const { t } = useTranslation();
   const { library, subscribedChannels } = useChannelInbox();
   const playVideo = usePlayVideo();
   const now = useCurrentTime();
@@ -78,7 +81,7 @@ function TopicRows() {
   }, [library, subscribedChannels, videosByChannelId, withoutShorts]);
 
   if (!feeds.hasReadCache) {
-    return <StatusView status="loading" message="Loading your topics…" />;
+    return <StatusView status="loading" message={t('topics.loading')} />;
   }
 
   return (
@@ -91,19 +94,19 @@ function TopicRows() {
           <View style={styles.header}>
             <View style={styles.headerTexts}>
               <Text style={styles.title} accessibilityRole="header">
-                Topics
+                {t('navigation.topics')}
               </Text>
               <Text style={styles.subtitle}>
                 {describeDataStatus({
                   feeds,
                   isCheckingForShorts: isCheckingLengths,
-                  usualText: 'The newest videos of each topic',
+                  usualText: t('topics.subtitleTv'),
                   now,
                 })}
               </Text>
             </View>
             <TvButton
-              label="Manage topics"
+              label={t('topics.manage')}
               iconName="folder-cog-outline"
               onPress={() => setIsManageDialogVisible(true)}
               style={styles.headerButton}
@@ -114,10 +117,10 @@ function TopicRows() {
         emptyContent={
           <Text style={styles.emptyMessage}>
             {library.folders.length === 0
-              ? 'No topics yet. Choose Manage topics to create one and add its channels.'
+              ? t('topics.noTopicsTv')
               : isCheckingLengths
-                ? SHORTS_CHECK_MESSAGE
-                : 'No videos yet. Checking your channels for new uploads…'}
+                ? describeShortsCheck()
+                : t('topics.noVideosYetTv')}
           </Text>
         }
       />

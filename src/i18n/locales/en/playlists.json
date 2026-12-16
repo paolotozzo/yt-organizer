@@ -1,0 +1,17 @@
+{
+  "alreadyIn": "Already in {{title}}.",
+  "changeFailed": "Could not change {{title}}. Try again.",
+  "checkFailed": "Couldn't check, try again",
+  "channelHasNone": "This channel has no public playlists.",
+  "openHint": "Opens the playlist",
+  "youtubePlaylists": "YouTube playlists",
+  "youHaveNone": "You have no YouTube playlists.",
+  "loading": "Loading playlists…",
+  "updating": "Updating…",
+  "empty": "This playlist has no videos to show.",
+  "privacy": {
+    "public": "public",
+    "unlisted": "unlisted",
+    "private": "private"
+  }
+}

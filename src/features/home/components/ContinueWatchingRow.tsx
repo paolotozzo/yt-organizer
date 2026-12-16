@@ -7,6 +7,7 @@ import { describeUnfinishedVideo } from '@/features/player/describeUnfinishedVid
 import { usePlayVideo } from '@/features/player/WatchQueueProvider';
 import type { UnfinishedVideo } from '@/features/player/watchProgress';
 import { colors, spacing } from '@/theme/colors';
+import { i18n } from '@/i18n/i18n';
 
 const CARD_WIDTH = 168;
 const THUMBNAIL_ASPECT_RATIO = 16 / 9;
@@ -30,7 +31,7 @@ export function ContinueWatchingRow({ unfinishedVideos }: ContinueWatchingRowPro
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle} accessibilityRole="header">
-        Continue watching
+        {i18n.t('yourList.continueWatching')}
       </Text>
       <FlatList
         horizontal
@@ -62,7 +63,7 @@ const ContinueWatchingCard = memo(function ContinueWatchingCard({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${video.title}. ${details}`}
-      accessibilityHint="Continues the video where you left it"
+      accessibilityHint={i18n.t('home.continueHint')}
       onPress={() => onPress(video.videoId)}
       style={({ pressed }) => [styles.card, pressed && styles.pressedCard]}
     >

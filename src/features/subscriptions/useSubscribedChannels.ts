@@ -6,6 +6,7 @@ import type { YoutubeResourceProblem } from '@/features/youtube/youtubeResource'
 
 import { isSubscribedChannelList, type SubscribedChannel } from './subscribedChannel';
 import { fetchSubscribedChannelSet } from './youtubeSubscriptionsApi';
+import { i18n } from '@/i18n/i18n';
 
 export type SubscribedChannelsState =
   | { status: 'loading' }
@@ -33,7 +34,7 @@ export function useSubscribedChannels(
     maxAgeMilliseconds: youtubeCacheMaxAge.subscriptions,
     isValidValue: isSubscribedChannelList,
     fetchFreshValue: async () => fetchSubscribedChannelSet(await getAccessToken()),
-    fallbackErrorMessage: 'Could not load your subscriptions. Pull down to try again.',
+    fallbackErrorMessage: i18n.t('errors.loadSubscriptions'),
   });
 
   const subscriptionsState = useMemo<SubscribedChannelsState>(

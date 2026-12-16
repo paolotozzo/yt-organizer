@@ -6,6 +6,7 @@ import { FOLDER_NAME_FIELD } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 
 import { TopicChannelPicker } from './TopicChannelPicker';
+import { useTranslation } from 'react-i18next';
 
 type NewTopicStep =
   | { kind: 'naming' }
@@ -22,6 +23,7 @@ type NewTopicSheetProps = {
  * topic that has channels, which Topics and Home need to show anything.
  */
 export function NewTopicSheet({ isVisible, onClose }: NewTopicSheetProps) {
+  const { t } = useTranslation();
   const [step, setStep] = useState<NewTopicStep>({ kind: 'naming' });
 
   function close() {
@@ -32,7 +34,11 @@ export function NewTopicSheet({ isVisible, onClose }: NewTopicSheetProps) {
   return (
     <BottomSheet
       isVisible={isVisible}
-      title={step.kind === 'naming' ? 'New topic' : `Channels for ${step.folderName}`}
+      title={
+        step.kind === 'naming'
+          ? t('topics.newTopic')
+          : t('topics.channelsFor', { topic: step.folderName })
+      }
       onClose={close}
     >
       {/* Mounted only while visible, so every opening starts from a blank name. */}
@@ -48,7 +54,7 @@ export function NewTopicSheet({ isVisible, onClose }: NewTopicSheetProps) {
         <TopicChannelPicker
           folderId={step.folderId}
           mode="new"
-          hint="Pick a few channels to start. You can add more from Channels later."
+          hint={t('topics.pickChannelsNewFromChannels')}
           onDone={close}
         />
       ) : null}
@@ -63,6 +69,7 @@ export function TopicNameStep({
   onCreated: (folderId: string, folderName: string) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   const { createFolder } = useChannelInbox();
 
   function createTopic(proposedName: string): NameValidationResult {
@@ -76,6 +83,6 @@ export function TopicNameStep({
   }
 
   return (
-    <NameForm {...FOLDER_NAME_FIELD} submitLabel="Next" onSubmit={createTopic} onCancel={onCancel} />
+    <NameForm {...FOLDER_NAME_FIELD} submitLabel={t('common.next')} onSubmit={createTopic} onCancel={onCancel} />
   );
 }

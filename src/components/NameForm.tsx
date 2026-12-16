@@ -3,6 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 /** Whether a proposed name was accepted, and if not, why, in words for the user. */
 export type NameValidationResult = { isValid: true } | { isValid: false; problem: string };
@@ -30,6 +31,7 @@ export function NameForm({
   onSubmit,
   onCancel,
 }: NameFormProps) {
+  const { t } = useTranslation();
   const [proposedName, setProposedName] = useState(initialName);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -59,7 +61,7 @@ export function NameForm({
       />
       {problem ? <Text style={styles.problem}>{problem}</Text> : null}
       <View style={styles.buttons}>
-        <PrimaryButton label="Cancel" variant="outlined" onPress={onCancel} style={styles.button} />
+        <PrimaryButton label={t('common.cancel')} variant="outlined" onPress={onCancel} style={styles.button} />
         <PrimaryButton label={submitLabel} onPress={submit} style={styles.button} />
       </View>
     </View>

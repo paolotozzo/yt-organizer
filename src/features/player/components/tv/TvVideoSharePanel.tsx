@@ -8,6 +8,7 @@ import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 import { TvPlayerSidePanel } from './TvPlayerSidePanel';
+import { i18n } from '@/i18n/i18n';
 
 type TvVideoSharePanelProps = {
   video: QueuedVideo;
@@ -22,15 +23,15 @@ export function TvVideoSharePanel({ video, onClose }: TvVideoSharePanelProps) {
   const qrCodeUri = useMemo(() => createVideoQrCodeUri(video.videoId), [video.videoId]);
 
   return (
-    <TvPlayerSidePanel closeLabel="Close sharing" onClose={onClose}>
+    <TvPlayerSidePanel closeLabel={i18n.t('player.closeSharing')} onClose={onClose}>
       <View style={styles.content}>
-        <Text style={styles.title}>Share</Text>
+        <Text style={styles.title}>{i18n.t('player.share')}</Text>
         <Text style={styles.instructions}>
-          Scan the code with your phone’s camera to open the video there or send it to someone.
+          {i18n.t('player.shareInstructions')}
         </Text>
         <Image
           source={qrCodeUri}
-          accessibilityLabel={`QR code with the link to ${video.title}`}
+          accessibilityLabel={i18n.t('player.qrCodeLabel', { title: video.title })}
           style={styles.qrCode}
           contentFit="contain"
         />

@@ -10,6 +10,8 @@ import { filterChannelsByName } from '@/features/inbox/channelNameSearch';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 const CHANNEL_AVATAR_SIZE = 36;
 /** Keeps the channel list inside the sheet, with the buttons in view below it. */
@@ -29,6 +31,7 @@ type TopicChannelPickerProps = {
  * belong in one topic. Channels already in the topic start ticked and are listed first.
  */
 export function TopicChannelPicker({ folderId, hint, mode, onDone }: TopicChannelPickerProps) {
+  const { t } = useTranslation();
   const { library, subscribedChannels, changeFolderMemberships } = useChannelInbox();
   const [initialChannelIds] = useState<ReadonlySet<string>>(
     () =>
@@ -83,7 +86,7 @@ export function TopicChannelPicker({ folderId, hint, mode, onDone }: TopicChanne
   return (
     <View style={styles.picker}>
       <Text style={styles.hint}>{hint}</Text>
-      <SearchField query={searchQuery} onQueryChange={setSearchQuery} placeholder="Search channels" />
+      <SearchField query={searchQuery} onQueryChange={setSearchQuery} placeholder={t('inbox.searchChannels')} />
       <FlatList
         data={visibleChannels}
         keyExtractor={(channel) => channel.channelId}
@@ -100,13 +103,13 @@ export function TopicChannelPicker({ folderId, hint, mode, onDone }: TopicChanne
       />
       <View style={styles.buttons}>
         <PrimaryButton
-          label={mode === 'new' ? 'Skip' : 'Cancel'}
+          label={mode === 'new' ? t('common.skip') : t('common.cancel')}
           variant="outlined"
           onPress={onDone}
           style={styles.button}
         />
         <PrimaryButton
-          label={mode === 'new' ? describeAddButton(addedChannelIds.length) : 'Save'}
+          label={mode === 'new' ? describeAddButton(addedChannelIds.length) : t('common.save')}
           isDisabled={!hasChanges}
           onPress={applyChanges}
           style={styles.button}
@@ -117,11 +120,9 @@ export function TopicChannelPicker({ folderId, hint, mode, onDone }: TopicChanne
 }
 
 function describeAddButton(pickedCount: number): string {
-  if (pickedCount === 0) {
-    return 'Add channels';
-  }
-
-  return pickedCount === 1 ? 'Add 1 channel' : `Add ${pickedCount} channels`;
+  return pickedCount === 0
+    ? i18n.t('topics.addChannels')
+    : i18n.t('topics.addChannelCount', { count: pickedCount });
 }
 
 type PickableChannelRowProps = {

@@ -6,6 +6,7 @@ import type { TopicFolder } from '@/features/folders/folderLibrary';
 import { formatTimeAgo } from '@/features/sorting/formatRelativeTime';
 
 import type { TopicVideo } from '../topicFeed';
+import { i18n } from '@/i18n/i18n';
 
 type TopicRowProps = {
   folder: TopicFolder;
@@ -40,13 +41,13 @@ export const TopicRow = memo(function TopicRow({
       imageUrl={coverVideo?.thumbnailUrl ?? null}
       iconName="folder-play-outline"
       nameIconName={folder.isPinned ? 'pin' : undefined}
-      accessibilityHint="Opens the newest videos of this topic"
+      accessibilityHint={i18n.t('topics.openHint')}
       onPress={() => onPress(folder.id)}
       onLongPress={() => onOpenMenu(folder.id)}
     >
       <IconButton
         iconName="dots-vertical"
-        accessibilityLabel={`Options for ${folder.name}`}
+        accessibilityLabel={i18n.t('topics.optionsFor', { topic: folder.name })}
         onPress={() => onOpenMenu(folder.id)}
       />
     </CollectionRow>
@@ -60,10 +61,10 @@ function describeTopicDetails(
   coverVideo: TopicVideo | null,
   now: number,
 ): string {
-  const channels = channelCount === 1 ? '1 channel' : `${channelCount} channels`;
+  const channels = i18n.t('common.channelCount', { count: channelCount });
 
   if (recentUnwatchedCount > 0) {
-    return `${channels} · ${recentUnwatchedCount} new this week`;
+    return i18n.t('inbox.tv.withNewThisWeek', { channels, count: recentUnwatchedCount });
   }
 
   return coverVideo ? `${channels} · ${formatTimeAgo(coverVideo.publishedAt, now)}` : channels;

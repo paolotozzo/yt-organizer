@@ -1,0 +1,31 @@
+{
+  "account": {
+    "label": "Account {{email}}",
+    "settings": "Settings and about",
+    "clearCache": "Clear cached data",
+    "signOut": "Sign out",
+    "clearCacheHint": "Clearing reloads your subscriptions from YouTube. Topics, lists and the sort order are kept."
+  },
+  "continueHint": "Continues the video where you left it",
+  "title": "Home",
+  "preparing": "Preparing your day…",
+  "queue": "Your queue",
+  "reshuffle": "Reshuffle",
+  "reshuffleHint": "Replaces the queue with other random videos",
+  "playAll": "Play all",
+  "noTopicsPhone": "Home plans what to watch from the channels in your topics. Create your first topic in Channels to get started.",
+  "noTopicChannelsPhone": "Home plans what to watch from the channels in your topics. In Channels, long press channels to file them into a topic.",
+  "goToChannels": "Go to Channels",
+  "emptyPlanPhone": "No unplayed videos from the last two weeks fit your time. Pick a longer time, or pull down to check for new uploads.",
+  "latestInTopics": "Latest in your topics",
+  "noTopicVideos": "No uploads found yet. Pull down to check again.",
+  "latestIn": "Latest in {{topic}}",
+  "queueWithTime": "Your queue · {{time}}",
+  "noTopicChannelsTv": "Your queue is made from the channels in your topics. Create one with Manage topics in Topics, or open a channel and choose Topics.",
+  "preparingQueue": "Preparing your queue…",
+  "emptyPlanTv": "No unplayed videos from the last two weeks fit your time. Pick a longer time.",
+  "aboutTime": "about {{time}}",
+  "plannedAndWatched": "{{planned}}, {{watched}} watched",
+  "timeToday": "Time today",
+  "timeTodayValue": "Time today: {{time}}"
+}

@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/i18n';
+
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -5,7 +7,9 @@ const WEEK = 7 * DAY;
 const MONTH = 30 * DAY;
 const YEAR = 365 * DAY;
 
-const UNITS: readonly { size: number; name: string }[] = [
+type TimeUnit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute';
+
+const UNITS: readonly { size: number; name: TimeUnit }[] = [
   { size: YEAR, name: 'year' },
   { size: MONTH, name: 'month' },
   { size: WEEK, name: 'week' },
@@ -20,9 +24,9 @@ export function formatTimeAgo(time: number, now: number): string {
   const unit = UNITS.find((candidate) => elapsed >= candidate.size);
 
   if (!unit) {
-    return 'just now';
+    return i18n.t('common.timeAgo.justNow');
   }
 
   const count = Math.floor(elapsed / unit.size);
-  return `${count} ${unit.name}${count === 1 ? '' : 's'} ago`;
+  return i18n.t(`common.timeAgo.${unit.name}`, { count });
 }

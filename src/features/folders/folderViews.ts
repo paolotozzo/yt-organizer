@@ -6,6 +6,7 @@ import {
   type FolderLibrary,
   type TopicFolder,
 } from './folderLibrary';
+import { i18n } from '@/i18n/i18n';
 
 export type FolderContents = {
   /** Pinned channels, in the order they were pinned. */
@@ -68,5 +69,5 @@ export function countChannelsPerFolder(
 
 /** "1 channel", "14 channels". */
 export function describeChannelCount(channelCount: number): string {
-  return channelCount === 1 ? '1 channel' : `${channelCount} channels`;
+  return i18n.t('common.channelCount', { count: channelCount });
 }

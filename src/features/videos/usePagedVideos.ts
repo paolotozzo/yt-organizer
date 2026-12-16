@@ -17,6 +17,7 @@ import {
 } from './cachedVideoPages';
 import type { ChannelVideo, VideosPage } from './channelVideo';
 import { mergeNewerFirstPage } from './mergeNewerFirstPage';
+import { i18n } from '@/i18n/i18n';
 
 type PagedVideosOptions<Video extends ChannelVideo> = {
   /** Cache entry of the first page. */
@@ -78,7 +79,7 @@ export function usePagedVideos<Video extends ChannelVideo>({
         // its videos for as long as the cache lasts. Asking again costs 2 quota units.
         isValidValue: isUsableCachedPage,
         fetchFreshValue: () => fetchPage(null),
-        fallbackErrorMessage: 'Could not load the videos. Pull down to try again.',
+        fallbackErrorMessage: i18n.t('errors.loadVideos'),
         freeCheck,
         prepareForCache: shortenPageDescriptionsForCache,
         mergeNewerValue: mergeNewerFirstPage,
@@ -106,7 +107,7 @@ export function usePagedVideos<Video extends ChannelVideo>({
       );
     } catch (error) {
       setLoadMoreErrorMessage(
-        error instanceof YoutubeApiError ? error.message : 'Could not load more videos.',
+        error instanceof YoutubeApiError ? error.message : i18n.t('errors.loadMoreVideos'),
       );
     } finally {
       setIsLoadingMore(false);

@@ -24,19 +24,30 @@ import {
 import { TvWebViewPrewarmer } from '@/features/player/components/tv/TvWebViewPrewarmer';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 type TvMenuItem = { routeName: string; title: string; iconName: IconName };
 
+type SectionName = 'home' | 'channels' | 'topics' | 'yourList';
+
+/** The title is read when shown, so it is in the app's current language. */
+function menuItem(routeName: string, sectionName: SectionName, iconName: IconName): TvMenuItem {
+  return {
+    routeName,
+    get title() {
+      return i18n.t(`navigation.${sectionName}`);
+    },
+    iconName,
+  };
+}
+
 /** The same sections as the phone's tabs. */
 const TV_MENU_ITEMS: readonly TvMenuItem[] = [
-  { routeName: 'index', title: 'Home', iconName: 'home-variant' },
-  {
-    routeName: 'channel-browser',
-    title: 'Channels',
-    iconName: 'account-box-multiple',
-  },
-  { routeName: 'topics', title: 'Topics', iconName: 'folder-play' },
-  { routeName: 'your-list', title: 'Your list', iconName: 'bookmark-multiple' },
+  menuItem('index', 'home', 'home-variant'),
+  menuItem('channel-browser', 'channels', 'account-box-multiple'),
+  menuItem('topics', 'topics', 'folder-play'),
+  menuItem('your-list', 'yourList', 'bookmark-multiple'),
 ];
 
 /**
@@ -60,6 +71,8 @@ const TV_MENU_ITEMS: readonly TvMenuItem[] = [
  *   to Home, and Back on Home leaves the app.
  */
 export function MainTabsLayout() {
+  // Re-renders the menu labels when the language changes.
+  useTranslation();
   const [hasMenuFocus, setHasMenuFocus] = useState(false);
   const screenBackHandlerRef = useRef<TvScreenBackHandler | null>(null);
   const openScreenAreaRef = useRef<TvFocusableView | null>(null);
@@ -159,6 +172,8 @@ function TvSideMenu({
   screenBackHandlerRef,
   openScreenAreaRef,
 }: TvSideMenuProps) {
+  // Re-renders the menu labels when the language changes.
+  useTranslation();
   const areTabsOnScreen = useIsFocused();
   const hasMenuFocusRef = useRef(false);
   const openRouteName = state.routes[state.index]?.name;
@@ -329,10 +344,11 @@ function TvSideMenu({
  * the sections it only opens when pressed: settings are visited, not browsed past.
  */
 function TvSettingsMenuItem({ isUnfolded }: { isUnfolded: boolean }) {
+  const { t } = useTranslation();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Settings"
+      accessibilityLabel={t('navigation.settings')}
       onPress={() => router.push('/settings')}
       style={({ focused }) => [
         styles.item,
@@ -352,7 +368,9 @@ function TvSettingsMenuItem({ isUnfolded }: { isUnfolded: boolean }) {
               color={contentColor}
             />
             {isUnfolded ? (
-              <Text style={[styles.itemLabel, { color: contentColor }]}>Settings</Text>
+              <Text style={[styles.itemLabel, { color: contentColor }]}>
+                {t('navigation.settings')}
+              </Text>
             ) : null}
           </>
         );

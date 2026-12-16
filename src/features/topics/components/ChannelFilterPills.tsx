@@ -2,6 +2,7 @@ import { Avatar } from '@/components/Avatar';
 import { FilterPill } from '@/components/FilterPill';
 import { FilterPillRow } from '@/components/FilterPillRow';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
+import { useTranslation } from 'react-i18next';
 
 type ChannelFilterPillsProps = {
   channels: readonly SubscribedChannel[];
@@ -18,9 +19,10 @@ export function ChannelFilterPills({
   selectedChannelId,
   onSelect,
 }: ChannelFilterPillsProps) {
+  const { t } = useTranslation();
   return (
-    <FilterPillRow accessibilityLabel="Channels">
-      <FilterPill label="All" isSelected={selectedChannelId === null} onPress={() => onSelect(null)} />
+    <FilterPillRow accessibilityLabel={t('navigation.channels')}>
+      <FilterPill label={t('inbox.filterAll')} isSelected={selectedChannelId === null} onPress={() => onSelect(null)} />
       {channels.map((channel) => (
         <FilterPill
           key={channel.channelId}

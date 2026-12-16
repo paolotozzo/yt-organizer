@@ -6,6 +6,7 @@ import type { TvFocusableView } from '@/components/tv/TvFocusGuide';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { i18n } from '@/i18n/i18n';
 
 export const TV_CHANNEL_ROW_HEIGHT = 40;
 const AVATAR_SIZE = 26;
@@ -91,7 +92,9 @@ export const TvChannelListRow = memo(function TvChannelListRow({
   return (
     <TvChannelRowFrame
       accessibilityLabel={
-        hasNewUploads ? `${channel.title}, ${channel.newItemCount} new` : channel.title
+        hasNewUploads
+          ? i18n.t('inbox.channelNewLabel', { channel: channel.title, count: channel.newItemCount })
+          : channel.title
       }
       isSelected={isSelected}
       onFocus={() => onFocusChannel(channel.channelId)}
@@ -129,7 +132,9 @@ export const TvLatestUploadsRow = memo(function TvLatestUploadsRow({
   return (
     <TvChannelRowFrame
       accessibilityLabel={
-        newThisWeekCount > 0 ? `${label}, ${newThisWeekCount} new this week` : label
+        newThisWeekCount > 0
+          ? i18n.t('inbox.newThisWeekLabel', { label, count: newThisWeekCount })
+          : label
       }
       isSelected={isSelected}
       onFocus={onFocus}

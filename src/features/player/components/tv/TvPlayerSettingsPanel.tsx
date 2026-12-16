@@ -20,6 +20,7 @@ import {
 
 import { TvPlayerSidePanel } from './TvPlayerSidePanel';
 import { tvSidePanelStyles } from './tvSidePanelStyles';
+import { i18n } from '@/i18n/i18n';
 
 type TvPlayerSettingsPanelProps = {
   videoId: string;
@@ -60,7 +61,7 @@ export function TvPlayerSettingsPanel({
   );
 
   const subtitlesNote = isLoadingSubtitles
-    ? 'Loading subtitles…'
+    ? i18n.t('player.subtitles.loading')
     : describeSubtitleLimits(subtitleChoices, spokenLanguageCode);
 
   function openPage(nextPage: SettingsPage) {
@@ -71,7 +72,7 @@ export function TvPlayerSettingsPanel({
 
   if (page === 'speed') {
     return (
-      <SettingsPanelPage key="speed" title="Playback speed" onClose={returnToMenu}>
+      <SettingsPanelPage key="speed" title={i18n.t('player.speed.title')} onClose={returnToMenu}>
         {PLAYBACK_RATES.map((rate) => (
           <TvRadioRow
             key={rate}
@@ -87,9 +88,9 @@ export function TvPlayerSettingsPanel({
 
   if (page === 'subtitles') {
     return (
-      <SettingsPanelPage key="subtitles" title="Subtitles" onClose={returnToMenu}>
+      <SettingsPanelPage key="subtitles" title={i18n.t('player.subtitles.title')} onClose={returnToMenu}>
         <TvRadioRow
-          label="Off"
+          label={i18n.t('player.subtitles.off')}
           isChecked={!activeSubtitles}
           hasTVPreferredFocus={!activeSubtitles}
           onPress={() => onSubtitlesChange(null)}
@@ -110,16 +111,16 @@ export function TvPlayerSettingsPanel({
   }
 
   return (
-    <SettingsPanelPage key="menu" title="Settings" onClose={onClose}>
+    <SettingsPanelPage key="menu" title={i18n.t('player.settings')} onClose={onClose}>
       <TvListRow
-        label="Subtitles"
+        label={i18n.t('player.subtitles.title')}
         iconName="closed-caption-outline"
-        detail={activeSubtitles?.name ?? 'Off'}
+        detail={activeSubtitles?.name ?? i18n.t('player.subtitles.off')}
         hasTVPreferredFocus={lastPage === 'subtitles'}
         onPress={() => openPage('subtitles')}
       />
       <TvListRow
-        label="Speed"
+        label={i18n.t('player.speed.menuLabel')}
         iconName="speedometer"
         detail={describePlaybackRate(playbackRate)}
         hasTVPreferredFocus={lastPage === 'speed'}
@@ -147,10 +148,12 @@ function SettingsPanelPage({ title, children, onClose }: SettingsPanelPageProps)
 
 function describeSubtitleOrigin(choice: SubtitleChoice): string | undefined {
   if (choice.isAutomatic) {
-    return 'Automatic';
+    return i18n.t('player.subtitles.automatic');
   }
 
-  return choice.languageCode === choice.sourceLanguageCode ? undefined : 'Translated';
+  return choice.languageCode === choice.sourceLanguageCode
+    ? undefined
+    : i18n.t('player.subtitles.translated');
 }
 
 function describeSubtitleLimits(
@@ -158,15 +161,15 @@ function describeSubtitleLimits(
   spokenLanguageCode: string | null,
 ): string | null {
   if (choices.length === 0) {
-    return 'This video has no subtitles.';
+    return i18n.t('player.subtitles.none');
   }
 
   const areAutomatic = choices.some(({ isAutomatic }) => isAutomatic);
   return areAutomatic && spokenLanguageCode === null
-    ? 'YouTube doesn’t say which language this video is in. Subtitles only appear if you choose that one.'
+    ? i18n.t('player.subtitles.unknownLanguage')
     : null;
 }
 
 function describePlaybackRate(rate: number): string {
-  return rate === NORMAL_PLAYBACK_RATE ? 'Normal' : formatPlaybackRate(rate);
+  return rate === NORMAL_PLAYBACK_RATE ? i18n.t('player.speed.normal') : formatPlaybackRate(rate);
 }

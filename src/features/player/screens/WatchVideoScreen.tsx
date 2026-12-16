@@ -45,6 +45,7 @@ import { SaveVideoSheet } from '@/features/videos/components/SaveVideoSheet';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
+import { useTranslation } from 'react-i18next';
 
 const TOP_BAR_AVATAR_SIZE = 32;
 const MAX_UP_NEXT_VIDEOS = 10;
@@ -76,6 +77,7 @@ export function WatchVideoScreen() {
 }
 
 function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: number }) {
+  const { t } = useTranslation();
   const video = queue[queueIndex];
   const isMadeForKids = useMadeForKidsStatus(queue, queueIndex);
   const upNextVideos = queue.slice(queueIndex + 1, queueIndex + 1 + MAX_UP_NEXT_VIDEOS);
@@ -172,7 +174,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
       {isLandscape ? null : (
         <ScreenTopBar
           title={video.channelTitle}
-          subtitle={`${queueIndex + 1} of ${queue.length} in this list`}
+          subtitle={t('player.positionInList', { position: queueIndex + 1, count: queue.length })}
           leading={
             <Avatar
               imageUrl={video.channelThumbnailUrl}
@@ -184,7 +186,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
           <IconButton
             iconName="view-list-outline"
             color={colors.accent}
-            accessibilityLabel={`All videos from ${video.channelTitle}`}
+            accessibilityLabel={t('player.allVideosFrom', { channel: video.channelTitle })}
             onPress={() =>
               router.dismissTo({
                 pathname: '/channels/[channelId]',
@@ -254,18 +256,18 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
           <View style={styles.actions}>
             <PillButton
               iconName="share-variant-outline"
-              label="Share"
+              label={t('player.share')}
               onPress={() => shareVideo(video)}
             />
             <PillButton
               iconName="playlist-plus"
-              label="Save"
+              label={t('common.save')}
               onPress={() => setIsSaveSheetVisible(true)}
             />
             <PillButton
               iconName="open-in-new"
-              label="YouTube"
-              accessibilityHint="Opens this video in the YouTube app"
+              label={t('player.youtube')}
+              accessibilityHint={t('player.opensInYoutubeHint')}
               onPress={openInYoutube}
             />
           </View>
@@ -298,16 +300,17 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
 
 /** Reached only by a link to a video that isn't in any loaded list, e.g. after a reload. */
 function VideoNotLoadedScreen({ videoId }: { videoId: string }) {
+  const { t } = useTranslation();
   return (
     <SafeAreaView style={styles.screen}>
-      <ScreenTopBar title="Video" />
+      <ScreenTopBar title={t('player.videoTitle')} />
       <View style={styles.notLoaded}>
         <Text style={styles.notLoadedMessage}>
-          This video is no longer loaded. Open it again from its channel or list.
+          {t('player.notLoadedPhone')}
         </Text>
         <PillButton
           iconName="open-in-new"
-          label="Open in YouTube"
+          label={t('player.openInYoutube')}
           onPress={() => openVideoInYoutube(videoId)}
         />
       </View>

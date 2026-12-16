@@ -1,0 +1,63 @@
+{
+  "title": "Settings",
+  "sections": {
+    "account": "Account",
+    "videos": "Videos",
+    "language": "Language",
+    "sync": "Sync",
+    "about": "About"
+  },
+  "clearCache": {
+    "label": "Clear cached data",
+    "reloading": "Reloading your subscriptions…",
+    "reloadingShort": "Reloading…",
+    "description": "Reloads your subscriptions from YouTube. Topics and lists are kept."
+  },
+  "disconnecting": "Disconnecting…",
+  "signOut": "Sign out",
+  "hideShortsDescription": "Applies to every video list.",
+  "on": "On",
+  "off": "Off",
+  "syncLabel": "Sync: {{state}}",
+  "sync": "Sync",
+  "version": "Version",
+  "licenses": {
+    "title": "Open-source licenses",
+    "packageCount_one": "{{count}} package",
+    "packageCount_other": "{{count}} packages",
+    "intro": "VidBento is built with these open-source packages. Thank you to their authors.",
+    "introWithCount_one": "VidBento is built with this open-source package. Thank you to its authors.",
+    "introWithCount_other": "VidBento is built with these {{count}} open-source packages. Thank you to their authors.",
+    "packageLabel": "{{name}} {{version}}, {{license}} license"
+  },
+  "legal": {
+    "privacyPolicy": "Privacy policy",
+    "termsOfUse": "Terms of use",
+    "dataRetention": "Data retention",
+    "youtubeTerms": "YouTube Terms of Service",
+    "googlePrivacy": "Google Privacy Policy",
+    "contact": "Contact"
+  },
+  "comingSoon": "Coming soon",
+  "language": {
+    "label": "App language",
+    "title": "App language",
+    "deviceWithName": "Same as device ({{language}})"
+  },
+  "accountActions": {
+    "disconnect": {
+      "label": "Disconnect YouTube account",
+      "description": "Removes VidBento's access to your Google account and deletes your data on all your devices.",
+      "confirmTitle": "Disconnect your YouTube account?",
+      "confirmMessage": "VidBento loses access to your Google account and signs you out. Your topics, lists, watch progress and settings are deleted from VidBento's cloud and from your devices, and cached data from this device. Your subscriptions, playlists and history on YouTube are not affected.",
+      "confirm": "Disconnect",
+      "failed": "Couldn't disconnect"
+    },
+    "deleteData": {
+      "label": "Delete my data",
+      "description": "Erases your topics, lists and watch progress on all your devices. Nothing changes on YouTube.",
+      "confirmTitle": "Delete your data?",
+      "confirmMessage": "Your topics, lists, watch progress and settings are erased from VidBento's cloud and from all your devices, and cached YouTube data from this device. Your subscriptions, playlists and history on YouTube are not affected, and you stay signed in."
+    }
+  }
+}

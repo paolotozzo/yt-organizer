@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View, type AccessibilityRole } from 'react
 import type { IconName } from '@/components/IconButton';
 import { colors, spacing } from '@/theme/colors';
 
-import { COMING_SOON_LABEL } from '../settingsLinks';
+import { i18n } from '@/i18n/i18n';
 
 type SettingsRowTone = 'default' | 'danger';
 
@@ -50,7 +50,7 @@ export function SettingsRow({
   return (
     <Pressable
       accessibilityRole={accessibilityRole ?? (onPress ? 'button' : 'text')}
-      accessibilityLabel={isComingSoon ? `${label}, ${COMING_SOON_LABEL}` : label}
+      accessibilityLabel={isComingSoon ? `${label}, ${i18n.t('settings.comingSoon')}` : label}
       accessibilityHint={detail}
       accessibilityState={{ ...accessibilityState, disabled: isInactive }}
       disabled={isInactive || !onPress}
@@ -64,7 +64,7 @@ export function SettingsRow({
           {detail ? <Text style={styles.detail}>{detail}</Text> : null}
         </View>
       </View>
-      {isComingSoon ? <Text style={styles.comingSoon}>{COMING_SOON_LABEL}</Text> : trailing}
+      {isComingSoon ? <Text style={styles.comingSoon}>{i18n.t('settings.comingSoon')}</Text> : trailing}
     </Pressable>
   );
 }

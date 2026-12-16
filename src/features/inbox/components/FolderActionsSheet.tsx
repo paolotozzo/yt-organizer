@@ -7,6 +7,7 @@ import { SheetOption } from '@/components/SheetOption';
 import { FOLDER_NAME_FIELD, type TopicFolder } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type FolderActionsSheetProps = {
   /** The folder to act on; the sheet is hidden while this is null. */
@@ -18,6 +19,7 @@ type FolderActionsSheetProps = {
 
 /** Rename, pin or delete a folder, opened from its topic pill. */
 export function FolderActionsSheet({ folder, onClose, onDeleted }: FolderActionsSheetProps) {
+  const { t } = useTranslation();
   const { renameFolder, deleteFolder, setFolderPinned } = useChannelInbox();
   // Kept apart from `folder`, so the rename sheet stays open after this menu closes.
   const [folderToRename, setFolderToRename] = useState<TopicFolder | null>(null);
@@ -35,12 +37,12 @@ export function FolderActionsSheet({ folder, onClose, onDeleted }: FolderActions
   function confirmDelete(folderToDelete: TopicFolder) {
     onClose();
     Alert.alert(
-      `Delete "${folderToDelete.name}"?`,
-      'Its channels move back to Unassigned. You stay subscribed to all of them.',
+      t('topics.deleteTitle', { name: folderToDelete.name }),
+      t('topics.deleteMessage'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: () => {
             deleteFolder(folderToDelete.id);
@@ -58,17 +60,17 @@ export function FolderActionsSheet({ folder, onClose, onDeleted }: FolderActions
           <View style={styles.options}>
             <SheetOption
               iconName="pencil-outline"
-              label="Rename"
+              label={t('common.rename')}
               onPress={() => startRenaming(folder)}
             />
             <SheetOption
               iconName={folder.isPinned ? 'pin-off-outline' : 'pin-outline'}
-              label={folder.isPinned ? 'Unpin' : 'Pin to the front'}
+              label={folder.isPinned ? t('topics.unpin') : t('topics.pin')}
               onPress={() => togglePinned(folder)}
             />
             <SheetOption
               iconName="trash-can-outline"
-              label="Delete topic"
+              label={t('topics.delete')}
               tone="danger"
               onPress={() => confirmDelete(folder)}
             />
@@ -78,8 +80,8 @@ export function FolderActionsSheet({ folder, onClose, onDeleted }: FolderActions
       <NameSheet
         {...FOLDER_NAME_FIELD}
         isVisible={folderToRename !== null}
-        title="Rename topic"
-        submitLabel="Save"
+        title={t('topics.rename')}
+        submitLabel={t('common.save')}
         initialName={folderToRename?.name ?? ''}
         onSubmit={(proposedName) => renameFolder(folderToRename?.id ?? '', proposedName)}
         onClose={() => setFolderToRename(null)}

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { colors, spacing } from '@/theme/colors';
+import { Trans, useTranslation } from 'react-i18next';
 
 type ChannelTopicsHintProps = {
   onDismiss: () => void;
@@ -13,22 +14,26 @@ type ChannelTopicsHintProps = {
  * user taps "Got it" or selects a channel. The long press is invisible without it.
  */
 export function ChannelTopicsHint({ onDismiss }: ChannelTopicsHintProps) {
+  const { t } = useTranslation();
   return (
     <View style={styles.card} accessibilityRole="summary">
       <View style={styles.titleRow}>
         <MaterialCommunityIcons name="lightbulb-on-outline" size={20} color={colors.accent} />
-        <Text style={styles.title}>Putting channels into topics</Text>
+        <Text style={styles.title}>{t('inbox.topicsHint.title')}</Text>
       </View>
       <Text style={styles.body}>
-        <Text style={styles.emphasis}>Press and hold</Text> a channel to select it, tap any others
-        you want, then tap <Text style={styles.emphasis}>Topics…</Text> at the bottom to put them
-        all in a topic.
+        <Trans
+          i18nKey="inbox.topicsHint.select"
+          components={{ bold: <Text style={styles.emphasis} /> }}
+        />
       </Text>
       <Text style={styles.body}>
-        Or tap <Text style={styles.emphasis}>+</Text> beside the topics to make a new topic or fill
-        one with channels.
+        <Trans
+          i18nKey="inbox.topicsHint.plus"
+          components={{ bold: <Text style={styles.emphasis} /> }}
+        />
       </Text>
-      <PrimaryButton label="Got it" variant="outlined" onPress={onDismiss} style={styles.button} />
+      <PrimaryButton label={t('common.gotIt')} variant="outlined" onPress={onDismiss} style={styles.button} />
     </View>
   );
 }

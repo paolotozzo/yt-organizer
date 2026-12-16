@@ -37,6 +37,8 @@ import { useGestureHint } from '@/features/inbox/useGestureHint';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 import { usePersistedBoolean } from '@/utils/usePersistedBoolean';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 /** A row of the channel list; pinned channels only exist inside a folder. */
 type ChannelListItem = {
@@ -52,12 +54,13 @@ const SELECTION_BAR_CLEARANCE = 120;
  * topic's channels below. Long press channels to select them and move them to a folder.
  */
 export function InboxScreen() {
+  const { t } = useTranslation();
   const inbox = useChannelInbox();
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
     return (
       <SafeAreaView style={styles.screen}>
-        <StatusView status="loading" message="Loading your subscriptions…" />
+        <StatusView status="loading" message={t('inbox.loadingSubscriptions')} />
       </SafeAreaView>
     );
   }
@@ -78,6 +81,7 @@ export function InboxScreen() {
 }
 
 function OrganizedInbox() {
+  const { t } = useTranslation();
   const {
     library,
     subscribedChannels,
@@ -122,13 +126,16 @@ function OrganizedInbox() {
   const channelListItems = useMemo(() => toChannelListItems(visibleChannels), [visibleChannels]);
   const newUploadsSummary = useMemo(
     () => describeNewUploads(subscribedChannels),
-    [subscribedChannels],
+    // The language words the summary again when it changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [subscribedChannels, t],
   );
   const isSearching = searchQuery.trim().length > 0;
   // Kept stable between renders, so the list redraws its rows only when one of these changes.
   const channelRowInputs = useMemo(
-    () => ({ selectedChannelIds, sortOrder, latestUploadAtByChannelId, now, library }),
-    [selectedChannelIds, sortOrder, latestUploadAtByChannelId, now, library],
+    // The language is in it so rows word their subtitles again when it changes.
+    () => ({ selectedChannelIds, sortOrder, latestUploadAtByChannelId, now, library, t }),
+    [selectedChannelIds, sortOrder, latestUploadAtByChannelId, now, library, t],
   );
   const hasSelection = selection.selectedCount > 0;
 
@@ -204,7 +211,7 @@ function OrganizedInbox() {
         <SearchField
           query={searchQuery}
           onQueryChange={setSearchQuery}
-          placeholder="Search channels"
+          placeholder={t('inbox.searchChannels')}
           style={styles.searchField}
         />
         <TopicPills
@@ -336,13 +343,9 @@ function describeNewUploads(subscribedChannels: readonly SubscribedChannel[]): s
     (channel) => channel.newItemCount > 0,
   ).length;
 
-  if (channelsWithNewUploads === 0) {
-    return 'You are all caught up';
-  }
-
-  return channelsWithNewUploads === 1
-    ? '1 channel with new uploads'
-    : `${channelsWithNewUploads} channels with new uploads`;
+  return channelsWithNewUploads === 0
+    ? i18n.t('inbox.allCaughtUp')
+    : i18n.t('inbox.channelsWithNewUploads', { count: channelsWithNewUploads });
 }
 
 /** "Tech, Health" for a channel in two topics, or undefined when it is in none. */
@@ -352,22 +355,23 @@ function describeTopicsOfChannel(library: FolderLibrary, channelId: string): str
 }
 
 function describeChannelCount(channelCount: number, isSelectionHintVisible: boolean): string {
-  const channels = channelCount === 1 ? '1 channel' : `${channelCount} channels`;
-  return isSelectionHintVisible ? `${channels} · long press to select` : channels;
+  return isSelectionHintVisible
+    ? i18n.t('inbox.channelCountWithHint', { count: channelCount })
+    : i18n.t('common.channelCount', { count: channelCount });
 }
 
 function describeEmptyChannelList(channelFilter: ChannelFilter, isSearching: boolean): string {
   if (isSearching) {
-    return 'No channel here matches your search.';
+    return i18n.t('inbox.empty.search');
   }
 
   switch (channelFilter.kind) {
     case 'all':
-      return 'You are not subscribed to any channel yet.';
+      return i18n.t('inbox.empty.all');
     case 'unassigned':
-      return 'Every channel has a topic. Nice and tidy!';
+      return i18n.t('inbox.empty.unassigned');
     case 'folder':
-      return 'No channels here yet. Tap + beside the topics and choose "Add channels to a topic", or press and hold channels in All to select them.';
+      return i18n.t('inbox.empty.topic');
   }
 }
 

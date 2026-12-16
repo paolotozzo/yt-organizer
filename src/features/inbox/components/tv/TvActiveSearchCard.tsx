@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 import { tvControl, tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { useTranslation } from 'react-i18next';
 
 /** What an active search narrows the channel list to. */
 export type TvActiveSearch = {
@@ -23,10 +24,11 @@ type TvActiveSearchCardProps = {
  * chip so it stands out when coming back to the list. OK clears the search.
  */
 export function TvActiveSearchCard({ search, onClear }: TvActiveSearchCardProps) {
+  const { t } = useTranslation();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Clear search: ${search.title}, ${search.subtitle}`}
+      accessibilityLabel={t('inbox.clearSearchLabel', { title: search.title, subtitle: search.subtitle })}
       onPress={onClear}
       style={({ focused }) => [styles.card, focused && styles.focusedCard]}
     >
@@ -50,7 +52,7 @@ export function TvActiveSearchCard({ search, onClear }: TvActiveSearchCardProps)
               </Text>
             </View>
             <MaterialCommunityIcons name="close" size={tvControl.iconSize} color={accentColor} />
-            <Text style={[styles.clearLabel, { color: accentColor }]}>Clear</Text>
+            <Text style={[styles.clearLabel, { color: accentColor }]}>{t('common.clear')}</Text>
           </>
         );
       }}

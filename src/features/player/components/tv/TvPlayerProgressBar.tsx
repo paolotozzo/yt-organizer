@@ -11,6 +11,7 @@ import type { VideoChapter } from '@/features/player/videoChapters';
 import { formatDuration } from '@/features/videos/videoFormatting';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { i18n } from '@/i18n/i18n';
 
 type TvPlayerProgressBarProps = {
   statusStore: TvPlayerStatusStore;
@@ -64,8 +65,11 @@ export function TvPlayerProgressBar({
       nextFocusLeft={ownTag}
       nextFocusRight={ownTag}
       accessibilityRole="adjustable"
-      accessibilityLabel={`${formatDuration(shownSeconds)} of ${formatDuration(durationSeconds)}`}
-      accessibilityHint="Left and right seek; hold to seek faster"
+      accessibilityLabel={i18n.t('player.positionOfDuration', {
+        position: formatDuration(shownSeconds),
+        duration: formatDuration(durationSeconds),
+      })}
+      accessibilityHint={i18n.t('player.seekHint')}
       onFocus={onFocus}
       onBlur={onBlur}
       onPress={onPress}

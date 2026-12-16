@@ -14,6 +14,7 @@ import {
 } from '@/features/inbox/channelBrowser/channelBrowserFilter';
 import { colors } from '@/theme/colors';
 import { tvFocus, tvFontSizes, tvSpacing } from '@/theme/tvTheme';
+import { useTranslation } from 'react-i18next';
 
 /** The "All channels" row, which clears the chosen topics. */
 const ALL_TOPICS_KEY = 'all';
@@ -51,6 +52,7 @@ export function TvChannelSearchDialog({
   appliedFilter,
   onApply,
 }: TvChannelSearchDialogProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState(appliedFilter.query);
   const [topicKeys, setTopicKeys] = useState<readonly string[]>(appliedFilter.topicKeys);
   // The dialog opens on the topics, not on the keywords field: a field focused as a window opens
@@ -73,29 +75,29 @@ export function TvChannelSearchDialog({
   }
 
   return (
-    <TvDialog isVisible isWide title="Find channels" onClose={apply}>
+    <TvDialog isVisible isWide title={t('inbox.findChannels')} onClose={apply}>
       <View style={styles.columns}>
         <TvFocusGuide autoFocus style={styles.keywordsColumn}>
           <TvTextField
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={apply}
-            placeholder="Channel name"
-            accessibilityLabel="Channel name"
+            placeholder={t('inbox.channelName')}
+            accessibilityLabel={t('inbox.channelName')}
             iconName="magnify"
             style={styles.stretched}
           />
           <View style={styles.buttonRow}>
-            <TvButton label="Search" iconName="magnify" onPress={apply} style={styles.button} />
-            <TvButton label="Clear" iconName="close" onPress={clear} style={styles.button} />
+            <TvButton label={t('common.search')} iconName="magnify" onPress={apply} style={styles.button} />
+            <TvButton label={t('common.clear')} iconName="close" onPress={clear} style={styles.button} />
           </View>
         </TvFocusGuide>
 
         <TvFocusGuide autoFocus style={styles.topicsColumn}>
-          <Text style={styles.sectionLabel}>TOPICS</Text>
+          <Text style={styles.sectionLabel}>{t('inbox.topicsHeading')}</Text>
           <ScrollView style={styles.topics} contentContainerStyle={styles.topicsContent}>
             <TvCheckRow
-              label="All channels"
+              label={t('inbox.allChannels')}
               isChecked={topicKeys.length === 0}
               detail={describeChannelCount(allChannelCount)}
               onPress={() => setTopicKeys([])}

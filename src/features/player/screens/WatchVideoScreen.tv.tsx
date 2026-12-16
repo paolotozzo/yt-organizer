@@ -33,6 +33,7 @@ import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 import { useStableCallback } from '@/utils/useStableCallback';
+import { i18n } from '@/i18n/i18n';
 
 /** A playback failure belongs to the video it happened on, so the next video gets a fresh try. */
 type PlaybackError = { videoId: string; errorCode: number };
@@ -57,7 +58,7 @@ export function WatchVideoScreen() {
   if (queueIndex === -1) {
     return (
       <PlaybackUnavailable
-        message="This video is no longer loaded."
+        message={i18n.t('player.notLoadedTv')}
         onOpenInYoutube={() => openVideoInYoutube(videoId)}
       />
     );
@@ -169,8 +170,8 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
       <PlaybackUnavailable
         message={
           isEmbeddingRefused
-            ? 'The creator only allows this video to play on YouTube.'
-            : 'This video could not play here.'
+            ? i18n.t('player.youtubeOnly')
+            : i18n.t('player.couldNotPlay')
         }
         onOpenInYoutube={openInYoutube}
       />
@@ -203,7 +204,7 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
       <Pressable
         ref={focusHolderRef}
         accessibilityRole="button"
-        accessibilityLabel="Play or pause"
+        accessibilityLabel={i18n.t('player.playOrPause')}
         focusable={isFocusHolderInUse}
         hasTVPreferredFocus
         onFocus={focusHolderFocus.onFocus}
@@ -256,19 +257,21 @@ function TvPlayer({ queue, queueIndex }: { queue: QueuedVideo[]; queueIndex: num
       {isCountingDown ? (
         <View style={styles.upNext}>
           <View style={styles.upNextTexts}>
-            <Text style={styles.upNextLabel}>Up next in {upNextCountdown.secondsLeft} s</Text>
+            <Text style={styles.upNextLabel}>
+              {i18n.t('player.upNextIn', { seconds: upNextCountdown.secondsLeft })}
+            </Text>
             <Text style={styles.upNextTitle} numberOfLines={1}>
               {nextVideo.title}
             </Text>
           </View>
           <View style={styles.upNextActions}>
             <TvButton
-              label="Play now"
+              label={i18n.t('player.playNow')}
               iconName="play"
               onPress={() => switchToVideo(nextVideo.videoId)}
               hasTVPreferredFocus
             />
-            <TvButton label="Cancel" onPress={upNextCountdown.cancel} />
+            <TvButton label={i18n.t('common.cancel')} onPress={upNextCountdown.cancel} />
           </View>
         </View>
       ) : null}
@@ -287,7 +290,7 @@ function PlaybackUnavailable({
     <View style={[styles.screen, styles.unavailable]}>
       <Text style={styles.unavailableMessage}>{message}</Text>
       <TvButton
-        label="Open in YouTube"
+        label={i18n.t('player.openInYoutube')}
         iconName="open-in-new"
         onPress={onOpenInYoutube}
         hasTVPreferredFocus

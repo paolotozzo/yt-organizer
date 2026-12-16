@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'rea
 
 import { IconButton } from '@/components/IconButton';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type SearchFieldProps = {
   query: string;
@@ -13,6 +14,7 @@ type SearchFieldProps = {
 
 /** A rounded text field with a magnifier that filters as you type, plus a button to clear it. */
 export function SearchField({ query, onQueryChange, placeholder, style }: SearchFieldProps) {
+  const { t } = useTranslation();
   return (
     <View style={[styles.field, style]}>
       <MaterialCommunityIcons name="magnify" size={20} color={colors.textSecondary} />
@@ -33,7 +35,7 @@ export function SearchField({ query, onQueryChange, placeholder, style }: Search
           iconName="close-circle"
           size={18}
           color={colors.textSecondary}
-          accessibilityLabel="Clear search"
+          accessibilityLabel={t('common.clearSearch')}
           onPress={() => onQueryChange('')}
         />
       ) : null}

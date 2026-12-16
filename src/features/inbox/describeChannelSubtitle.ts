@@ -1,5 +1,6 @@
 import type { ChannelSortOrder } from '@/features/sorting/channelSorting';
 import { formatTimeAgo } from '@/features/sorting/formatRelativeTime';
+import { i18n } from '@/i18n/i18n';
 
 type ChannelSubtitleParts = {
   sortOrder: ChannelSortOrder;
@@ -20,12 +21,14 @@ export function describeChannelSubtitle({
   const parts: string[] = [];
 
   if (folderName) {
-    parts.push(`in ${folderName}`);
+    parts.push(i18n.t('inbox.inTopic', { topic: folderName }));
   }
 
   if (sortOrder === 'latestUpload' && latestUploadAt !== undefined) {
     parts.push(
-      latestUploadAt === null ? 'No uploads' : `Uploaded ${formatTimeAgo(latestUploadAt, now)}`,
+      latestUploadAt === null
+        ? i18n.t('inbox.noUploads')
+        : i18n.t('inbox.uploadedAgo', { time: formatTimeAgo(latestUploadAt, now) }),
     );
   }
 

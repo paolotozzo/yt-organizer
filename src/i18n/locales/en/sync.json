@@ -1,0 +1,16 @@
+{
+  "connecting": "Connecting…",
+  "connectingDetail": "Your data is kept on this device meanwhile.",
+  "notConnected": "Not connected",
+  "notConnectedOffline": "Changes stay on this device and sync once you are back online.",
+  "notConnectedDetail": "Couldn't connect ({{problem}}). Select to try again.",
+  "unknownError": "unknown error",
+  "waitingForNetwork": "Waiting for network",
+  "waitingForNetworkDetail": "Changes are saved on this device and sync once you are back online.",
+  "syncing": "Syncing…",
+  "syncingDetail": "Sending your latest changes to your other devices.",
+  "problem": "Sync problem",
+  "upToDate": "Up to date",
+  "upToDateDetail": "Topics, lists, progress and settings match your other devices. Last synced at {{time}}.",
+  "upToDateNeverSynced": "Topics, lists, progress and settings sync with your other devices."
+}

@@ -10,6 +10,7 @@ import { useVideoListMembership } from '@/features/savedLists/useVideoListMember
 
 import { TvPlayerSidePanel } from './TvPlayerSidePanel';
 import { tvSidePanelStyles } from './tvSidePanelStyles';
+import { i18n } from '@/i18n/i18n';
 
 type TvSaveVideoPanelProps = {
   video: QueuedVideo;
@@ -32,10 +33,10 @@ export function TvSaveVideoPanel({ video, onClose }: TvSaveVideoPanelProps) {
   if (isNamingList) {
     return (
       <TvPlayerSidePanel key="newList" onClose={stopNaming}>
-        <Text style={tvSidePanelStyles.title}>New list</Text>
+        <Text style={tvSidePanelStyles.title}>{i18n.t('yourList.newList')}</Text>
         <TvNameForm
           {...LIST_NAME_FIELD}
-          submitLabel="Create and save"
+          submitLabel={i18n.t('videos.createAndSave')}
           onSubmit={(proposedName) => {
             const result = createListWithVideo(proposedName);
 
@@ -53,12 +54,12 @@ export function TvSaveVideoPanel({ video, onClose }: TvSaveVideoPanelProps) {
 
   return (
     <TvPlayerSidePanel key="lists" onClose={onClose}>
-      <Text style={tvSidePanelStyles.title}>Save to</Text>
+      <Text style={tvSidePanelStyles.title}>{i18n.t('videos.saveTo')}</Text>
       <ScrollView
         style={tvSidePanelStyles.list}
         contentContainerStyle={tvSidePanelStyles.listContent}
       >
-        <Text style={tvSidePanelStyles.heading}>Your lists</Text>
+        <Text style={tvSidePanelStyles.heading}>{i18n.t('savedLists.yourLists')}</Text>
         {lists.map((list, index) => (
           <TvCheckRow
             key={list.id}
@@ -69,13 +70,13 @@ export function TvSaveVideoPanel({ video, onClose }: TvSaveVideoPanelProps) {
           />
         ))}
         <TvListRow
-          label="New list"
+          label={i18n.t('yourList.newList')}
           iconName="plus"
           isProminent
           hasTVPreferredFocus={lists.length === 0}
           onPress={() => setIsNamingList(true)}
         />
-        <Text style={tvSidePanelStyles.heading}>YouTube playlists</Text>
+        <Text style={tvSidePanelStyles.heading}>{i18n.t('playlists.youtubePlaylists')}</Text>
         <TvYoutubePlaylistRows videoId={video.videoId} />
       </ScrollView>
     </TvPlayerSidePanel>

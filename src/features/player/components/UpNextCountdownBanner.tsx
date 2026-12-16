@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 
 import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type UpNextCountdownBannerProps = {
   nextVideo: QueuedVideo;
@@ -23,11 +24,12 @@ export function UpNextCountdownBanner({
   onCancel,
   style,
 }: UpNextCountdownBannerProps) {
+  const { t } = useTranslation();
   return (
     <View style={[styles.banner, style]} accessibilityLiveRegion="polite">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Play ${nextVideo.title} now`}
+        accessibilityLabel={t('player.playNowLabel', { title: nextVideo.title })}
         onPress={onPlayNow}
         style={({ pressed }) => [styles.nextVideo, pressed && styles.pressed]}
       >
@@ -38,7 +40,7 @@ export function UpNextCountdownBanner({
           accessibilityIgnoresInvertColors
         />
         <View style={styles.texts}>
-          <Text style={styles.countdown}>Up next in {secondsLeft}s</Text>
+          <Text style={styles.countdown}>{t('player.upNextIn', { seconds: secondsLeft })}</Text>
           <Text style={styles.title} numberOfLines={2}>
             {nextVideo.title}
           </Text>
@@ -46,12 +48,12 @@ export function UpNextCountdownBanner({
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Cancel autoplay"
+        accessibilityLabel={t('player.cancelAutoplay')}
         onPress={onCancel}
         hitSlop={8}
         style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}
       >
-        <Text style={styles.cancelLabel}>Cancel</Text>
+        <Text style={styles.cancelLabel}>{t('common.cancel')}</Text>
       </Pressable>
     </View>
   );

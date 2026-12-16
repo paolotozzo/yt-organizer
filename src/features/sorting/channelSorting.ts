@@ -1,24 +1,28 @@
 import { compareChannelsByTitle, type SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
+import { i18n } from '@/i18n/i18n';
 
 export type ChannelSortOrder = 'alphabetical' | 'relevance' | 'unread' | 'latestUpload';
 
-export const CHANNEL_SORT_ORDERS: readonly { value: ChannelSortOrder; label: string; description: string }[] = [
-  {
-    value: 'relevance',
-    label: 'Relevance',
-    description: "YouTube's ranking, roughly the channels you engage with most",
-  },
-  {
-    value: 'unread',
-    label: 'Unread',
-    description: 'Channels with activity you have not seen yet come first',
-  },
-  {
-    value: 'latestUpload',
-    label: 'Latest upload',
-    description: 'Channels that uploaded most recently come first',
-  },
-  { value: 'alphabetical', label: 'A to Z', description: 'Channel names in alphabetical order' },
+type ChannelSortOption = { value: ChannelSortOrder; label: string; description: string };
+
+/** Label and description are read when shown, so they are in the app's current language. */
+function sortOption(value: ChannelSortOrder): ChannelSortOption {
+  return {
+    value,
+    get label() {
+      return i18n.t(`channels.sort.${value}.label`);
+    },
+    get description() {
+      return i18n.t(`channels.sort.${value}.description`);
+    },
+  };
+}
+
+export const CHANNEL_SORT_ORDERS: readonly ChannelSortOption[] = [
+  sortOption('relevance'),
+  sortOption('unread'),
+  sortOption('latestUpload'),
+  sortOption('alphabetical'),
 ];
 
 /** Everything needed to sort, beyond the channels themselves. Missing data sorts last. */

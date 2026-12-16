@@ -12,12 +12,14 @@ import { colors, spacing } from '@/theme/colors';
 import { openWebPage } from '@/utils/openWebPage';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
 
+import { LanguageSettingRow } from '../components/LanguageSettingRow';
 import { RowChevron } from '../components/RowChevron';
 import { SettingsRow } from '../components/SettingsRow';
 import { SettingsSection } from '../components/SettingsSection';
 import { DELETE_DATA_ACTION, DISCONNECT_ACCOUNT_ACTION } from '../accountActions';
 import { LEGAL_LINKS } from '../settingsLinks';
 import { useSettingsScreen } from '../useSettingsScreen';
+import { useTranslation } from 'react-i18next';
 
 const ACCOUNT_AVATAR_SIZE = 56;
 
@@ -26,26 +28,27 @@ const ACCOUNT_AVATAR_SIZE = 56;
  * app version, open-source licenses and the policies the app follows.
  */
 export function SettingsScreen() {
+  const { t } = useTranslation();
   const settings = useSettingsScreen();
   const sync = useCloudSyncSummary();
   const contentBottomPadding = useNavigationBarClearance(spacing.extraLarge);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <ScreenTopBar title="Settings" />
+      <ScreenTopBar title={t('settings.title')} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: contentBottomPadding }]}
       >
         {settings.user ? <AccountSummary user={settings.user} /> : null}
 
-        <SettingsSection title="Account">
+        <SettingsSection title={t('settings.sections.account')}>
           <SettingsRow
             iconName="cached"
-            label="Clear cached data"
+            label={t('settings.clearCache.label')}
             detail={
               settings.isReloadingSubscriptions
-                ? 'Reloading your subscriptions…'
-                : 'Reloads your subscriptions from YouTube. Topics and lists are kept.'
+                ? t('settings.clearCache.reloading')
+                : t('settings.clearCache.description')
             }
             isDisabled={settings.isReloadingSubscriptions}
             onPress={settings.clearCachedData}
@@ -60,7 +63,9 @@ export function SettingsScreen() {
             iconName={DISCONNECT_ACCOUNT_ACTION.iconName}
             label={DISCONNECT_ACCOUNT_ACTION.label}
             detail={
-              settings.isDisconnecting ? 'Disconnecting…' : DISCONNECT_ACCOUNT_ACTION.description
+              settings.isDisconnecting
+                ? t('settings.disconnecting')
+                : DISCONNECT_ACCOUNT_ACTION.description
             }
             tone="danger"
             isDisabled={settings.isDisconnecting}
@@ -68,17 +73,17 @@ export function SettingsScreen() {
           />
           <SettingsRow
             iconName="logout"
-            label="Sign out"
+            label={t('settings.signOut')}
             tone="danger"
             onPress={settings.signOut}
           />
         </SettingsSection>
 
-        <SettingsSection title="Videos">
+        <SettingsSection title={t('settings.sections.videos')}>
           <SettingsRow
             iconName="filmstrip-box-multiple"
-            label="Hide Shorts"
-            detail="Applies to every video list."
+            label={t('common.hideShorts')}
+            detail={t('settings.hideShortsDescription')}
             accessibilityRole="switch"
             accessibilityState={{ checked: settings.isHidingShorts }}
             onPress={() => settings.setIsHidingShorts(!settings.isHidingShorts)}
@@ -88,30 +93,34 @@ export function SettingsScreen() {
           />
         </SettingsSection>
 
-        <SettingsSection title="Sync">
+        <SettingsSection title={t('settings.sections.language')}>
+          <LanguageSettingRow />
+        </SettingsSection>
+
+        <SettingsSection title={t('settings.sections.sync')}>
           <SettingsRow
             iconName="cloud-sync-outline"
-            label={`Sync: ${sync.stateLabel}`}
+            label={t('settings.syncLabel', { state: sync.stateLabel })}
             detail={sync.detail}
             onPress={sync.retry ?? undefined}
           />
         </SettingsSection>
 
-        <SettingsSection title="About">
+        <SettingsSection title={t('settings.sections.about')}>
           <SettingsRow
             iconName="information-outline"
-            label="Version"
+            label={t('settings.version')}
             detail={settings.appVersion}
           />
           <SettingsRow
             iconName="license"
-            label="Open-source licenses"
+            label={t('settings.licenses.title')}
             onPress={() => router.push('/settings/open-source-licenses')}
             trailing={<RowChevron />}
           />
           {LEGAL_LINKS.map(({ label, iconName, url }) => (
             <SettingsRow
-              key={label}
+              key={iconName}
               iconName={iconName}
               label={label}
               isComingSoon={url === null}

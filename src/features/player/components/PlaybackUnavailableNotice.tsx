@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { PillButton } from '@/components/PillButton';
 import { colors, spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type PlaybackUnavailableNoticeProps = {
   /** Whether the uploader turned off playing outside YouTube, rather than another failure. */
@@ -14,14 +15,15 @@ export function PlaybackUnavailableNotice({
   isEmbeddingRefused,
   onOpenInYoutube,
 }: PlaybackUnavailableNoticeProps) {
+  const { t } = useTranslation();
   return (
     <View style={styles.frame}>
       <Text style={styles.message}>
         {isEmbeddingRefused
-          ? 'The creator only allows this video to play on YouTube.'
-          : 'This video could not play here.'}
+          ? t('player.youtubeOnly')
+          : t('player.couldNotPlay')}
       </Text>
-      <PillButton iconName="open-in-new" label="Open in YouTube" onPress={onOpenInYoutube} />
+      <PillButton iconName="open-in-new" label={t('player.openInYoutube')} onPress={onOpenInYoutube} />
     </View>
   );
 }

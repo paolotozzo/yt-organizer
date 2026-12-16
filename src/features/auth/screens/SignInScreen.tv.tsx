@@ -11,19 +11,21 @@ import {
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Sign-in on Google TV: typing a password with a remote is painful, so the TV shows a short code
  * and the person approves the sign-in on their phone at google.com/device.
  */
 export function SignInScreen() {
+  const { t } = useTranslation();
   const { errorMessage, deviceCodePrompt, signIn, cancelSignIn } = useAuth();
 
   return (
     <View style={styles.screen}>
       <View style={styles.intro}>
         <Text style={styles.title}>VidBento</Text>
-        <Text style={styles.subtitle}>Organize the channels you follow into topics.</Text>
+        <Text style={styles.subtitle}>{t('auth.signIn.subtitleTv')}</Text>
         <TvLegalAgreementNote />
       </View>
 
@@ -32,17 +34,11 @@ export function SignInScreen() {
           <DeviceCodeInstructions prompt={deviceCodePrompt} onCancel={cancelSignIn} />
         ) : (
           <>
-            <Text style={styles.panelText}>
-              Sign in with your Google account. You will approve it on your phone.
-            </Text>
-            <Text style={styles.permissionText}>
-              Google will ask you to let VidBento manage your YouTube account. It uses this only
-              to list the channels you follow and your playlists, and to add a video to your
-              playlists or take it out when you ask. It never posts, comments or subscribes.
-            </Text>
+            <Text style={styles.panelText}>{t('auth.signIn.introTv')}</Text>
+            <Text style={styles.permissionText}>{t('auth.signIn.permissionsTv')}</Text>
             {errorMessage ? <Text style={styles.errorMessage}>{errorMessage}</Text> : null}
             <TvButton
-              label="Sign in with your phone"
+              label={t('auth.signIn.withPhone')}
               iconName="cellphone-key"
               onPress={signIn}
               hasTVPreferredFocus
@@ -60,11 +56,14 @@ export function SignInScreen() {
  * addresses are shown to read on another device.
  */
 function TvLegalAgreementNote() {
+  const { t } = useTranslation();
   return (
     <Text style={styles.legalNote}>
-      {`By signing in, you agree to the VidBento Terms of use (${TERMS_OF_USE_DISPLAY_URL}) and ` +
-        `Privacy policy (${PRIVACY_POLICY_DISPLAY_URL}), and to the YouTube Terms of Service ` +
-        `(${YOUTUBE_TERMS_OF_SERVICE_DISPLAY_URL}).`}
+      {t('auth.signIn.legalTv', {
+        termsUrl: TERMS_OF_USE_DISPLAY_URL,
+        privacyUrl: PRIVACY_POLICY_DISPLAY_URL,
+        youtubeTermsUrl: YOUTUBE_TERMS_OF_SERVICE_DISPLAY_URL,
+      })}
     </Text>
   );
 }
@@ -76,22 +75,22 @@ function DeviceCodeInstructions({
   prompt: DeviceCodePrompt;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   const now = useCurrentTime();
   const minutesLeft = Math.max(0, Math.ceil((prompt.expiresAt - now) / 60_000));
 
   return (
     <>
-      <Text style={styles.panelText}>On your phone or computer, go to</Text>
+      <Text style={styles.panelText}>{t('auth.signIn.goTo')}</Text>
       <Text style={styles.verificationUrl}>{formatVerificationUrl(prompt.verificationUrl)}</Text>
-      <Text style={styles.panelText}>and enter this code:</Text>
-      <Text style={styles.userCode} accessibilityLabel={`Code ${prompt.userCode.split('').join(' ')}`}>
+      <Text style={styles.panelText}>{t('auth.signIn.enterCode')}</Text>
+      <Text style={styles.userCode} accessibilityLabel={t('auth.signIn.codeLabel', { code: prompt.userCode.split('').join(' ') })}>
         {prompt.userCode}
       </Text>
       <Text style={styles.hint}>
-        Waiting for you to approve… The code works for {minutesLeft} more{' '}
-        {minutesLeft === 1 ? 'minute' : 'minutes'}.
+        {t('auth.signIn.waiting', { count: minutesLeft })}
       </Text>
-      <TvButton label="Cancel" onPress={onCancel} hasTVPreferredFocus />
+      <TvButton label={t('common.cancel')} onPress={onCancel} hasTVPreferredFocus />
     </>
   );
 }

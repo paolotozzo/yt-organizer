@@ -14,6 +14,7 @@ import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 import { TvPlaylistCard } from './TvPlaylistCard';
+import { useTranslation } from 'react-i18next';
 
 type TvChannelPlaylistGridProps = {
   channelId: string;
@@ -26,6 +27,7 @@ export function TvChannelPlaylistGrid({
   channelId,
   horizontalPadding = tvSpacing.screenHorizontal,
 }: TvChannelPlaylistGridProps) {
+  const { t } = useTranslation();
   const { getAccessToken } = useAuth();
   const playlists = useChannelPlaylists(channelId, getAccessToken);
   const { state } = playlists;
@@ -43,7 +45,7 @@ export function TvChannelPlaylistGrid({
     return state.status === 'failed' ? (
       <StatusView status="failed" errorMessage={state.errorMessage} onRetry={playlists.refresh} />
     ) : (
-      <TvLoadingMessage message="Loading playlists…" horizontalPadding={horizontalPadding} />
+      <TvLoadingMessage message={t('playlists.loading')} horizontalPadding={horizontalPadding} />
     );
   }
 
@@ -63,7 +65,7 @@ export function TvChannelPlaylistGrid({
         />
       }
       ListEmptyComponent={
-        <Text style={styles.emptyMessage}>This channel has no public playlists.</Text>
+        <Text style={styles.emptyMessage}>{t('playlists.channelHasNone')}</Text>
       }
     />
   );

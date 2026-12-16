@@ -4,6 +4,7 @@ import { FilterPill } from '@/components/FilterPill';
 import { FilterPillRow } from '@/components/FilterPillRow';
 import { formatMinutes } from '@/features/videos/videoFormatting';
 import { spacing } from '@/theme/colors';
+import { useTranslation } from 'react-i18next';
 
 type BudgetPickerProps = {
   choicesMinutes: readonly number[];
@@ -13,8 +14,9 @@ type BudgetPickerProps = {
 
 /** How much time the user wants to spend today, as one sideways-scrolling row of pills. */
 export function BudgetPicker({ choicesMinutes, selectedMinutes, onSelect }: BudgetPickerProps) {
+  const { t } = useTranslation();
   return (
-    <FilterPillRow accessibilityLabel="Time for today" style={styles.bleedToCardEdges}>
+    <FilterPillRow accessibilityLabel={t('today.timeForToday')} style={styles.bleedToCardEdges}>
       {choicesMinutes.map((minutes) => (
         <FilterPill
           key={minutes}

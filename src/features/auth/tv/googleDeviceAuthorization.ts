@@ -1,6 +1,7 @@
 import { monitoredFetch } from '@/features/network/monitoredFetch';
 
 import type { DeviceCodePrompt } from '../authSession';
+import { i18n } from '@/i18n/i18n';
 
 /**
  * Google's OAuth 2.0 flow for TVs and limited-input devices: the TV shows a short code, and the
@@ -91,7 +92,9 @@ export async function requestDeviceAuthorization(
   if (!response.ok || !body.device_code || !body.user_code || !body.verification_url) {
     throw new DeviceAuthorizationError(
       'failed',
-      `Google couldn't start the sign-in (${body.error_description ?? body.error ?? response.status}).`,
+      i18n.t('auth.device.startFailed', {
+        detail: body.error_description ?? body.error ?? response.status,
+      }),
     );
   }
 
@@ -147,13 +150,15 @@ export async function waitForDeviceApproval(
         pollIntervalSeconds += SLOW_DOWN_EXTRA_SECONDS;
         break;
       case 'access_denied':
-        throw new DeviceAuthorizationError('denied', 'The sign-in was declined.');
+        throw new DeviceAuthorizationError('denied', i18n.t('auth.device.declined'));
       case 'expired_token':
         throw expiredCodeError();
       default:
         throw new DeviceAuthorizationError(
           'failed',
-          `Google sign-in failed (${body.error_description ?? body.error ?? response.status}).`,
+          i18n.t('auth.device.failed', {
+            detail: body.error_description ?? body.error ?? response.status,
+          }),
         );
     }
   }
@@ -178,7 +183,7 @@ export async function refreshGoogleAccessToken(
   if (!response.ok) {
     throw new DeviceAuthorizationError(
       body.error === 'invalid_grant' ? 'expired' : 'failed',
-      `Couldn't renew the Google session (${body.error ?? response.status}).`,
+      i18n.t('auth.device.renewFailed', { detail: body.error ?? response.status }),
     );
   }
 
@@ -203,7 +208,7 @@ export async function revokeGoogleToken(token: string): Promise<void> {
   if (body.error !== 'invalid_token') {
     throw new DeviceAuthorizationError(
       'failed',
-      `Google couldn't disconnect the app (${body.error ?? response.status}).`,
+      i18n.t('auth.device.disconnectFailed', { detail: body.error ?? response.status }),
     );
   }
 }
@@ -216,7 +221,7 @@ export async function fetchGoogleUserProfile(accessToken: string): Promise<Googl
   if (!response.ok) {
     throw new DeviceAuthorizationError(
       'failed',
-      `Couldn't load your Google profile (${response.status}).`,
+      i18n.t('auth.device.profileFailed', { detail: response.status }),
     );
   }
 
@@ -232,7 +237,7 @@ export async function fetchGoogleUserProfile(accessToken: string): Promise<Googl
 
 function parseTokenResponse(body: TokenResponse, receivedAt: number): GoogleTokens {
   if (!body.access_token) {
-    throw new DeviceAuthorizationError('failed', 'Google returned no access token.');
+    throw new DeviceAuthorizationError('failed', i18n.t('auth.device.noAccessToken'));
   }
 
   return {
@@ -245,7 +250,7 @@ function parseTokenResponse(body: TokenResponse, receivedAt: number): GoogleToke
 }
 
 function expiredCodeError(): DeviceAuthorizationError {
-  return new DeviceAuthorizationError('expired', 'The code expired. Start the sign-in again.');
+  return new DeviceAuthorizationError('expired', i18n.t('auth.device.codeExpired'));
 }
 
 async function readJsonBody(response: Response): Promise<unknown> {
@@ -298,7 +303,7 @@ function waitUnlessAborted(milliseconds: number, signal: AbortSignal): Promise<v
 }
 
 function abortError(): Error {
-  const error = new Error('The sign-in was cancelled.');
+  const error = new Error(i18n.t('auth.device.cancelled'));
   error.name = 'AbortError';
   return error;
 }

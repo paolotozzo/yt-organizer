@@ -4,6 +4,7 @@ import type { YoutubeResourceDefinition } from '@/features/youtube/youtubeResour
 
 import { fetchAllUserPlaylists } from './playlistsApi';
 import { isUserPlaylistList, type UserPlaylist } from './userPlaylist';
+import { i18n } from '@/i18n/i18n';
 
 /** The user's own playlists, from the cache when it is recent enough. */
 export function useUserPlaylists(getAccessToken: () => Promise<string>) {
@@ -18,6 +19,6 @@ export function defineUserPlaylists(
     maxAgeMilliseconds: youtubeCacheMaxAge.playlists,
     isValidValue: isUserPlaylistList,
     fetchFreshValue: async () => fetchAllUserPlaylists(await getAccessToken()),
-    fallbackErrorMessage: 'Could not load your playlists.',
+    fallbackErrorMessage: i18n.t('errors.loadYourPlaylists'),
   };
 }

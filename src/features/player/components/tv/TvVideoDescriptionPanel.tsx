@@ -8,6 +8,7 @@ import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 
 import { TvPlayerSidePanel } from './TvPlayerSidePanel';
 import { useRemoteScrolling } from './useRemoteScrolling';
+import { i18n } from '@/i18n/i18n';
 
 type TvVideoDescriptionPanelProps = {
   video: QueuedVideo;
@@ -49,7 +50,7 @@ export function TvVideoDescriptionPanel({
           of down moved it onto the ScrollView, and OK no longer closed the panel.
         */}
         <Pressable
-          accessibilityHint="Closes the description"
+          accessibilityHint={i18n.t('player.closesDescription')}
           hasTVPreferredFocus
           onPress={onClose}
           style={styles.content}
@@ -57,7 +58,7 @@ export function TvVideoDescriptionPanel({
           <Text style={styles.title}>{video.title}</Text>
           <Text style={styles.statistics}>{describeStatistics(video, now)}</Text>
           <Text style={styles.channel}>{video.channelTitle}</Text>
-          <Text style={styles.heading}>Description</Text>
+          <Text style={styles.heading}>{i18n.t('player.description')}</Text>
           <Text style={trimmedDescription ? styles.description : styles.placeholder}>
             {describeText(trimmedDescription, hasDescriptionFailed)}
           </Text>
@@ -69,10 +70,10 @@ export function TvVideoDescriptionPanel({
 
 function describeText(description: string | undefined, hasFailed: boolean): string {
   if (description === undefined) {
-    return hasFailed ? "Couldn't load the description. Try again later." : 'Loading…';
+    return hasFailed ? i18n.t('player.descriptionFailed') : i18n.t('common.loading');
   }
 
-  return description.length > 0 ? description : 'This video has no description.';
+  return description.length > 0 ? description : i18n.t('player.noDescription');
 }
 
 const styles = StyleSheet.create({

@@ -17,6 +17,7 @@ import {
 } from './playlistItemsApi';
 import type { UserPlaylist } from './userPlaylist';
 import { defineUserPlaylists } from './useUserPlaylists';
+import { i18n } from '@/i18n/i18n';
 
 export type PlaylistMembershipStatus =
   | 'loading'
@@ -64,7 +65,7 @@ export function usePlaylistMembership(
 
     if (itemsFound.length > 0) {
       await recordFoundItems(store, playlistId, itemsFound);
-      onMessage(`Already in ${title}.`);
+      onMessage(i18n.t('playlists.alreadyIn', { title }));
       return;
     }
 
@@ -96,7 +97,9 @@ export function usePlaylistMembership(
       await (savedItems.length > 0 ? removeVideo() : addVideo());
     } catch (error) {
       onMessage(
-        error instanceof YoutubeApiError ? error.message : `Could not change ${title}. Try again.`,
+        error instanceof YoutubeApiError
+          ? error.message
+          : i18n.t('playlists.changeFailed', { title }),
       );
       console.warn('Could not change whether a playlist has the video', error);
     } finally {
@@ -138,7 +141,7 @@ function definePlaylistContents(
     // An empty playlist needs no request.
     fetchFreshValue: async () =>
       itemCount === 0 ? [] : fetchPlaylistContents(await getAccessToken(), playlistId),
-    fallbackErrorMessage: 'Could not check the playlist.',
+    fallbackErrorMessage: i18n.t('errors.checkPlaylist'),
   };
 }
 

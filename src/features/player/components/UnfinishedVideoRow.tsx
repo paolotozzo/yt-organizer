@@ -7,6 +7,7 @@ import { WatchProgressBar } from '@/features/player/components/WatchProgressBar'
 import { describeUnfinishedVideo } from '@/features/player/describeUnfinishedVideo';
 import type { UnfinishedVideo } from '@/features/player/watchProgress';
 import { colors, spacing } from '@/theme/colors';
+import { i18n } from '@/i18n/i18n';
 
 type UnfinishedVideoRowProps = {
   unfinishedVideo: UnfinishedVideo;
@@ -33,7 +34,7 @@ export const UnfinishedVideoRow = memo(function UnfinishedVideoRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${video.title}. ${details}`}
-      accessibilityHint="Continues the video where you left it"
+      accessibilityHint={i18n.t('home.continueHint')}
       onPress={() => onPress(unfinishedVideo)}
       style={({ pressed }) => [styles.row, pressed && styles.pressedRow]}
     >
@@ -61,7 +62,7 @@ export const UnfinishedVideoRow = memo(function UnfinishedVideoRow({
 
       <IconButton
         iconName="close"
-        accessibilityLabel={`Remove ${video.title} from Continue watching`}
+        accessibilityLabel={i18n.t('player.removeFromContinue', { title: video.title })}
         onPress={() => onRemove(unfinishedVideo)}
       />
     </Pressable>

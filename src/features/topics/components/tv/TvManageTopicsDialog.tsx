@@ -21,6 +21,8 @@ import type { SubscribedChannel } from '@/features/subscriptions/subscribedChann
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
 import { useStableCallback } from '@/utils/useStableCallback';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 const ROW_GAP = tvSpacing.small / 2;
 const CHANNEL_ROW_STEP = TV_LIST_ROW_HEIGHT + ROW_GAP;
@@ -44,13 +46,14 @@ type TvManageTopicsDialogProps = {
  * channels, so it is never left empty. Mount it only while open, so it always starts on the list.
  */
 export function TvManageTopicsDialog({ onClose }: TvManageTopicsDialogProps) {
+  const { t } = useTranslation();
   const { library } = useChannelInbox();
   const [step, setStep] = useState<ManageStep>({ kind: 'list' });
   const folder = 'folderId' in step ? findFolder(library, step.folderId) : undefined;
 
   if (step.kind === 'list' || ('folderId' in step && !folder)) {
     return (
-      <TvDialog isVisible title="Manage topics" onClose={onClose}>
+      <TvDialog isVisible title={t('topics.manage')} onClose={onClose}>
         <TopicList
           focusedFolderId={step.kind === 'list' ? step.lastFolderId : undefined}
           onNewTopic={() => setStep({ kind: 'create' })}
@@ -63,7 +66,7 @@ export function TvManageTopicsDialog({ onClose }: TvManageTopicsDialogProps) {
   if (step.kind === 'create') {
     const backToList = () => setStep({ kind: 'list' });
     return (
-      <TvDialog isVisible title="New topic" onClose={backToList}>
+      <TvDialog isVisible title={t('topics.newTopic')} onClose={backToList}>
         <CreateTopicForm
           onCreated={(folderId) => setStep({ kind: 'channels', folderId })}
           onCancel={backToList}
@@ -94,13 +97,13 @@ export function TvManageTopicsDialog({ onClose }: TvManageTopicsDialogProps) {
       );
     case 'rename':
       return (
-        <TvDialog isVisible title={`Rename ${topic.name}`} onClose={backToActions}>
+        <TvDialog isVisible title={t('topics.renameNamed', { topic: topic.name })} onClose={backToActions}>
           <RenameTopicForm topic={topic} onDone={backToActions} />
         </TvDialog>
       );
     case 'delete':
       return (
-        <TvDialog isVisible title={`Delete ${topic.name}?`} onClose={backToActions}>
+        <TvDialog isVisible title={t('topics.deleteNamed', { topic: topic.name })} onClose={backToActions}>
           <DeleteTopicConfirmation
             topic={topic}
             onDeleted={() => setStep({ kind: 'list' })}
@@ -110,7 +113,7 @@ export function TvManageTopicsDialog({ onClose }: TvManageTopicsDialogProps) {
       );
     case 'channels':
       return (
-        <TvDialog isVisible isWide title={`Channels in ${topic.name}`} onClose={backToActions}>
+        <TvDialog isVisible isWide title={t('topics.channelsIn', { topic: topic.name })} onClose={backToActions}>
           <TopicChannelPicker topic={topic} />
         </TvDialog>
       );
@@ -125,6 +128,7 @@ type TopicListProps = {
 };
 
 function TopicList({ focusedFolderId, onNewTopic, onOpenTopic }: TopicListProps) {
+  const { t } = useTranslation();
   const { library, subscribedChannels } = useChannelInbox();
   const channelCountByFolderId = useMemo(
     () => countChannelsPerFolder(library, subscribedChannels),
@@ -136,7 +140,7 @@ function TopicList({ focusedFolderId, onNewTopic, onOpenTopic }: TopicListProps)
   return (
     <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
       <TvListRow
-        label="New topic"
+        label={t('topics.newTopic')}
         iconName="plus"
         isProminent
         hasTVPreferredFocus={!isReturningToTopic}
@@ -154,7 +158,7 @@ function TopicList({ focusedFolderId, onNewTopic, onOpenTopic }: TopicListProps)
       ))}
       {library.folders.length === 0 ? (
         <Text style={styles.message}>
-          Topics group your channels, like Tech or Cooking. Create your first one.
+          {t('topics.emptyTv')}
         </Text>
       ) : null}
     </ScrollView>
@@ -169,23 +173,24 @@ type TopicActionsProps = {
 };
 
 function TopicActions({ topic, onAddChannels, onRename, onDelete }: TopicActionsProps) {
+  const { t } = useTranslation();
   const { setFolderPinned } = useChannelInbox();
 
   return (
     <View style={styles.listContent}>
       <TvListRow
-        label="Add or remove channels"
+        label={t('topics.addOrRemoveChannels')}
         iconName="playlist-check"
         hasTVPreferredFocus
         onPress={onAddChannels}
       />
-      <TvListRow label="Rename" iconName="pencil-outline" onPress={onRename} />
+      <TvListRow label={t('common.rename')} iconName="pencil-outline" onPress={onRename} />
       <TvListRow
-        label={topic.isPinned ? 'Unpin' : 'Pin to the top'}
+        label={topic.isPinned ? t('topics.unpin') : t('topics.pinToTop')}
         iconName={topic.isPinned ? 'pin-off-outline' : 'pin-outline'}
         onPress={() => setFolderPinned(topic.id, !topic.isPinned)}
       />
-      <TvListRow label="Delete topic" iconName="delete-outline" onPress={onDelete} />
+      <TvListRow label={t('topics.delete')} iconName="delete-outline" onPress={onDelete} />
     </View>
   );
 }
@@ -196,12 +201,13 @@ type CreateTopicFormProps = {
 };
 
 function CreateTopicForm({ onCreated, onCancel }: CreateTopicFormProps) {
+  const { t } = useTranslation();
   const { createFolder } = useChannelInbox();
 
   return (
     <TvNameForm
       {...FOLDER_NAME_FIELD}
-      submitLabel="Create"
+      submitLabel={t('common.create')}
       onSubmit={(proposedName) => {
         const result = createFolder(proposedName);
 
@@ -222,13 +228,14 @@ type RenameTopicFormProps = {
 };
 
 function RenameTopicForm({ topic, onDone }: RenameTopicFormProps) {
+  const { t } = useTranslation();
   const { renameFolder } = useChannelInbox();
 
   return (
     <TvNameForm
       {...FOLDER_NAME_FIELD}
       initialName={topic.name}
-      submitLabel="Rename"
+      submitLabel={t('common.rename')}
       onSubmit={(proposedName) => {
         const result = renameFolder(topic.id, proposedName);
 
@@ -251,17 +258,18 @@ type DeleteTopicConfirmationProps = {
 
 /** Asks once, with the focus on Cancel, so a stray OK deletes nothing. */
 function DeleteTopicConfirmation({ topic, onDeleted, onCancel }: DeleteTopicConfirmationProps) {
+  const { t } = useTranslation();
   const { deleteFolder } = useChannelInbox();
 
   return (
     <>
       <Text style={styles.message}>
-        Its channels stay subscribed and keep their other topics. Only this topic goes.
+        {t('topics.deleteMessageTv')}
       </Text>
       <View style={styles.actions}>
-        <TvButton label="Cancel" hasTVPreferredFocus onPress={onCancel} />
+        <TvButton label={t('common.cancel')} hasTVPreferredFocus onPress={onCancel} />
         <TvButton
-          label="Delete"
+          label={t('common.delete')}
           iconName="delete-outline"
           onPress={() => {
             deleteFolder(topic.id);
@@ -283,6 +291,7 @@ type TopicChannelPickerProps = {
  * tick never moves the row under the focus. The keywords field is one press up from the list.
  */
 function TopicChannelPicker({ topic }: TopicChannelPickerProps) {
+  const { t } = useTranslation();
   const { library, subscribedChannels, changeFolderMemberships } = useChannelInbox();
   const [orderedChannels] = useState(() =>
     orderChannelsForTopic(library, subscribedChannels, topic.id),
@@ -311,8 +320,8 @@ function TopicChannelPicker({ topic }: TopicChannelPickerProps) {
       <TvTextField
         value={query}
         onChangeText={filterChannels}
-        placeholder="Channel name"
-        accessibilityLabel="Channel name"
+        placeholder={t('inbox.channelName')}
+        accessibilityLabel={t('inbox.channelName')}
         iconName="magnify"
         style={styles.field}
       />
@@ -341,7 +350,7 @@ function TopicChannelPicker({ topic }: TopicChannelPickerProps) {
         snapToAlignment="item"
         // Off-screen rows stay attached, so one press always reaches the next row.
         removeClippedSubviews={false}
-        ListEmptyComponent={<Text style={styles.message}>No channel matches.</Text>}
+        ListEmptyComponent={<Text style={styles.message}>{t('topics.noChannelMatches')}</Text>}
         initialNumToRender={10}
         maxToRenderPerBatch={8}
         windowSize={5}
@@ -407,14 +416,16 @@ function describeOtherTopics(
   const folderIds = getFolderIdsOfChannel(library, channelId);
 
   if (folderIds.length === 0) {
-    return 'Unassigned';
+    return i18n.t('inbox.filterUnassigned');
   }
 
   const otherNames = folderIds
     .filter((otherFolderId) => otherFolderId !== folderId)
     .map((otherFolderId) => findFolder(library, otherFolderId)?.name)
     .filter((name) => name !== undefined);
-  return otherNames.length > 0 ? `In ${otherNames.join(', ')}` : undefined;
+  return otherNames.length > 0
+    ? i18n.t('channels.inTopics', { topics: otherNames.join(', ') })
+    : undefined;
 }
 
 const styles = StyleSheet.create({

@@ -23,27 +23,17 @@ import { TopicLatestVideos } from '@/features/today/components/TopicLatestVideos
 import type { PlanItem } from '@/features/today/dailyPlan';
 import { getTopicNamesOfChannels } from '@/features/today/topicLookup';
 import {
-  BRIEFING_DESCRIPTION,
+  describeBriefing,
   DAILY_BUDGET_CHOICES_MINUTES,
   useTodayBriefing,
   type TopicFeed,
 } from '@/features/today/useTodayBriefing';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
+import { useTranslation } from 'react-i18next';
 
 /** Newest videos shown under each topic; "See all" opens the rest. */
 const LATEST_VIDEOS_PER_TOPIC = 3;
-
-const NO_TOPICS_MESSAGE =
-  'Home plans what to watch from the channels in your topics. Create your first topic in ' +
-  'Channels to get started.';
-const NO_TOPIC_CHANNELS_MESSAGE =
-  'Home plans what to watch from the channels in your topics. In Channels, long press channels ' +
-  'to file them into a topic.';
-const EMPTY_PLAN_MESSAGE =
-  'No unplayed videos from the last two weeks fit your time. Pick a longer time, or pull down to ' +
-  'check for new uploads.';
-const NO_TOPIC_VIDEOS_MESSAGE = 'No uploads found yet. Pull down to check again.';
 
 /**
  * Home, where the app opens: videos to continue, a random viewing plan that fits the time the user
@@ -51,12 +41,13 @@ const NO_TOPIC_VIDEOS_MESSAGE = 'No uploads found yet. Pull down to check again.
  * the device from the watch progress and the free RSS feeds of the channels in their topics.
  */
 export function HomeScreen() {
+  const { t } = useTranslation();
   const inbox = useChannelInbox();
 
   if (!inbox.isLibraryLoaded || inbox.subscriptionsState.status === 'loading') {
     return (
       <SafeAreaView style={styles.screen}>
-        <StatusView status="loading" message="Preparing your day…" />
+        <StatusView status="loading" message={t('home.preparing')} />
       </SafeAreaView>
     );
   }
@@ -77,6 +68,7 @@ export function HomeScreen() {
 }
 
 function HomeBriefingView() {
+  const { t } = useTranslation();
   const briefing = useTodayBriefing();
   const unfinishedVideos = useContinueWatching();
   const { library } = useChannelInbox();
@@ -118,7 +110,7 @@ function HomeBriefingView() {
           <View style={styles.titleRow}>
             <Image source={VIDBENTO_LOGO} style={styles.logo} accessibilityIgnoresInvertColors />
             <Text style={styles.title} accessibilityRole="header">
-              Home
+              {t('home.title')}
             </Text>
             {briefing.channelCount > 0 ? <HideShortsToggle /> : null}
             <AccountMenuButton />
@@ -127,7 +119,7 @@ function HomeBriefingView() {
             {describeDataStatus({
               feeds,
               isCheckingForShorts: briefing.isCheckingForShorts,
-              usualText: BRIEFING_DESCRIPTION,
+              usualText: describeBriefing(),
               now,
             })}
           </Text>
@@ -155,18 +147,18 @@ function HomeBriefingView() {
 
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle} accessibilityRole="header">
-                Your queue
+                {t('home.queue')}
               </Text>
               <View style={styles.sectionActions}>
                 <PillButton
-                  label="Reshuffle"
+                  label={t('home.reshuffle')}
                   iconName="shuffle-variant"
-                  accessibilityHint="Replaces the queue with other random videos"
+                  accessibilityHint={t('home.reshuffleHint')}
                   onPress={briefing.createNewPlan}
                 />
                 {firstUnwatchedItem ? (
                   <PillButton
-                    label="Play all"
+                    label={t('home.playAll')}
                     iconName="play"
                     onPress={() => playPlanItem(firstUnwatchedItem)}
                   />
@@ -199,11 +191,12 @@ function HomeBriefingView() {
 
 /** Home's one action when no topic has channels: go to Channels, to create or fill one. */
 function NoTopicChannelsStatus({ hasTopics }: { hasTopics: boolean }) {
+  const { t } = useTranslation();
   return (
     <ListStatus
       status="empty"
-      message={hasTopics ? NO_TOPIC_CHANNELS_MESSAGE : NO_TOPICS_MESSAGE}
-      action={{ label: 'Go to Channels', onPress: () => router.navigate('/channel-browser') }}
+      message={hasTopics ? t('home.noTopicChannelsPhone') : t('home.noTopicsPhone')}
+      action={{ label: t('home.goToChannels'), onPress: () => router.navigate('/channel-browser') }}
     />
   );
 }
@@ -217,6 +210,7 @@ function PlanList({
   onPressItem: (item: PlanItem) => void;
   onRemoveItem: (item: PlanItem) => void;
 }) {
+  const { t } = useTranslation();
   const { library, subscribedChannels } = useChannelInbox();
   const channelsById = useChannelsById(subscribedChannels);
 
@@ -224,7 +218,7 @@ function PlanList({
     return (
       <ListStatus
         status="empty"
-        message={EMPTY_PLAN_MESSAGE}
+        message={t('home.emptyPlanPhone')}
       />
     );
   }
@@ -252,6 +246,7 @@ function LatestByTopicSection({
   isCheckingForShorts: boolean;
   onPlay: (videoId: string, videos: readonly TopicVideo[]) => void;
 }) {
+  const { t } = useTranslation();
   const { subscribedChannels } = useChannelInbox();
   const channelsById = useChannelsById(subscribedChannels);
   const now = useCurrentTime();
@@ -266,14 +261,14 @@ function LatestByTopicSection({
     <>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle} accessibilityRole="header">
-          Latest in your topics
+          {t('home.latestInTopics')}
         </Text>
       </View>
       {topicsWithVideos.length === 0 ? (
         isCheckingForShorts ? (
           <ListStatus status="loading" />
         ) : (
-          <ListStatus status="empty" message={NO_TOPIC_VIDEOS_MESSAGE} />
+          <ListStatus status="empty" message={t('home.noTopicVideos')} />
         )
       ) : (
         topicsWithVideos.map(({ folder, videos }) => (

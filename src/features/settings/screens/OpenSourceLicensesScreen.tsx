@@ -9,16 +9,19 @@ import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
 
 import { RowChevron } from '../components/RowChevron';
 import { OPEN_SOURCE_PACKAGES, type OpenSourcePackage } from '../openSourcePackages';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/i18n';
 
 /** Every open-source package the app is built from, with its license; tapping opens its page. */
 export function OpenSourceLicensesScreen() {
+  const { t } = useTranslation();
   const listBottomPadding = useNavigationBarClearance(spacing.large);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScreenTopBar
-        title="Open-source licenses"
-        subtitle={`${OPEN_SOURCE_PACKAGES.length} packages`}
+        title={t('settings.licenses.title')}
+        subtitle={t('settings.licenses.packageCount', { count: OPEN_SOURCE_PACKAGES.length })}
       />
       <FlatList
         data={OPEN_SOURCE_PACKAGES}
@@ -27,9 +30,7 @@ export function OpenSourceLicensesScreen() {
         }
         renderItem={({ item }) => <OpenSourcePackageRow openSourcePackage={item} />}
         ListHeaderComponent={
-          <Text style={styles.intro}>
-            VidBento is built with these open-source packages. Thank you to their authors.
-          </Text>
+          <Text style={styles.intro}>{t('settings.licenses.intro')}</Text>
         }
         contentContainerStyle={{ paddingBottom: listBottomPadding }}
       />
@@ -44,7 +45,7 @@ function OpenSourcePackageRow({ openSourcePackage }: { openSourcePackage: OpenSo
   return (
     <Pressable
       accessibilityRole={url ? 'link' : 'text'}
-      accessibilityLabel={`${name} ${version}, ${license} license`}
+      accessibilityLabel={i18n.t('settings.licenses.packageLabel', { name, version, license })}
       disabled={!url}
       onPress={url ? () => openWebPage(url) : undefined}
       style={({ pressed }) => [styles.row, pressed && styles.pressedRow]}

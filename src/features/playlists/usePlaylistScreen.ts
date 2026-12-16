@@ -8,6 +8,7 @@ import type { SubscribedChannel } from '@/features/subscriptions/subscribedChann
 import type { PlaylistVideo } from '@/features/videos/channelVideo';
 import type { PagedVideos } from '@/features/videos/usePagedVideos';
 import { usePlaylistVideos } from '@/features/videos/usePlaylistVideos';
+import { i18n } from '@/i18n/i18n';
 
 type PlaylistScreenParams = {
   playlistId: string;
@@ -43,7 +44,7 @@ export function usePlaylistScreen(): PlaylistScreenData {
 
       return {
         channelId: video.channelId,
-        title: video.channelTitle || subscribedUploader?.title || 'Unknown channel',
+        title: video.channelTitle || subscribedUploader?.title || i18n.t('common.unknownChannel'),
         thumbnailUrl: subscribedUploader?.thumbnailUrl ?? null,
       };
     },

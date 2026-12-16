@@ -17,6 +17,7 @@
     "expo-image": "~58.0.18",
     "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.17",
+    "expo-localization": "~58.0.5",
     "expo-network": "~58.0.5",
     "expo-router": "~58.0.32",
     "expo-screen-orientation": "~58.0.4",
@@ -26,8 +27,10 @@
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
+    "i18next": "^27.2.13",
     "qrcode-generator": "^2.0.4",
     "react": "19.3.0",
+    "react-i18next": "^18.0.3",
     "react-native": "npm:react-native-tvos@0.88.1-0",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-reanimated": "4.7.1",
@@ -63,6 +66,9 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "setupFiles": [
+      "<rootDir>/jest.setup.ts"
+    ],
     "testPathIgnorePatterns": [
       "/node_modules/",
       "<rootDir>/firebase/"

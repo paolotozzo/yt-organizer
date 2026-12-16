@@ -1,3 +1,5 @@
+import { getFormattingLocale, i18n } from '@/i18n/i18n';
+
 const ISO_8601_DURATION_PATTERN =
   /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/;
 
@@ -36,13 +38,16 @@ export function formatDuration(seconds: number): string {
   return `${minutes}:${paddedSeconds}`;
 }
 
-const COMPACT_UNITS: readonly { size: number; suffix: string }[] = [
-  { size: 1_000_000_000, suffix: 'B' },
-  { size: 1_000_000, suffix: 'M' },
-  { size: 1_000, suffix: 'K' },
-];
+const COMPACT_UNITS = [
+  { size: 1_000_000_000, key: 'common.compactCount.billions' },
+  { size: 1_000_000, key: 'common.compactCount.millions' },
+  { size: 1_000, key: 'common.compactCount.thousands' },
+] as const;
 
-/** 938 -> "938", 938_412 -> "938K", 6_612_000 -> "6.6M", 12_400_000 -> "12M". */
+/**
+ * 938 -> "938", 938_412 -> "938K", 6_612_000 -> "6.6M", 12_400_000 -> "12M"; in Italian
+ * "6,6 Mln". Each language words the units in its translation.
+ */
 export function formatCompactCount(count: number): string {
   const unit = COMPACT_UNITS.find((candidate) => count >= candidate.size);
 
@@ -54,8 +59,11 @@ export function formatCompactCount(count: number): string {
   // One decimal below 10 ("6.6M"), none above ("12M"), and never a trailing ".0".
   const roundedCount =
     scaledCount < 10 ? Math.floor(scaledCount * 10) / 10 : Math.floor(scaledCount);
+  const number = new Intl.NumberFormat(getFormattingLocale(), { maximumFractionDigits: 1 }).format(
+    roundedCount,
+  );
 
-  return `${roundedCount}${unit.suffix}`;
+  return i18n.t(unit.key, { number });
 }
 
 /** 2280 -> "38 min", 4800 -> "1 h 20 min", 3600 -> "1 h". Rounded to whole minutes. */
@@ -65,8 +73,10 @@ export function formatMinutes(totalSeconds: number): string {
   const minutes = totalMinutes % 60;
 
   if (hours === 0) {
-    return `${minutes} min`;
+    return i18n.t('common.duration.minutes', { minutes });
   }
 
-  return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
+  return minutes === 0
+    ? i18n.t('common.duration.hours', { hours })
+    : i18n.t('common.duration.hoursAndMinutes', { hours, minutes });
 }

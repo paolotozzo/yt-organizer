@@ -6,29 +6,28 @@ import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { useFilteredPagedVideos, type PagedVideos } from '@/features/videos/usePagedVideos';
 
 import { useSplitPlaylistTab, type ChannelUploads } from './channelUploads';
+import { i18n } from '@/i18n/i18n';
 
 export type ChannelTabKey = 'videos' | 'shorts' | 'playlists';
 export type ChannelUploadsTabKey = Exclude<ChannelTabKey, 'playlists'>;
 
 /** A channel page's tabs, in YouTube's order, on the phone and the TV. */
-export const CHANNEL_TABS: readonly Tab<ChannelTabKey>[] = [
-  { key: 'videos', label: 'Videos' },
-  { key: 'shorts', label: 'Shorts' },
-  { key: 'playlists', label: 'Playlists' },
-];
+export const CHANNEL_TABS: readonly Tab<ChannelTabKey>[] = (
+  ['videos', 'shorts', 'playlists'] as const
+).map((key) => ({
+  key,
+  // Read when shown, so the label is in the app's current language.
+  get label() {
+    return i18n.t(`channels.tabs.${key}`);
+  },
+}));
 
 const UPLOADS_TABS: Record<
   ChannelUploadsTabKey,
-  { filterVideos: (videos: readonly ChannelVideo[]) => ChannelVideo[]; emptyMessage: string }
+  { filterVideos: (videos: readonly ChannelVideo[]) => ChannelVideo[] }
 > = {
-  videos: {
-    filterVideos: keepOnlyLongerVideos,
-    emptyMessage: 'No videos besides Shorts among the recent uploads.',
-  },
-  shorts: {
-    filterVideos: keepOnlyShorts,
-    emptyMessage: 'No Shorts among the recent uploads.',
-  },
+  videos: { filterVideos: keepOnlyLongerVideos },
+  shorts: { filterVideos: keepOnlyShorts },
 };
 
 /**
@@ -46,7 +45,8 @@ export function useChannelUploadsTab(
   tabKey: ChannelUploadsTabKey,
   isActive: boolean,
 ): { videos: PagedVideos<ChannelVideo>; emptyMessage: string } {
-  const { filterVideos, emptyMessage } = UPLOADS_TABS[tabKey];
+  const { filterVideos } = UPLOADS_TABS[tabKey];
+  const emptyMessage = i18n.t(`channels.emptyTab.${tabKey}`);
   const playlistVideos = useSplitPlaylistTab(uploads, tabKey);
   const splitVideos = useFilteredPagedVideos(uploads.allUploads, filterVideos, {
     ...UPLOADS_FILL_OPTIONS,

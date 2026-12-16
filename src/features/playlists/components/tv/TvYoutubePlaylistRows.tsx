@@ -10,15 +10,18 @@ import {
 } from '@/features/playlists/usePlaylistMembership';
 import type { UserPlaylist } from '@/features/playlists/userPlaylist';
 import { useUserPlaylists } from '@/features/playlists/useUserPlaylists';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 
 /** The user's YouTube playlists in the player's save panel, each with a checkbox. */
 export function TvYoutubePlaylistRows({ videoId }: { videoId: string }) {
+  const { t } = useTranslation();
   const { getAccessToken } = useAuth();
   const { state } = useUserPlaylists(getAccessToken);
   const [message, setMessage] = useState<string | null>(null);
 
   if (state.status === 'loading') {
-    return <Text style={tvSidePanelStyles.note}>Loading…</Text>;
+    return <Text style={tvSidePanelStyles.note}>{t('common.loading')}</Text>;
   }
 
   if (state.status === 'failed') {
@@ -26,7 +29,7 @@ export function TvYoutubePlaylistRows({ videoId }: { videoId: string }) {
   }
 
   if (state.value.length === 0) {
-    return <Text style={tvSidePanelStyles.note}>You have no YouTube playlists.</Text>;
+    return <Text style={tvSidePanelStyles.note}>{t('playlists.youHaveNone')}</Text>;
   }
 
   return (
@@ -51,21 +54,29 @@ type PlaylistRowProps = {
 };
 
 function PlaylistRow({ playlist, videoId, onMessage }: PlaylistRowProps) {
+  const { t } = useTranslation();
   const { status, toggle } = usePlaylistMembership(playlist, videoId, onMessage);
 
   return (
     <TvCheckRow
       label={playlist.title}
       isChecked={status === 'saved'}
-      detail={STATUS_DETAILS[status]}
+      detail={describeStatus(status, t)}
       onPress={toggle}
     />
   );
 }
 
 /** The panel is narrow, so a row says more than its name only when there is something to know. */
-const STATUS_DETAILS: Partial<Record<PlaylistMembershipStatus, string>> = {
-  loading: '…',
-  changing: 'Updating…',
-  unknown: 'Try again',
-};
+function describeStatus(status: PlaylistMembershipStatus, t: TFunction): string | undefined {
+  switch (status) {
+    case 'loading':
+      return '…';
+    case 'changing':
+      return t('playlists.updating');
+    case 'unknown':
+      return t('common.tryAgain');
+    default:
+      return undefined;
+  }
+}

@@ -3,8 +3,12 @@ import { AppState } from 'react-native';
 
 import {
   areCloudValuesEqual,
+  DELETED_FIELD,
   diffCloudDocuments,
+  EXPIRED_DATA_REMOVED_FIELD,
+  wasExpiredDataRemoved,
   type CloudDocument,
+  type CloudPatch,
 } from '@/features/sync/cloudDocument';
 import type { CloudSyncAdapter } from '@/features/sync/cloudSyncAdapter';
 import {
@@ -40,6 +44,13 @@ type SyncPhase =
   | 'awaitingFirstSync'
   /** The cloud document is gone; asking the server whether the person deleted it. */
   | 'checkingDeletion'
+  /**
+   * The daily cleanup removed expired YouTube data from the cloud copy (see
+   * EXPIRED_DATA_REMOVED_FIELD). This device keeps its own copy, unsynced, until it has checked
+   * it with YouTube (see `isRecheckAction`), then merges it with the cloud copy as on a first
+   * sync, so neither unchecked data goes back up nor the device's own copy is lost.
+   */
+  | 'awaitingRecheck'
   | 'live';
 
 /**
@@ -63,16 +74,22 @@ export function useCloudSyncedReducer<State, Action>(
   /** The cloud document as last written or received; changes are written relative to it. */
   const cloudDocumentRef = useRef<CloudDocument | null>(null);
   const delayedWriteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const optionsRef = useRef({ cloud, createRestoredAction, heldBackActions });
+  /** While awaiting a recheck: whether `cloudDocumentRef` holds the server's copy. */
+  const hasServerCopyRef = useRef(false);
+  /** The storage key whose state was checked with YouTube in this session (`isRecheckAction`). */
+  const recheckedStorageKeyRef = useRef<string | null>(null);
+  const optionsRef = useRef({ cloud, createRestoredAction, heldBackActions, storageKey });
 
   useEffect(() => {
-    optionsRef.current = { cloud, createRestoredAction, heldBackActions };
+    optionsRef.current = { cloud, createRestoredAction, heldBackActions, storageKey };
   });
 
+  /** Writes what changed from `from` to `to`, with `extraPatch` in the same write if given. */
   const writePatch = useCallback(
-    (from: CloudDocument, to: CloudDocument): boolean => {
+    (from: CloudDocument, to: CloudDocument, extraPatch?: CloudPatch): boolean => {
       const { cloud: adapter } = optionsRef.current;
-      const patch = diffCloudDocuments(from, to, { isTombstonedPath: adapter.isTombstonedPath });
+      const changes = diffCloudDocuments(from, to, { isTombstonedPath: adapter.isTombstonedPath });
+      const patch = extraPatch ? { ...changes, ...extraPatch } : changes;
 
       if (!patch || !firebaseUserId) {
         return false;
@@ -125,17 +142,35 @@ export function useCloudSyncedReducer<State, Action>(
   );
 
   const mergeFirstSync = useCallback(
-    (cloudDocument: CloudDocument) => {
+    (cloudDocument: CloudDocument, extraPatch?: CloudPatch) => {
       const { cloud: adapter } = optionsRef.current;
       const localDocument = adapter.toDocument(getLatestState());
       const mergedDocument = adapter.mergeForFirstSync(localDocument, cloudDocument);
       const restoredDocument = restoreFromDocument(mergedDocument);
 
-      writePatch(cloudDocument, restoredDocument);
+      writePatch(cloudDocument, restoredDocument, extraPatch);
       cloudDocumentRef.current = restoredDocument;
       phaseRef.current = 'live';
     },
     [getLatestState, restoreFromDocument, writePatch],
+  );
+
+  /**
+   * Waits for this device to check its copy with YouTube, then brings back what the daily
+   * cleanup removed and clears the cleanup's mark in the same write. Merges only with the
+   * server's copy, like a first sync.
+   */
+  const awaitRecheck = useCallback(
+    (cloudDocument: CloudDocument, isServerCopy: boolean) => {
+      phaseRef.current = 'awaitingRecheck';
+      cloudDocumentRef.current = cloudDocument;
+      hasServerCopyRef.current = isServerCopy;
+
+      if (isServerCopy && recheckedStorageKeyRef.current === optionsRef.current.storageKey) {
+        mergeFirstSync(cloudDocument, { [EXPIRED_DATA_REMOVED_FIELD]: DELETED_FIELD });
+      }
+    },
+    [mergeFirstSync],
   );
 
   /**
@@ -182,11 +217,41 @@ export function useCloudSyncedReducer<State, Action>(
         statusStore.markSynced();
       }
 
+      const isExpiredDataRemoved =
+        adapter.isRecheckAction !== undefined &&
+        snapshot.exists &&
+        wasExpiredDataRemoved(snapshot.data);
+
       if (phaseRef.current === 'awaitingFirstSync') {
         // Merging with a copy the server hasn't confirmed could miss the other devices' data.
         if (!snapshot.isFromCache) {
-          mergeFirstSync(adapter.readDocument(snapshot.exists ? snapshot.data : undefined));
+          const cloudDocument = adapter.readDocument(snapshot.exists ? snapshot.data : undefined);
+
+          if (isExpiredDataRemoved) {
+            awaitRecheck(cloudDocument, true);
+          } else {
+            mergeFirstSync(cloudDocument);
+          }
         }
+        return;
+      }
+
+      if (phaseRef.current === 'awaitingRecheck') {
+        if (!snapshot.exists) {
+          // Deleted meanwhile: the usual check of who deleted it decides, from the server.
+          if (!snapshot.isFromCache) {
+            phaseRef.current = 'live';
+            handleMissingCloudDocument();
+          }
+        } else if (!(hasServerCopyRef.current && snapshot.isFromCache)) {
+          awaitRecheck(adapter.readDocument(snapshot.data), !snapshot.isFromCache);
+        }
+        return;
+      }
+
+      // Checked before the cached copy: never restored from a copy the cleanup emptied.
+      if (phaseRef.current === 'live' && isExpiredDataRemoved) {
+        awaitRecheck(adapter.readDocument(snapshot.data), !snapshot.isFromCache);
         return;
       }
 
@@ -221,6 +286,7 @@ export function useCloudSyncedReducer<State, Action>(
       cloudDocumentRef.current = restoredDocument;
     },
     [
+      awaitRecheck,
       flushToCloud,
       handleMissingCloudDocument,
       mergeFirstSync,
@@ -267,7 +333,9 @@ export function useCloudSyncedReducer<State, Action>(
             const wasAwaitingFirstSync = phaseRef.current === 'awaitingFirstSync';
             applyCloudSnapshot(snapshot);
 
-            if (wasAwaitingFirstSync && phaseRef.current === 'live') {
+            // Awaiting a recheck after the first merge needs the cleanup's mark, which stays
+            // until some device has merged, so the next start awaits it again.
+            if (wasAwaitingFirstSync && phaseRef.current !== 'awaitingFirstSync') {
               recordFirstSync(storageKey, firebaseUserId, documentId).catch((error: unknown) =>
                 console.warn('Could not record the first sync', error),
               );
@@ -285,6 +353,7 @@ export function useCloudSyncedReducer<State, Action>(
       unsubscribe?.();
       phaseRef.current = 'local';
       cloudDocumentRef.current = null;
+      hasServerCopyRef.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, firebaseUserId, storageKey]);
@@ -294,12 +363,26 @@ export function useCloudSyncedReducer<State, Action>(
       const previousState = getLatestState();
       dispatchLocally(action);
       const nextState = getLatestState();
+      const { cloud: adapter, heldBackActions: heldBack, storageKey: key } = optionsRef.current;
+
+      if (adapter.isRecheckAction?.(action)) {
+        recheckedStorageKeyRef.current = key;
+
+        if (
+          phaseRef.current === 'awaitingRecheck' &&
+          hasServerCopyRef.current &&
+          cloudDocumentRef.current
+        ) {
+          mergeFirstSync(cloudDocumentRef.current, {
+            [EXPIRED_DATA_REMOVED_FIELD]: DELETED_FIELD,
+          });
+          return;
+        }
+      }
 
       if (nextState === previousState || phaseRef.current !== 'live') {
         return;
       }
-
-      const { cloud: adapter, heldBackActions: heldBack } = optionsRef.current;
 
       if (
         adapter.isSuspiciousChange?.(action, previousState, nextState) &&
@@ -318,7 +401,7 @@ export function useCloudSyncedReducer<State, Action>(
       flushToCloud();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dispatchLocally, flushToCloud, getLatestState, restoreFromDocument],
+    [dispatchLocally, flushToCloud, getLatestState, mergeFirstSync, restoreFromDocument],
   );
 
   const releaseAndSync = useCallback(() => {

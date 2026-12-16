@@ -48,6 +48,7 @@ export const folderLibraryCloudAdapter: CloudSyncAdapter<FolderLibrary, FolderLi
   isSuspiciousChange: (action, previousLibrary, nextLibrary) =>
     action.type === 'subscriptionsRefreshed' &&
     isTooManyChannelsForgotten(previousLibrary, nextLibrary),
+  isRecheckAction: (action) => action.type === 'subscriptionsRefreshed',
 };
 
 export function folderLibraryToDocument(library: FolderLibrary): CloudDocument {

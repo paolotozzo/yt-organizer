@@ -17,6 +17,18 @@ export type CloudValue =
 
 export type CloudDocument = { [key: string]: CloudValue };
 
+/**
+ * Set by VidBento's daily cleanup on a store's document when it removed YouTube data the cloud
+ * may not keep past 30 days without a check, such as the channels of topics of an account not
+ * seen for that long (see firebase/functions/src/topicChannelCleanup.ts). The devices still hold
+ * that data: the first one to check it with YouTube again brings it back and removes the mark.
+ */
+export const EXPIRED_DATA_REMOVED_FIELD = 'expiredDataRemovedAt';
+
+export function wasExpiredDataRemoved(data: unknown): boolean {
+  return isCloudMap(data) && data[EXPIRED_DATA_REMOVED_FIELD] != null;
+}
+
 /** Marks a key the write removes from the cloud copy. */
 export const DELETED_FIELD = Symbol('deletedField');
 

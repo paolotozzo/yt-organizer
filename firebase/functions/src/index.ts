@@ -12,6 +12,7 @@ import {
   readGoogleUserId,
 } from './googleSignIn';
 import { readSecurityEventToken, SECURITY_EVENT_TYPES } from './securityEvents';
+import { removeTopicChannelsOfInactiveAccounts } from './topicChannelCleanup';
 
 initializeApp();
 
@@ -28,8 +29,10 @@ const INACTIVE_ACCOUNT_MAX_AGE_DAYS = 365;
 const ACCOUNTS_PER_PAGE = 100;
 
 /**
- * Daily: deletes the cloud data of accounts inactive for a year, record and stores included.
- * The data on their devices is untouched; a device that comes back uploads its copy again.
+ * Daily: deletes the cloud data of accounts inactive for a year, record and stores included, and
+ * removes the channel ids from the cloud topics of accounts inactive for 30 days (see
+ * topicChannelCleanup.ts). The data on their devices is untouched; a device that comes back
+ * uploads its copy again, its topic channels once it has checked them with YouTube.
  */
 export const deleteInactiveAccounts = onSchedule(
   { schedule: 'every day 03:00', timeZone: 'Etc/UTC', region: REGION },
@@ -58,6 +61,11 @@ export const deleteInactiveAccounts = onSchedule(
     }
 
     logger.info(`Deleted the cloud data of ${deletedCount} inactive accounts`);
+
+    const topicChannelsRemovedCount = await removeTopicChannelsOfInactiveAccounts(
+      INACTIVE_ACCOUNT_MAX_AGE_DAYS,
+    );
+    logger.info(`Removed the topic channels of ${topicChannelsRemovedCount} inactive accounts`);
   },
 );
 

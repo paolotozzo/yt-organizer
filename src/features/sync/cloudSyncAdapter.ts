@@ -40,4 +40,10 @@ export type CloudSyncAdapter<State, Action> = {
    * YouTube than from the person; it is then undone instead of synced to every device.
    */
   isSuspiciousChange?: (action: Action, previousState: State, nextState: State) => boolean;
+  /**
+   * The action that checks the store's YouTube data again, e.g. topics against a fresh
+   * subscription list. Stores that have one get back what the daily cleanup removed from the
+   * cloud as expired (see EXPIRED_DATA_REMOVED_FIELD), once this device has checked its own copy.
+   */
+  isRecheckAction?: (action: Action) => boolean;
 };

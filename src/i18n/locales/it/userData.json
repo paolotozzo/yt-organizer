@@ -1,1 +1,8 @@
-{}
+{
+  "saveFailedTitle": "Modifiche non salvate",
+  "saveFailedMessage": "VidBento non è riuscita a salvare le ultime modifiche su questo dispositivo, quindi potrebbero andare perse alla chiusura dell'app. Libera un po' di spazio, poi riprova.",
+  "deletedTitle": "I tuoi dati sono stati eliminati",
+  "deletedMessage": "Temi, liste, avanzamento della visione e impostazioni sono stati rimossi da questo dispositivo e dagli altri tuoi dispositivi. Su YouTube non è cambiato nulla.",
+  "deleteFailedTitle": "Impossibile eliminare tutti i tuoi dati",
+  "deleteFailedMessage": "Riprova."
+}

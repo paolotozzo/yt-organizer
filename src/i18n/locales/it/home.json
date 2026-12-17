@@ -1,1 +1,28 @@
-{}
+{
+  "account": {
+    "label": "Account {{email}}",
+    "opensSettings": "Apre le Impostazioni"
+  },
+  "continueHint": "Riprende il video da dove l'avevi lasciato",
+  "title": "Home",
+  "preparing": "Preparo la tua giornata…",
+  "queue": "La tua selezione",
+  "reshuffle": "Nuova selezione",
+  "reshuffleHint": "Sostituisce la selezione con altri video a caso",
+  "playAll": "Riproduci tutto",
+  "noTopicsPhone": "Home sceglie cosa guardare tra i canali dei tuoi temi. Per iniziare, crea il tuo primo tema in Canali.",
+  "noTopicChannelsPhone": "Home sceglie cosa guardare tra i canali dei tuoi temi. In Canali, tieni premuto sui canali per inserirli in un tema.",
+  "goToChannels": "Vai a Canali",
+  "emptyPlanPhone": "Nessun video non visto delle ultime due settimane entra nel tuo tempo. Scegli un tempo più lungo o trascina verso il basso per cercare nuovi upload.",
+  "latestInTopics": "Novità nei tuoi temi",
+  "noTopicVideos": "Ancora nessun upload. Trascina verso il basso per controllare di nuovo.",
+  "latestIn": "Novità in {{topic}}",
+  "queueWithTime": "La tua selezione · {{time}}",
+  "noTopicChannelsTv": "La tua selezione è fatta con i canali dei tuoi temi. Creane uno con Gestisci temi in Temi, oppure apri un canale e scegli Temi.",
+  "preparingQueue": "Preparo la tua selezione…",
+  "emptyPlanTv": "Nessun video non visto delle ultime due settimane entra nel tuo tempo. Scegli un tempo più lungo.",
+  "aboutTime": "circa {{time}}",
+  "plannedAndWatched": "{{planned}}, {{watched}} visti",
+  "timeToday": "Tempo a disposizione",
+  "timeTodayValue": "Tempo a disposizione: {{time}}"
+}

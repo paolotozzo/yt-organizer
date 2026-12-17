@@ -1,1 +1,48 @@
-{}
+{
+  "sort": {
+    "relevance": {
+      "label": "Relevancia",
+      "description": "El orden de YouTube, más o menos los canales con los que más interactúas"
+    },
+    "unread": {
+      "label": "Sin ver",
+      "description": "Primero los canales con novedades que aún no has visto"
+    },
+    "latestUpload": {
+      "label": "Recién subidos",
+      "description": "Primero los canales que han subido algo más recientemente"
+    },
+    "alphabetical": {
+      "label": "De la A a la Z",
+      "description": "Nombres de canales en orden alfabético"
+    }
+  },
+  "unavailable": "Este canal ya no está disponible en YouTube.",
+  "tabs": {
+    "videos": "Vídeos",
+    "shorts": "Shorts",
+    "playlists": "Playlists"
+  },
+  "emptyTab": {
+    "videos": "No hay vídeos aparte de Shorts entre las subidas recientes.",
+    "shorts": "No hay Shorts entre las subidas recientes."
+  },
+  "subscriberCount_one": "{{formattedCount}} suscriptor",
+  "subscriberCount_many": "{{formattedCount}} suscriptores",
+  "subscriberCount_other": "{{formattedCount}} suscriptores",
+  "collapseDescription": "Contraer descripción",
+  "expandDescription": "Ampliar descripción",
+  "showLess": "Mostrar menos",
+  "showMore": "Mostrar más",
+  "topicsBar": {
+    "inTopicsLabel": "En {{topics}}. Cambiar temas",
+    "noTopicLabel": "Todavía sin tema. Añadir a un tema",
+    "noTopic": "Todavía sin tema",
+    "change": "Cambiar",
+    "addToTopic": "Añadir a un tema"
+  },
+  "inTopics": "En {{topics}}",
+  "noTopicYet": "Sin tema",
+  "checkingNewVideos": "Buscando vídeos nuevos…",
+  "topicsFor": "Temas de {{channel}}"
+}

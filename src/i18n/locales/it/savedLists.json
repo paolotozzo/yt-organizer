@@ -1,1 +1,20 @@
-{}
+{
+  "nameField": {
+    "placeholder": "es. Da guardare, Ricette, Imparare Rust",
+    "label": "Nome della lista",
+    "empty": "Dai un nome alla lista.",
+    "taken": "Esiste già una lista chiamata \"{{name}}\"."
+  },
+  "yourLists": "Le tue liste",
+  "newListEllipsis": "Nuova lista…",
+  "notFoundTitle": "Lista non trovata",
+  "notFoundMessage": "Questa lista non esiste più.",
+  "removeFromList": "Rimuovi dalla lista",
+  "deleteTitle": "Eliminare \"{{name}}\"?",
+  "deleteMessage": "I video restano su YouTube; sparisce solo la lista.",
+  "rename": "Rinomina lista",
+  "delete": "Elimina lista",
+  "emptyPhone": "Ancora niente di salvato qui. Apri un canale e clicca il pulsante Salva accanto a un video.",
+  "emptyTv": "Ancora niente di salvato qui.",
+  "createAndSave": "Crea e salva"
+}

@@ -49,6 +49,18 @@ export function confirmDisconnect(disconnect: () => Promise<void>): void {
   );
 }
 
+/** Asks before clearing the cached YouTube data, then runs `clearCache`. */
+export function confirmClearCache(clearCache: () => void): void {
+  Alert.alert(
+    i18n.t('settings.clearCache.confirmTitle'),
+    i18n.t('settings.clearCache.confirmMessage'),
+    [
+      { text: i18n.t('common.cancel'), style: 'cancel' },
+      { text: i18n.t('settings.clearCache.confirm'), onPress: clearCache },
+    ],
+  );
+}
+
 /** Asks before erasing the account's data everywhere, then runs `deleteData`. */
 export function confirmDeleteData(deleteData: () => void): void {
   Alert.alert(

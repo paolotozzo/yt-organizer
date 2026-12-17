@@ -1,1 +1,14 @@
-{}
+{
+  "checkingShorts": "Ricerca degli Shorts tra i nuovi video…",
+  "checkingUploads_one": "Controllo dei nuovi upload… {{checkedCount}} di {{count}} canale",
+  "checkingUploads_many": "Controllo dei nuovi upload… {{checkedCount}} di {{count}} canali",
+  "checkingUploads_other": "Controllo dei nuovi upload… {{checkedCount}} di {{count}} canali",
+  "uncheckedChannels_one": "{{count}} canale non è stato controllato, nuovo tentativo a breve",
+  "uncheckedChannels_many": "{{count}} canali non sono stati controllati, nuovo tentativo a breve",
+  "uncheckedChannels_other": "{{count}} canali non sono stati controllati, nuovo tentativo a breve",
+  "refreshFailed": {
+    "videos": "Aggiornamento non riuscito. Vedi i video salvati ({{time}}).",
+    "playlists": "Aggiornamento non riuscito. Vedi le playlist salvate ({{time}}).",
+    "channels": "Aggiornamento non riuscito. Vedi i canali salvati ({{time}})."
+  }
+}

@@ -1,1 +1,68 @@
-{}
+{
+  "title": "Impostazioni",
+  "sections": {
+    "account": "Account",
+    "videos": "Video",
+    "language": "Lingua",
+    "sync": "Sincronizzazione",
+    "about": "Informazioni"
+  },
+  "clearCache": {
+    "label": "Rimuovi cache",
+    "reloading": "Ricarico le tue iscrizioni…",
+    "reloadingShort": "Ricarico…",
+    "description": "Ricarica le iscrizioni da YouTube. Temi e liste restano.",
+    "confirmTitle": "Rimuovere la cache?",
+    "confirmMessage": "VidBento ricarica iscrizioni e video da YouTube. Temi, liste e video visti restano.",
+    "confirm": "Rimuovi"
+  },
+  "disconnecting": "Disconnessione…",
+  "signOut": "Esci",
+  "hideShortsDescription": "Vale per tutte le liste di video.",
+  "on": "Sì",
+  "off": "No",
+  "syncLabel": "Sincronizzazione: {{state}}",
+  "sync": "Sincronizzazione",
+  "version": "Versione",
+  "licenses": {
+    "title": "Licenze open source",
+    "packageCount_one": "{{count}} pacchetto",
+    "packageCount_many": "{{count}} pacchetti",
+    "packageCount_other": "{{count}} pacchetti",
+    "intro": "VidBento è realizzata con questi pacchetti open source. Grazie ai loro autori.",
+    "introWithCount_one": "VidBento è realizzata con questo pacchetto open source. Grazie ai suoi autori.",
+    "introWithCount_many": "VidBento è realizzata con questi {{count}} pacchetti open source. Grazie ai loro autori.",
+    "introWithCount_other": "VidBento è realizzata con questi {{count}} pacchetti open source. Grazie ai loro autori.",
+    "packageLabel": "{{name}} {{version}}, licenza {{license}}"
+  },
+  "legal": {
+    "privacyPolicy": "Informativa sulla privacy",
+    "termsOfUse": "Termini di utilizzo",
+    "dataRetention": "Conservazione dati",
+    "youtubeTerms": "Termini di YouTube",
+    "googlePrivacy": "Privacy di Google",
+    "contact": "Contatti"
+  },
+  "comingSoon": "Prossimamente",
+  "language": {
+    "label": "Lingua dell'app",
+    "title": "Lingua dell'app",
+    "deviceWithName": "Come il dispositivo ({{language}})"
+  },
+  "accountActions": {
+    "disconnect": {
+      "label": "Disconnetti account YouTube",
+      "description": "Elimina l'accesso al tuo account Google e i tuoi dati da tutti i dispositivi collegati.",
+      "confirmTitle": "Disconnettere il tuo account YouTube?",
+      "confirmMessage": "VidBento perde l'accesso al tuo account Google e ti fa uscire. Temi, liste, avanzamento della visione e impostazioni vengono eliminati dal cloud di VidBento e dai tuoi dispositivi, e i dati in cache da questo dispositivo. Iscrizioni, playlist e cronologia su YouTube non cambiano.",
+      "confirm": "Disconnetti",
+      "failed": "Disconnessione non riuscita"
+    },
+    "deleteData": {
+      "label": "Elimina i miei dati",
+      "description": "Cancella temi, liste, video visti su tutti i tuoi dispositivi. YouTube resta invariato.",
+      "confirmTitle": "Eliminare i tuoi dati?",
+      "confirmMessage": "Temi, liste, avanzamento della visione e impostazioni vengono cancellati dal cloud di VidBento e da tutti i tuoi dispositivi, e i dati di YouTube in cache da questo dispositivo. Iscrizioni, playlist e cronologia su YouTube non cambiano, e resti connesso."
+    }
+  }
+}

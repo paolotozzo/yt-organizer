@@ -1,1 +1,28 @@
-{}
+{
+  "account": {
+    "label": "Cuenta {{email}}",
+    "opensSettings": "Abre los Ajustes"
+  },
+  "continueHint": "Sigue el vídeo donde lo dejaste",
+  "title": "Inicio",
+  "preparing": "Preparando tu día…",
+  "queue": "Tu selección",
+  "reshuffle": "Nueva selección",
+  "reshuffleHint": "Cambia la selección por otros vídeos al azar",
+  "playAll": "Reproducir todo",
+  "noTopicsPhone": "Inicio elige qué ver entre los canales de tus temas. Para empezar, crea tu primer tema en Canales.",
+  "noTopicChannelsPhone": "Inicio elige qué ver entre los canales de tus temas. En Canales, mantén pulsados los canales para meterlos en un tema.",
+  "goToChannels": "Ir a Canales",
+  "emptyPlanPhone": "Ningún vídeo sin ver de las últimas dos semanas cabe en tu tiempo. Elige un tiempo más largo o desliza hacia abajo para buscar subidas nuevas.",
+  "latestInTopics": "Lo último en tus temas",
+  "noTopicVideos": "Todavía no hay subidas. Desliza hacia abajo para volver a comprobarlo.",
+  "latestIn": "Lo último en {{topic}}",
+  "queueWithTime": "Tu selección · {{time}}",
+  "noTopicChannelsTv": "Tu selección se hace con los canales de tus temas. Crea uno con Gestionar temas en Temas, o abre un canal y elige Temas.",
+  "preparingQueue": "Preparando tu selección…",
+  "emptyPlanTv": "Ningún vídeo sin ver de las últimas dos semanas cabe en tu tiempo. Elige un tiempo más largo.",
+  "aboutTime": "unos {{time}}",
+  "plannedAndWatched": "{{planned}}, {{watched}} vistos",
+  "timeToday": "Tiempo de hoy",
+  "timeTodayValue": "Tiempo de hoy: {{time}}"
+}

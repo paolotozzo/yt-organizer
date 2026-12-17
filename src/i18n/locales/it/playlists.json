@@ -1,1 +1,17 @@
-{}
+{
+  "alreadyIn": "Già in {{title}}.",
+  "changeFailed": "Impossibile modificare {{title}}. Riprova.",
+  "checkFailed": "Controllo non riuscito, riprova",
+  "channelHasNone": "Questo canale non ha playlist pubbliche.",
+  "openHint": "Apre la playlist",
+  "youtubePlaylists": "Playlist di YouTube",
+  "youHaveNone": "Non hai playlist su YouTube.",
+  "loading": "Caricamento delle playlist…",
+  "updating": "Aggiornamento…",
+  "empty": "Questa playlist non ha video da mostrare.",
+  "privacy": {
+    "public": "pubblica",
+    "unlisted": "non in elenco",
+    "private": "privata"
+  }
+}

@@ -1,1 +1,10 @@
-{}
+{
+  "timeForToday": "Tiempo para hoy",
+  "yourPlan": "Tu plan para hoy",
+  "watchedOfPlanned": "{{watched}} vistos de {{planned}}",
+  "estimateNote": "~ Algunas duraciones aún no han llegado de YouTube, así que por ahora esos vídeos cuentan como 15 min.",
+  "notForMe": "No es para mí: quitar {{title}} de tu selección",
+  "seeAllOf": "Ver todo de {{topic}}",
+  "seeAll": "Ver todo",
+  "briefingDescription": "Hecha con las subidas de las últimas dos semanas en tus temas"
+}

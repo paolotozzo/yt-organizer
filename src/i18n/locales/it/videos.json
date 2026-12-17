@@ -1,1 +1,14 @@
-{}
+{
+  "saveTo": "Salva in",
+  "playHint": "Riproduce il video",
+  "liveBadge": "LIVE",
+  "upcomingBadge": "IN ARRIVO",
+  "newBadge": "NUOVO",
+  "newVideoLabel": "Nuovo: {{title}}, {{channel}}",
+  "viewCount_one": "{{count}} visualizzazione",
+  "viewCount_many": "{{count}} visualizzazioni",
+  "viewCount_other": "{{count}} visualizzazioni",
+  "loading": "Caricamento dei video…",
+  "loadingMore": "Caricamento di altri video…",
+  "createAndSave": "Crea e salva"
+}

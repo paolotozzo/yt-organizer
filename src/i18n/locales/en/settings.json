@@ -11,7 +11,10 @@
     "label": "Clear cached data",
     "reloading": "Reloading your subscriptions…",
     "reloadingShort": "Reloading…",
-    "description": "Reloads your subscriptions from YouTube. Topics and lists are kept."
+    "description": "Reloads your subscriptions from YouTube. Topics and lists are kept.",
+    "confirmTitle": "Clear cached data?",
+    "confirmMessage": "VidBento reloads your subscriptions and videos from YouTube. Your topics, lists and watch progress are kept.",
+    "confirm": "Clear"
   },
   "disconnecting": "Disconnecting…",
   "signOut": "Sign out",

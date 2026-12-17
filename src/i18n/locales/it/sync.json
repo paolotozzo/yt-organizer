@@ -1,1 +1,16 @@
-{}
+{
+  "connecting": "Connessione…",
+  "connectingDetail": "Nel frattempo i tuoi dati restano su questo dispositivo.",
+  "notConnected": "Non connesso",
+  "notConnectedOffline": "Le modifiche restano su questo dispositivo e si sincronizzano quando torni online.",
+  "notConnectedDetail": "Connessione non riuscita ({{problem}}). Seleziona per riprovare.",
+  "unknownError": "errore sconosciuto",
+  "waitingForNetwork": "In attesa di rete",
+  "waitingForNetworkDetail": "Le modifiche sono salvate su questo dispositivo e si sincronizzano quando torni online.",
+  "syncing": "Sincronizzazione…",
+  "syncingDetail": "Invio le ultime modifiche agli altri tuoi dispositivi.",
+  "problem": "Problema di sincronizzazione",
+  "upToDate": "Aggiornata",
+  "upToDateDetail": "Temi, liste, avanzamento e impostazioni corrispondono agli altri tuoi dispositivi. Ultima sincronizzazione alle {{time}}.",
+  "upToDateNeverSynced": "Temi, liste, avanzamento e impostazioni si sincronizzano con gli altri tuoi dispositivi."
+}

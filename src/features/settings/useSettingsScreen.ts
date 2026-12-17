@@ -5,7 +5,7 @@ import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useHideShortsSetting } from '@/features/shorts/HideShortsProvider';
 import { useUserDataDeletion } from '@/features/userData/UserDataDeletionProvider';
 
-import { confirmDeleteData, confirmDisconnect } from './accountActions';
+import { confirmClearCache, confirmDeleteData, confirmDisconnect } from './accountActions';
 import { getAppVersion } from './appVersion';
 
 /** What the Settings screen shows and does, shared by the phone and TV layouts. */
@@ -33,7 +33,7 @@ export function useSettingsScreen() {
     isHidingShorts,
     setIsHidingShorts,
     isReloadingSubscriptions: isRefreshing,
-    clearCachedData: clearCachedDataAndReload,
+    clearCachedData: () => confirmClearCache(() => void clearCachedDataAndReload()),
     isDisconnecting,
     disconnectAccount: () => confirmDisconnect(disconnectWhileShowingProgress),
     deleteMyData: () => confirmDeleteData(deleteAllUserData),

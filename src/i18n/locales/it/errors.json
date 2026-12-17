@@ -1,1 +1,27 @@
-{}
+{
+  "loadChannelPlaylists": "Impossibile caricare le playlist. Trascina verso il basso per riprovare.",
+  "loadYourPlaylists": "Impossibile caricare le tue playlist.",
+  "loadSubscriptions": "Impossibile caricare le tue iscrizioni. Trascina verso il basso per riprovare.",
+  "loadVideos": "Impossibile caricare i video. Trascina verso il basso per riprovare.",
+  "loadMoreVideos": "Impossibile caricare altri video.",
+  "checkNewVideos": "Impossibile controllare i nuovi video.",
+  "loadSortOrder": "Impossibile caricare l'ordine da YouTube. Trascina verso il basso per riprovare.",
+  "checkPlaylist": "Impossibile controllare la playlist.",
+  "loadChannelDetails": "Impossibile caricare i dettagli del canale.",
+  "pleaseTryAgain": "Riprova.",
+  "youtube": {
+    "appDailyLimit": "Hai raggiunto il limite di YouTube di oggi per VidBento. Si azzera domani.",
+    "timedOut": "YouTube ci ha messo troppo a rispondere. Controlla la connessione e riprova.",
+    "unreachable": "Impossibile raggiungere YouTube. Controlla la connessione e riprova.",
+    "sessionExpired": "La tua sessione Google è scaduta. Esci e accedi di nuovo.",
+    "quotaExceeded": "La quota dell'API di YouTube è esaurita per oggi. Riprova domani.",
+    "apiNotEnabled": "La YouTube Data API non è attiva per questa app in Google Cloud.",
+    "missingPermissions": "All'app manca l'accesso a YouTube. Esci, accedi di nuovo e consenti tutte le autorizzazioni.",
+    "subscriptionsForbidden": "Le iscrizioni di questo account non sono accessibili.",
+    "playlistFull": "Quella playlist è piena.",
+    "playlistUnsupported": "YouTube non permette alle app di modificare questa playlist.",
+    "notYourPlaylist": "Puoi modificare solo le tue playlist.",
+    "other": "YouTube ha restituito un errore ({{cause}})."
+  },
+  "serverTimedOut": "Il server ci ha messo troppo a rispondere. Controlla la connessione e riprova."
+}

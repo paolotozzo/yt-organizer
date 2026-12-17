@@ -3,7 +3,7 @@
   "yourPlan": "Your plan for today",
   "watchedOfPlanned": "{{watched}} of {{planned}} watched",
   "estimateNote": "~ Some lengths haven't loaded from YouTube yet, so those videos count as 15 min for now.",
-  "notForMe": "Not for me: remove {{title}} from your queue",
+  "notForMe": "Not for me: remove {{title}} from your selection",
   "seeAllOf": "See all of {{topic}}",
   "seeAll": "See all",
   "briefingDescription": "Made from the last two weeks’ uploads in your topics"

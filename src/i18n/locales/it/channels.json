@@ -1,1 +1,48 @@
-{}
+{
+  "sort": {
+    "relevance": {
+      "label": "Rilevanza",
+      "description": "L'ordine di YouTube, più o meno i canali che segui di più"
+    },
+    "unread": {
+      "label": "Da vedere",
+      "description": "Prima i canali con novità che non hai ancora visto"
+    },
+    "latestUpload": {
+      "label": "Ultimo upload",
+      "description": "Prima i canali che hanno caricato più di recente"
+    },
+    "alphabetical": {
+      "label": "Dalla A alla Z",
+      "description": "Nomi dei canali in ordine alfabetico"
+    }
+  },
+  "unavailable": "Questo canale non è più disponibile su YouTube.",
+  "tabs": {
+    "videos": "Video",
+    "shorts": "Shorts",
+    "playlists": "Playlist"
+  },
+  "emptyTab": {
+    "videos": "Nessun video oltre agli Shorts tra gli upload recenti.",
+    "shorts": "Nessuno Short tra gli upload recenti."
+  },
+  "subscriberCount_one": "{{formattedCount}} iscritto",
+  "subscriberCount_many": "{{formattedCount}} iscritti",
+  "subscriberCount_other": "{{formattedCount}} iscritti",
+  "collapseDescription": "Comprimi descrizione",
+  "expandDescription": "Espandi descrizione",
+  "showLess": "Mostra meno",
+  "showMore": "Mostra altro",
+  "topicsBar": {
+    "inTopicsLabel": "In {{topics}}. Cambia temi",
+    "noTopicLabel": "Non ancora in un tema. Aggiungi a un tema",
+    "noTopic": "Non ancora in un tema",
+    "change": "Cambia",
+    "addToTopic": "Aggiungi a un tema"
+  },
+  "inTopics": "In {{topics}}",
+  "noTopicYet": "Nessun tema",
+  "checkingNewVideos": "Controllo dei nuovi video…",
+  "topicsFor": "Temi di {{channel}}"
+}

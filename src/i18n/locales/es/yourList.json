@@ -1,1 +1,16 @@
-{}
+{
+  "title": "Tu lista",
+  "subtitle": "Vídeos por terminar, tus listas guardadas y playlists",
+  "continueWatching": "Seguir viendo",
+  "openHint": "Abre los vídeos de esta lista",
+  "onThisPhone": "En este teléfono",
+  "onThisTv": "En esta TV",
+  "createList": "Crear una lista",
+  "newList": "Nueva lista",
+  "youtubeLists": "Tus playlists de YouTube",
+  "emptyPhone": "Los vídeos que empiezas y no terminas aparecen aquí durante 30 días. Toca el botón Guardar en cualquier vídeo para empezar una lista, como Ver más tarde, o toca + para crear una aquí.",
+  "emptyTv": "Los vídeos que empiezas y no terminas aparecen aquí durante 30 días.",
+  "noPlaylists": "No tienes playlists en YouTube.",
+  "loadingPlaylists": "Cargando tus playlists…",
+  "noPlaylistsWithVideos": "No tienes playlists con vídeos en YouTube."
+}

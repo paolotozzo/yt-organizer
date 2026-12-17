@@ -1,1 +1,14 @@
-{}
+{
+  "checkingShorts": "Buscando Shorts entre los vídeos nuevos…",
+  "checkingUploads_one": "Buscando subidas nuevas… {{checkedCount}} de {{count}} canal",
+  "checkingUploads_many": "Buscando subidas nuevas… {{checkedCount}} de {{count}} canales",
+  "checkingUploads_other": "Buscando subidas nuevas… {{checkedCount}} de {{count}} canales",
+  "uncheckedChannels_one": "No se pudo revisar {{count}} canal, se reintentará pronto",
+  "uncheckedChannels_many": "No se pudieron revisar {{count}} canales, se reintentará pronto",
+  "uncheckedChannels_other": "No se pudieron revisar {{count}} canales, se reintentará pronto",
+  "refreshFailed": {
+    "videos": "No se pudo actualizar. Se muestran los vídeos guardados ({{time}}).",
+    "playlists": "No se pudo actualizar. Se muestran las playlists guardadas ({{time}}).",
+    "channels": "No se pudo actualizar. Se muestran los canales guardados ({{time}})."
+  }
+}

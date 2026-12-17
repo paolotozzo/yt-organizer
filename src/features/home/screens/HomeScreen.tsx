@@ -96,7 +96,6 @@ function HomeBriefingView() {
     unfinishedVideos.length > 0 ? (
       <ContinueWatchingRow unfinishedVideos={unfinishedVideos} />
     ) : null;
-  const firstUnwatchedItem = plan.items.find((item) => !item.isWatched);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
@@ -145,25 +144,16 @@ function HomeBriefingView() {
               onSelectBudget={briefing.setBudgetMinutes}
             />
 
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle} accessibilityRole="header">
+            <View style={[styles.sectionHeader, styles.selectionHeader]}>
+              <Text style={[styles.sectionTitle, styles.selectionTitle]} accessibilityRole="header">
                 {t('home.queue')}
               </Text>
-              <View style={styles.sectionActions}>
-                <PillButton
-                  label={t('home.reshuffle')}
-                  iconName="shuffle-variant"
-                  accessibilityHint={t('home.reshuffleHint')}
-                  onPress={briefing.createNewPlan}
-                />
-                {firstUnwatchedItem ? (
-                  <PillButton
-                    label={t('home.playAll')}
-                    iconName="play"
-                    onPress={() => playPlanItem(firstUnwatchedItem)}
-                  />
-                ) : null}
-              </View>
+              <PillButton
+                label={t('home.reshuffle')}
+                iconName="shuffle-variant"
+                accessibilityHint={t('home.reshuffleHint')}
+                onPress={briefing.createNewPlan}
+              />
             </View>
             {briefing.isPlanReady ? (
               <PlanList
@@ -365,9 +355,11 @@ const styles = StyleSheet.create({
     marginTop: spacing.large,
     marginBottom: spacing.small,
   },
-  sectionActions: {
-    flexDirection: 'row',
-    gap: spacing.small,
+  selectionHeader: {
+    gap: spacing.medium,
+  },
+  selectionTitle: {
+    flexShrink: 1,
   },
   sectionTitle: {
     color: colors.textPrimary,

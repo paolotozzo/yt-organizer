@@ -1,1 +1,68 @@
-{}
+{
+  "title": "Ajustes",
+  "sections": {
+    "account": "Cuenta",
+    "videos": "Vídeos",
+    "language": "Idioma",
+    "sync": "Sincronización",
+    "about": "Información"
+  },
+  "clearCache": {
+    "label": "Borrar datos en caché",
+    "reloading": "Volviendo a cargar tus suscripciones…",
+    "reloadingShort": "Cargando…",
+    "description": "Vuelve a cargar tus suscripciones desde YouTube. Los temas y las listas se mantienen.",
+    "confirmTitle": "¿Borrar los datos en caché?",
+    "confirmMessage": "VidBento vuelve a cargar tus suscripciones y vídeos desde YouTube. Tus temas, listas y progreso de visualización se mantienen.",
+    "confirm": "Borrar"
+  },
+  "disconnecting": "Desconectando…",
+  "signOut": "Cerrar sesión",
+  "hideShortsDescription": "Se aplica a todas las listas de vídeos.",
+  "on": "Sí",
+  "off": "No",
+  "syncLabel": "Sincronización: {{state}}",
+  "sync": "Sincronización",
+  "version": "Versión",
+  "licenses": {
+    "title": "Licencias de código abierto",
+    "packageCount_one": "{{count}} paquete",
+    "packageCount_many": "{{count}} paquetes",
+    "packageCount_other": "{{count}} paquetes",
+    "intro": "VidBento está hecha con estos paquetes de código abierto. Gracias a sus autores.",
+    "introWithCount_one": "VidBento está hecha con este paquete de código abierto. Gracias a sus autores.",
+    "introWithCount_many": "VidBento está hecha con estos {{count}} paquetes de código abierto. Gracias a sus autores.",
+    "introWithCount_other": "VidBento está hecha con estos {{count}} paquetes de código abierto. Gracias a sus autores.",
+    "packageLabel": "{{name}} {{version}}, licencia {{license}}"
+  },
+  "legal": {
+    "privacyPolicy": "Política de privacidad",
+    "termsOfUse": "Condiciones de uso",
+    "dataRetention": "Retención de datos",
+    "youtubeTerms": "Términos de YouTube",
+    "googlePrivacy": "Privacidad de Google",
+    "contact": "Contacto"
+  },
+  "comingSoon": "Próximamente",
+  "language": {
+    "label": "Idioma de la app",
+    "title": "Idioma de la app",
+    "deviceWithName": "Igual que el dispositivo ({{language}})"
+  },
+  "accountActions": {
+    "disconnect": {
+      "label": "Desconectar la cuenta de YouTube",
+      "description": "Quita a VidBento el acceso a tu cuenta de Google y elimina tus datos en todos tus dispositivos.",
+      "confirmTitle": "¿Desconectar tu cuenta de YouTube?",
+      "confirmMessage": "VidBento pierde el acceso a tu cuenta de Google y cierra tu sesión. Tus temas, listas, progreso de visualización y ajustes se eliminan de la nube de VidBento y de tus dispositivos, y los datos en caché de este dispositivo. Tus suscripciones, playlists e historial de YouTube no cambian.",
+      "confirm": "Desconectar",
+      "failed": "No se pudo desconectar"
+    },
+    "deleteData": {
+      "label": "Eliminar mis datos",
+      "description": "Borra tus temas, listas y progreso de visualización en todos tus dispositivos. En YouTube no cambia nada.",
+      "confirmTitle": "¿Eliminar tus datos?",
+      "confirmMessage": "Tus temas, listas, progreso de visualización y ajustes se borran de la nube de VidBento y de todos tus dispositivos, y los datos de YouTube en caché de este dispositivo. Tus suscripciones, playlists e historial de YouTube no cambian, y sigues con la sesión iniciada."
+    }
+  }
+}

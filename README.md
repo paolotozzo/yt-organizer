@@ -191,7 +191,7 @@ app (`@react-native-tvos/config-tv` adds the TV launcher entry and banner at pre
 | --- | --- |
 | Project | `ty-organizer` |
 | Consent screen | "VidBento", External, Testing (test users only) |
-| Bundle id / package | `com.paolotozzo.ytorganizer` |
+| Bundle id / package | `com.vidbento.app` (was `com.paolotozzo.ytorganizer` until 2026-12-17) |
 | iOS client | `iosClientId` in `app.config.ts`, plus its reversed URL scheme |
 | Web client | `webClientId` in `app.config.ts` (ID token audience) |
 | Android clients | matched by package + SHA-1, no value needed in the app |

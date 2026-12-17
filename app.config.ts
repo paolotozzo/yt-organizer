@@ -1,6 +1,6 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-const APP_IDENTIFIER = 'com.paolotozzo.ytorganizer';
+const APP_IDENTIFIER = 'com.vidbento.app';
 const DARK_BACKGROUND_COLOR = '#0F0F12';
 
 /**
@@ -20,7 +20,7 @@ const EAS_PROJECT_ID = 'a1ac9132-586b-4669-9973-364a2cfca2a7';
  */
 const GOOGLE_OAUTH_CLIENT_IDS = {
   webClientId: '1036670238058-qbs1dnuu6vsiankrgg5ra8atp1rk2dbq.apps.googleusercontent.com',
-  iosClientId: '1036670238058-eg2rothg4eaeqgpo9nq9123cihkbjtlt.apps.googleusercontent.com',
+  iosClientId: '1036670238058-luc4tosvq6upbji26jq8ldc5o4frndo5.apps.googleusercontent.com',
 };
 
 /**
@@ -57,7 +57,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'VidBento',
   owner: 'paolo.tozzo',
   slug: 'yt-organizer',
-  scheme: 'ytorganizer',
+  scheme: 'vidbento',
   version: '1.0.0',
   // TVs have a single fixed orientation; locking portrait there would rotate the app sideways.
   orientation: IS_TV_BUILD ? 'default' : 'portrait',
@@ -67,6 +67,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: APP_IDENTIFIER,
     supportsTablet: true,
+    // Firebase project "ty-organizer" (sync), app "VidBento iOS". Kept out of git like the Android file.
+    googleServicesFile: './GoogleService-Info.plist',
   },
   android: {
     package: APP_IDENTIFIER,
@@ -131,7 +133,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       '@react-native-google-signin/google-signin',
       { iosUrlScheme: buildGoogleIosUrlScheme(GOOGLE_OAUTH_CLIENT_IDS.iosClientId) },
     ],
-    // Firebase Auth and Firestore for sync. iOS also needs ios.googleServicesFile before its next build.
+    // Firebase Auth and Firestore for sync.
     '@react-native-firebase/app',
     '@react-native-firebase/auth',
     // Firebase Android 35 is compiled with Kotlin 2.4; React Native's default 2.2 can't read it.

@@ -152,7 +152,7 @@ open_dev_app() {
   host="$(ipconfig getifaddr "$(route -n get default | awk '/interface:/ { print $2 }')")"
   echo "==> Opening the app from Metro at http://$host:$METRO_PORT"
   run_adb -s "$serial" shell am start -a android.intent.action.VIEW \
-    -d "ytorganizer://expo-development-client/?url=http%3A%2F%2F$host%3A$METRO_PORT" com.paolotozzo.ytorganizer
+    -d "vidbento://expo-development-client/?url=http%3A%2F%2F$host%3A$METRO_PORT" com.vidbento.app
 }
 
 OPENS_DEV_APP=0

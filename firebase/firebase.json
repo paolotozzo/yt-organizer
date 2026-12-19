@@ -14,24 +14,100 @@
       ]
     }
   ],
-  "hosting": {
-    "site": "vidbento-api",
-    "public": "hosting",
-    "rewrites": [
-      {
-        "source": "/security-events",
-        "function": {
-          "functionId": "securityEvents",
-          "region": "europe-west1"
+  "hosting": [
+    {
+      "site": "vidbento-api",
+      "public": "hosting",
+      "rewrites": [
+        {
+          "source": "/security-events",
+          "function": {
+            "functionId": "securityEvents",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/sign-in",
+          "function": {
+            "functionId": "signIn",
+            "region": "europe-west1"
+          }
         }
-      },
-      {
-        "source": "/sign-in",
-        "function": {
-          "functionId": "signIn",
-          "region": "europe-west1"
+      ]
+    },
+    {
+      "site": "vidbento-app",
+      "public": "web-app",
+      "cleanUrls": true,
+      "rewrites": [
+        {
+          "source": "/api/sign-in",
+          "function": {
+            "functionId": "signIn",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/api/web-session/**",
+          "function": {
+            "functionId": "webSession",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/api/feed",
+          "function": {
+            "functionId": "uploadsFeed",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "**",
+          "destination": "/index.html"
         }
-      }
-    ]
-  }
+      ],
+      "headers": [
+        {
+          "source": "/_expo/static/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=31536000, immutable"
+            }
+          ]
+        },
+        {
+          "source": "**/*.@(html|webmanifest)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/service-worker.js",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="Organize the YouTube channels you follow into topics, and catch up on their newest videos." />
+    <meta name="theme-color" content="#0F0F12" />
+    <meta name="color-scheme" content="dark" />
+    <!-- Installable app: Android and desktop read the manifest, iPhone the apple-* tags. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="VidBento" />
+    <!-- Loaded early: the sign-in popup must open straight from the click. -->
+    <link rel="preconnect" href="https://accounts.google.com" />
+    <link rel="preconnect" href="https://www.googleapis.com" />
+    <link rel="preconnect" href="https://i.ytimg.com" />
+    <!-- The react-native-web style reset, on the app's dark background so no white flashes. -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background-color: #0f0f12;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>VidBento needs JavaScript to run.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

@@ -11,12 +11,8 @@ import {
   type CloudPatch,
 } from '@/features/sync/cloudDocument';
 import type { CloudSyncAdapter } from '@/features/sync/cloudSyncAdapter';
-import {
-  listenToCloudDocument,
-  wasCloudDataDeletedByPerson,
-  writeCloudPatch,
-  type CloudDocumentSnapshot,
-} from '@/features/sync/cloudSyncFirestore';
+import { loadCloudBackend } from '@/features/sync/cloudBackend';
+import type { CloudDocumentSnapshot } from '@/features/sync/cloudSyncFirestore';
 import { useCloudSync } from '@/features/sync/CloudSyncProvider';
 import { hasSyncedBefore, recordFirstSync } from '@/features/sync/firstSyncRecord';
 
@@ -95,7 +91,9 @@ export function useCloudSyncedReducer<State, Action>(
         return false;
       }
 
-      const write = writeCloudPatch(firebaseUserId, adapter.documentId, patch);
+      const write = loadCloudBackend().then((backend) =>
+        backend.writeCloudPatch(firebaseUserId, adapter.documentId, patch),
+      );
       statusStore.trackWrite(write);
       write.catch((error: unknown) =>
         console.warn(`Could not sync the ${options.description}`, error),
@@ -185,7 +183,8 @@ export function useCloudSyncedReducer<State, Action>(
 
     phaseRef.current = 'checkingDeletion';
 
-    wasCloudDataDeletedByPerson(firebaseUserId)
+    loadCloudBackend()
+      .then((backend) => backend.wasCloudDataDeletedByPerson(firebaseUserId))
       .then((wasDeletedByPerson) => {
         if (phaseRef.current !== 'checkingDeletion') {
           return;
@@ -315,9 +314,11 @@ export function useCloudSyncedReducer<State, Action>(
     let unsubscribe: (() => void) | null = null;
     let isCurrent = true;
 
-    hasSyncedBefore(storageKey, firebaseUserId, documentId)
-      .catch(() => false)
-      .then((syncedBefore) => {
+    Promise.all([
+      hasSyncedBefore(storageKey, firebaseUserId, documentId).catch(() => false),
+      loadCloudBackend(),
+    ])
+      .then(([syncedBefore, backend]) => {
         if (!isCurrent) {
           return;
         }
@@ -326,7 +327,7 @@ export function useCloudSyncedReducer<State, Action>(
         // The cloud had the stored state when this device last synced; changes made since it
         // loaded, before it connected, go out with the first snapshot.
         cloudDocumentRef.current = syncedBefore ? loadedDocumentRef.current : null;
-        unsubscribe = listenToCloudDocument(
+        unsubscribe = backend.listenToCloudDocument(
           firebaseUserId,
           documentId,
           (snapshot) => {
@@ -346,6 +347,11 @@ export function useCloudSyncedReducer<State, Action>(
             statusStore.reportProblem(error);
           },
         );
+      })
+      .catch((error: unknown) => {
+        // Only loading the sync code can fail here, e.g. a web app opened offline.
+        console.warn(`Could not start syncing the ${options.description}`, error);
+        statusStore.reportProblem(error);
       });
 
     return () => {

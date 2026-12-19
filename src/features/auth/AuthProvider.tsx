@@ -12,7 +12,7 @@ import {
 import { forgetUncheckedTopicChannels } from '@/features/folders/topicChannelRetention';
 import { useOnBackOnline } from '@/features/network/networkStatus';
 import { deleteCloudDataOfAccount } from '@/features/sync/cloudDataDeletion';
-import { signOutOfFirebaseQuietly } from '@/features/sync/firebaseSession';
+import { loadCloudBackend } from '@/features/sync/cloudBackend';
 import {
   clearEndedAccess,
   eraseDataOfAccountsDueForErasure,
@@ -108,7 +108,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       recordEndedAccess(userId);
     }
 
-    signOutOfFirebaseQuietly();
+    signOutOfCloudSyncQuietly();
 
     setErrorMessage(i18n.t('auth.accessEnded'));
     setSession(null);
@@ -271,7 +271,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     try {
       await signOutOfGoogle();
     } finally {
-      await signOutOfFirebaseQuietly();
+      await signOutOfCloudSyncQuietly();
       setSession(null);
       setStatus('signedOut');
     }
@@ -284,7 +284,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
 
     await disconnectGoogleAccount();
-    await signOutOfFirebaseQuietly();
+    await signOutOfCloudSyncQuietly();
     setErrorMessage(null);
     endSessionAndEraseData(signedInUserId);
   }, [endSessionAndEraseData, signedInUserId]);
@@ -345,4 +345,14 @@ function describeError(error: unknown): string {
   }
 
   return i18n.t('auth.errors.generic');
+}
+
+/** Signs out of cloud sync, loading its code first on the web; never throws. */
+async function signOutOfCloudSyncQuietly(): Promise<void> {
+  try {
+    const backend = await loadCloudBackend();
+    await backend.signOutOfFirebaseQuietly();
+  } catch (error) {
+    console.warn('Could not sign out of cloud sync', error);
+  }
 }

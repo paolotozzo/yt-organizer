@@ -2,7 +2,8 @@ import { monitoredFetch } from '@/features/network/monitoredFetch';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { DEFAULT_REQUEST_TIMEOUT_MS } from '@/utils/resilientFetch';
 
-import { buildUploadsFeedUrl, isUploadsFeed, parseFeedVideos } from './channelUploadsFeed';
+import { isUploadsFeed, parseFeedVideos } from './channelUploadsFeed';
+import { buildFeedRequestUrl } from './feedRequestUrl';
 import { pickSimulatedTrouble } from './simulatedFeedTrouble';
 
 /** How YouTube answered one request for a channel's free uploads feed. */
@@ -33,7 +34,7 @@ export async function requestChannelFeed(channelId: string): Promise<FeedAnswer>
 
   try {
     const response = await monitoredFetch(
-      buildUploadsFeedUrl(channelId),
+      buildFeedRequestUrl(channelId),
       {},
       { retry: false },
     );

@@ -1,7 +1,6 @@
 import { getGoogleIdentityTokens } from '@/features/auth/googleAuthClient';
 
-import { deleteCloudUserData } from './cloudSyncFirestore';
-import { ensureFirebaseUser } from './firebaseSession';
+import { loadCloudBackend } from './cloudBackend';
 
 /**
  * How long to wait for the server to confirm the deletion. Offline, Firestore keeps the deletion
@@ -18,8 +17,10 @@ export async function deleteCloudDataOfAccount(
   googleUserId: string,
   firebaseUserId: string | null,
 ): Promise<void> {
-  const uid = firebaseUserId ?? (await ensureFirebaseUser(googleUserId, getGoogleIdentityTokens));
-  const deletion = deleteCloudUserData(uid);
+  const backend = await loadCloudBackend();
+  const uid =
+    firebaseUserId ?? (await backend.ensureFirebaseUser(googleUserId, getGoogleIdentityTokens));
+  const deletion = backend.deleteCloudUserData(uid);
 
   await Promise.race([deletion, wait(DELETION_CONFIRMATION_TIMEOUT_MS)]);
 }

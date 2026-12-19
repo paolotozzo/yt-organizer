@@ -1,37 +1,28 @@
-import { getApp } from '@react-native-firebase/app';
+import { buildVidbentoApiUrl } from '@/config/vidbentoApi';
+import type { GoogleIdentityTokens } from '@/features/auth/authSession';
+
 import {
+  createSyncFirestore,
   getAuth,
   onAuthStateChanged,
   signInWithCustomToken,
   signOut,
-  type User as FirebaseUser,
-} from '@react-native-firebase/auth';
-import { initializeFirestore, type Firestore } from '@react-native-firebase/firestore';
-import { Platform } from 'react-native';
-
-import type { GoogleIdentityTokens } from '@/features/auth/authSession';
-
-/**
- * Firestore's disk cache, kept small on TVs: the Chromecast has about 1.4 GB of memory and the
- * synced library is well under 1 MB. The SDK's smallest allowed size is 1 MB.
- */
-const FIRESTORE_CACHE_SIZE_BYTES = Platform.isTV ? 5 * 1024 * 1024 : 20 * 1024 * 1024;
+  type Firestore,
+  type FirebaseUser,
+} from './firebaseSdk';
 
 /**
  * VidBento's sign-in exchange (firebase/functions/src/index.ts): it checks the Google tokens and
  * answers with a Firebase token. The app doesn't use Firebase's own Google provider, so that
  * Google sends its revocation events to VidBento, which then deletes the account's cloud copy.
  */
-const SIGN_IN_URL = 'https://api.vidbento.com/sign-in';
+const SIGN_IN_URL = buildVidbentoApiUrl('/sign-in');
 
 let firestore: Firestore | null = null;
 
-/** The app's Firestore, set up with the cache size above on first use. */
+/** The app's Firestore, set up with its on-device cache on first use. */
 export function getSyncFirestore(): Firestore {
-  firestore ??= initializeFirestore(getApp(), {
-    persistence: true,
-    cacheSizeBytes: FIRESTORE_CACHE_SIZE_BYTES,
-  });
+  firestore ??= createSyncFirestore();
   return firestore;
 }
 

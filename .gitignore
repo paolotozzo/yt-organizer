@@ -50,3 +50,6 @@ build-out/
 # Firebase app config (downloaded from the Firebase console)
 google-services.json
 GoogleService-Info.plist
+
+# Web app build, deployed by Firebase Hosting (npm run build:web)
+firebase/web-app/

@@ -1,3 +1,5 @@
+import { DELETED_FIELD, isCloudMap, type CloudPatch, type CloudPatchValue } from './cloudDocument';
+import { CLOUD_DOCUMENT_IDS, type CloudDocumentId } from './cloudSyncAdapter';
 import {
   deleteField,
   doc,
@@ -5,14 +7,11 @@ import {
   onSnapshot,
   serverTimestamp,
   setDoc,
+  SYNC_PLATFORM_NAME,
   writeBatch,
   type DocumentReference,
   type DocumentSnapshot,
-} from '@react-native-firebase/firestore';
-import { Platform } from 'react-native';
-
-import { DELETED_FIELD, isCloudMap, type CloudPatch, type CloudPatchValue } from './cloudDocument';
-import { CLOUD_DOCUMENT_IDS, type CloudDocumentId } from './cloudSyncAdapter';
+} from './firebaseSdk';
 import { getSyncFirestore } from './firebaseSession';
 
 /** Where the synced stores of one Firebase user live. */
@@ -93,7 +92,7 @@ export function recordAccountSeen(firebaseUserId: string, googleUserId: string):
     {
       googleUserId,
       lastSeenAt: serverTimestamp(),
-      lastSeenPlatform: Platform.isTV ? 'tv' : Platform.OS,
+      lastSeenPlatform: SYNC_PLATFORM_NAME,
     },
     { merge: true },
   );

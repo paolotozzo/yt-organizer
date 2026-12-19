@@ -4,20 +4,21 @@ import '@/i18n/i18n';
 import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { StyleSheet } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { AppRootView } from '@/components/AppRootView';
 import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { reportUncaughtErrors } from '@/features/diagnostics/errorReporting';
 import { RemoteFlagsProvider } from '@/features/flags/RemoteFlagsProvider';
 import { OfflineBanner } from '@/features/network/OfflineBanner';
 import { useSystemNetworkSignal } from '@/features/network/networkStatus';
+import { registerServiceWorker } from '@/features/pwa/registerServiceWorker';
 import { SaveFailureAlert } from '@/features/userData/SaveFailureAlert';
 import { runStartupCacheCleanup } from '@/features/youtube/startupCacheCleanup';
 import { colors, navigationTheme } from '@/theme/colors';
 
 reportUncaughtErrors();
+registerServiceWorker();
 
 /** Expo Router shows this in place of the app when a screen throws while rendering. */
 export { AppErrorScreen as ErrorBoundary } from '@/features/diagnostics/AppErrorScreen';
@@ -30,7 +31,7 @@ export default function RootLayout() {
   useSystemNetworkSignal();
 
   return (
-    <GestureHandlerRootView style={styles.root}>
+    <AppRootView>
       <ThemeProvider value={navigationTheme}>
         <RemoteFlagsProvider>
           <AuthProvider>
@@ -40,7 +41,7 @@ export default function RootLayout() {
           </AuthProvider>
         </RemoteFlagsProvider>
       </ThemeProvider>
-    </GestureHandlerRootView>
+    </AppRootView>
   );
 }
 
@@ -77,10 +78,3 @@ function AuthenticatedNavigator() {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-});

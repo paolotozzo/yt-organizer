@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
+import { defineSecret } from 'firebase-functions/params';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
@@ -13,10 +14,23 @@ import {
 } from './googleSignIn';
 import { readSecurityEventToken, SECURITY_EVENT_TYPES } from './securityEvents';
 import { removeTopicChannelsOfInactiveAccounts } from './topicChannelCleanup';
+import { fetchFeedReply, isValidFeedId, UNCACHED } from './uploadsFeedCache';
+import { handleWebSessionRequest } from './webSession';
+import { readSessionKey } from './webSessionCookie';
 
 initializeApp();
 
 const REGION = 'europe-west1';
+
+/**
+ * The "Web client" OAuth client of the Cloud project ty-organizer (Google Auth Platform >
+ * Clients). Its ID is public; its secret is the Firebase secret GOOGLE_WEB_CLIENT_SECRET.
+ */
+const GOOGLE_WEB_CLIENT_ID =
+  '1036670238058-qbs1dnuu6vsiankrgg5ra8atp1rk2dbq.apps.googleusercontent.com';
+const googleWebClientSecret = defineSecret('GOOGLE_WEB_CLIENT_SECRET');
+/** 32 random bytes, base64-encoded, that seal the web sign-in cookie (see webSessionCookie.ts). */
+const webSessionKey = defineSecret('WEB_SESSION_KEY');
 
 /**
  * Accounts not seen for this long lose their cloud copy, as housekeeping: people who stopped
@@ -137,3 +151,42 @@ export const signIn = onRequest({ region: REGION }, async (request, response) =>
   );
   response.json({ customToken });
 });
+
+/**
+ * The web app's sign-in: Google's sign-in code in, tokens out, with the refresh token kept in a
+ * sealed cookie. Served at /api/web-session/* on the web app's site (see webSession.ts).
+ */
+export const webSession = onRequest(
+  { region: REGION, secrets: [googleWebClientSecret, webSessionKey] },
+  (request, response) =>
+    handleWebSessionRequest(request, response, {
+      oauthClient: { clientId: GOOGLE_WEB_CLIENT_ID, clientSecret: googleWebClientSecret.value() },
+      sessionKey: readSessionKey(webSessionKey.value()),
+    }),
+);
+
+/**
+ * YouTube's public uploads feed of a channel, for the web app, which browsers can't fetch from
+ * YouTube themselves. Good answers are cached by Hosting's CDN and shared by every web user.
+ * Served at /api/feed?id=<channel or upload playlist id> on the web app's site.
+ */
+export const uploadsFeed = onRequest(
+  { region: REGION, memory: '256MiB', maxInstances: 10 },
+  async (request, response) => {
+    const feedId = request.query.id;
+
+    if (request.method !== 'GET' || !isValidFeedId(feedId)) {
+      response.set('Cache-Control', UNCACHED).status(400).send('Expected ?id=<channel id>');
+      return;
+    }
+
+    const reply = await fetchFeedReply(feedId);
+    response.set('Cache-Control', reply.cacheControl).set('Content-Type', reply.contentType);
+
+    if (reply.retryAfter) {
+      response.set('Retry-After', reply.retryAfter);
+    }
+
+    response.status(reply.status).send(reply.body);
+  },
+);

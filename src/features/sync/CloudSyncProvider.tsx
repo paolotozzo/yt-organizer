@@ -11,14 +11,13 @@ import {
 import { getGoogleIdentityTokens } from '@/features/auth/googleAuthClient';
 import { useOnBackOnline } from '@/features/network/networkStatus';
 
-import { recordAccountSeen } from './cloudSyncFirestore';
+import { loadCloudBackend } from './cloudBackend';
 import {
   createCloudSyncStatusStore,
   describeSyncError,
   type CloudSyncStatus,
   type CloudSyncStatusStore,
 } from './cloudSyncStatus';
-import { ensureFirebaseUser } from './firebaseSession';
 
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 
@@ -51,7 +50,8 @@ export function CloudSyncProvider({ googleUserId, children }: CloudSyncProviderP
     let isCurrent = true;
     statusStore.setConnection('connecting');
 
-    ensureFirebaseUser(googleUserId, getGoogleIdentityTokens)
+    loadCloudBackend()
+      .then((backend) => backend.ensureFirebaseUser(googleUserId, getGoogleIdentityTokens))
       .then((uid) => {
         if (isCurrent) {
           setFirebaseUserId(uid);
@@ -78,7 +78,9 @@ export function CloudSyncProvider({ googleUserId, children }: CloudSyncProviderP
     }
 
     const recordSeen = () =>
-      recordAccountSeen(firebaseUserId, googleUserId).catch((error: unknown) =>
+      loadCloudBackend()
+        .then((backend) => backend.recordAccountSeen(firebaseUserId, googleUserId))
+        .catch((error: unknown) =>
         console.warn('Could not record the account as seen', error),
       );
 

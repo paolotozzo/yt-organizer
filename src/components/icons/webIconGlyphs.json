@@ -80,6 +80,7 @@
   "pin-off-outline": 985392,
   "pin-outline": 985393,
   "play": 984074,
+  "play-circle": 984076,
   "play-circle-outline": 984077,
   "play-outline": 986907,
   "playlist-check": 984519,
@@ -121,6 +122,8 @@
   "trash-can-outline": 985722,
   "video": 984423,
   "view-list-outline": 988299,
+  "volume-high": 984446,
+  "volume-off": 984449,
   "web": 984479,
   "wrap": 984502,
   "youtube": 984515

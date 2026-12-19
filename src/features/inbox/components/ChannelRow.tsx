@@ -6,11 +6,14 @@ import { Avatar } from '@/components/Avatar';
 import { IconButton } from '@/components/IconButton';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { colors, spacing } from '@/theme/colors';
+import { isHovered } from '@/utils/pressableState';
 import { i18n } from '@/i18n/i18n';
 
 type ChannelRowProps = {
   channel: SubscribedChannel;
   isSelected: boolean;
+  /** Its page is showing beside the list (the web app's desktop Channels). */
+  isOpen?: boolean;
   onPress: (channelId: string) => void;
   onLongPress: (channelId: string) => void;
   /** Passed inside a folder, where channels can be pinned to the top. */
@@ -31,6 +34,7 @@ const NEW_ITEMS_DOT_SIZE = 8;
 export const ChannelRow = memo(function ChannelRow({
   channel,
   isSelected,
+  isOpen = false,
   onPress,
   onLongPress,
   onTogglePin,
@@ -52,10 +56,12 @@ export const ChannelRow = memo(function ChannelRow({
       onPress={() => onPress(channel.channelId)}
       onLongPress={() => onLongPress(channel.channelId)}
       delayLongPress={300}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.row,
+        isHovered(state) && styles.hoveredRow,
+        isOpen && styles.openRow,
         isSelected && styles.selectedRow,
-        pressed && !isSelected && styles.pressedRow,
+        state.pressed && !isSelected && styles.pressedRow,
       ]}
     >
       <View>
@@ -120,6 +126,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.small,
     borderRadius: 12,
     minHeight: 60,
+  },
+  hoveredRow: {
+    backgroundColor: colors.surfaceHovered,
+  },
+  openRow: {
+    backgroundColor: colors.surfaceBorder,
   },
   selectedRow: {
     backgroundColor: colors.selectionBackground,

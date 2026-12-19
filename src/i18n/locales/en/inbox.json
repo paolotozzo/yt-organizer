@@ -23,7 +23,8 @@
     "sortedBy": "Sorted by <value>{{order}}</value>",
     "title": "Sort channels",
     "button": "Sort",
-    "sortedByPlain": "Sorted by {{order}}"
+    "sortedByPlain": "Sorted by {{order}}",
+    "caption": "Sorted by"
   },
   "searchChannels": "Search channels",
   "filterAll": "All",
@@ -70,5 +71,6 @@
     "fromChannels_other": "From {{count}} channels",
     "withNewThisWeek_one": "{{channels}} · {{count}} new this week",
     "withNewThisWeek_other": "{{channels}} · {{count}} new this week"
-  }
+  },
+  "topicFilter": "Topic"
 }

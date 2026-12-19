@@ -25,7 +25,8 @@
     "sortedBy": "Ordinati per <value>{{order}}</value>",
     "title": "Ordina canali",
     "button": "Ordina",
-    "sortedByPlain": "Ordinati per {{order}}"
+    "sortedByPlain": "Ordinati per {{order}}",
+    "caption": "Ordinati per"
   },
   "searchChannels": "Cerca canali",
   "filterAll": "Tutti",
@@ -79,5 +80,6 @@
     "withNewThisWeek_one": "{{channels}} · {{count}} nuovo questa settimana",
     "withNewThisWeek_many": "{{channels}} · {{count}} nuovi questa settimana",
     "withNewThisWeek_other": "{{channels}} · {{count}} nuovi questa settimana"
-  }
+  },
+  "topicFilter": "Tema"
 }

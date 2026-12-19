@@ -1,23 +1,32 @@
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccentRefreshControl } from '@/components/AccentRefreshControl';
+import { CardGrid } from '@/components/CardGrid';
+import { CollectionCard } from '@/components/CollectionCard';
+import { IconButton } from '@/components/IconButton';
 import { ListStatus } from '@/components/ListStatus';
+import { PillButton } from '@/components/PillButton';
 import { StatusView } from '@/components/StatusView';
 import { describeDataStatus } from '@/features/dataStatus/describeDataStatus';
 import { findFolder, type TopicFolder } from '@/features/folders/folderLibrary';
 import { countChannelsPerFolder } from '@/features/folders/folderViews';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
-import { useDesktopReadingPadding } from '@/features/layout/useDesktopReadingPadding';
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
+import {
+  DESKTOP_PAGE_PADDING,
+  DesktopPageHeader,
+  RefreshButton,
+} from '@/features/layout/DesktopPageHeader';
 import { FolderActionsSheet } from '@/features/inbox/components/FolderActionsSheet';
 import { NewTopicSheet } from '@/features/inbox/components/NewTopicSheet';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { isVideoWatched } from '@/features/player/watchProgress';
 import { useShortsVerdicts } from '@/features/shorts/useShortsFilter';
-import { TopicRow } from '@/features/topics/components/TopicRow';
+import { describeTopicDetails, TopicRow } from '@/features/topics/components/TopicRow';
 import { getChannelIdsInAnyTopic, getTopicChannels } from '@/features/topics/topicChannels';
 import {
   countRecentUnwatched,
@@ -104,26 +113,96 @@ function TopicList() {
     videosByChannelId,
   ]);
 
-  const readingPadding = useDesktopReadingPadding();
+  const { isDesktop } = useDesktopLayout();
   const openTopic = useCallback(
     (folderId: string) => router.push({ pathname: '/topic/[folderId]', params: { folderId } }),
     [],
   );
+  const subtitle = describeDataStatus({
+    feeds,
+    isCheckingForShorts: false,
+    usualText: t('topics.subtitlePhone'),
+    now,
+  });
+  const sheets = (
+    <>
+      <FolderActionsSheet
+        folder={folderIdForActions ? (findFolder(library, folderIdForActions) ?? null) : null}
+        onClose={() => setFolderIdForActions(null)}
+        onDeleted={() => setFolderIdForActions(null)}
+      />
+      <NewTopicSheet
+        isVisible={isNewTopicSheetVisible}
+        onClose={() => setIsNewTopicSheetVisible(false)}
+      />
+    </>
+  );
+
+  // The web app's desktop layout: the topics side by side as cards, across the whole window.
+  if (isDesktop) {
+    return (
+      <View style={styles.screen}>
+        <ScrollView contentContainerStyle={styles.desktopContent}>
+          <DesktopPageHeader title={t('navigation.topics')} subtitle={subtitle}>
+            <RefreshButton isRefreshing={feeds.isRefreshing} onRefresh={feeds.refresh} />
+            <PillButton
+              iconName="plus"
+              label={t('topics.newTopic')}
+              onPress={() => setIsNewTopicSheetVisible(true)}
+            />
+          </DesktopPageHeader>
+          {topicListItems.length === 0 ? (
+            <ListStatus
+              status="empty"
+              message={t('topics.emptyPhone')}
+              action={{
+                label: t('topics.createTopic'),
+                onPress: () => setIsNewTopicSheetVisible(true),
+              }}
+            />
+          ) : (
+            <CardGrid
+              items={topicListItems}
+              keyExtractor={(item) => item.folder.id}
+              renderCard={(item, cardWidth) => (
+                <CollectionCard
+                  width={cardWidth}
+                  name={item.folder.name}
+                  details={describeTopicDetails(
+                    item.channelCount,
+                    item.recentUnwatchedCount,
+                    item.coverVideo,
+                    now,
+                  )}
+                  areDetailsHighlighted={item.recentUnwatchedCount > 0}
+                  imageUrl={item.coverVideo?.thumbnailUrl ?? null}
+                  iconName="folder-play-outline"
+                  nameIconName={item.folder.isPinned ? 'pin' : undefined}
+                  accessibilityHint={t('topics.openHint')}
+                  onPress={() => openTopic(item.folder.id)}
+                >
+                  <IconButton
+                    iconName="dots-vertical"
+                    accessibilityLabel={t('topics.optionsFor', { topic: item.folder.name })}
+                    onPress={() => setFolderIdForActions(item.folder.id)}
+                  />
+                </CollectionCard>
+              )}
+            />
+          )}
+        </ScrollView>
+        {sheets}
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <View style={[styles.header, readingPadding]}>
+      <View style={styles.header}>
         <Text style={styles.title} accessibilityRole="header">
           {t('navigation.topics')}
         </Text>
-        <Text style={styles.subtitle}>
-          {describeDataStatus({
-            feeds,
-            isCheckingForShorts: false,
-            usualText: t('topics.subtitlePhone'),
-            now,
-          })}
-        </Text>
+        <Text style={styles.subtitle}>{subtitle}</Text>
       </View>
 
       <FlashList
@@ -140,7 +219,7 @@ function TopicList() {
             onOpenMenu={setFolderIdForActions}
           />
         )}
-        contentContainerStyle={[styles.listContent, readingPadding]}
+        contentContainerStyle={styles.listContent}
         refreshControl={
           <AccentRefreshControl refreshing={feeds.isRefreshing} onRefresh={feeds.refresh} />
         }
@@ -153,15 +232,7 @@ function TopicList() {
         }
       />
 
-      <FolderActionsSheet
-        folder={folderIdForActions ? (findFolder(library, folderIdForActions) ?? null) : null}
-        onClose={() => setFolderIdForActions(null)}
-        onDeleted={() => setFolderIdForActions(null)}
-      />
-      <NewTopicSheet
-        isVisible={isNewTopicSheetVisible}
-        onClose={() => setIsNewTopicSheetVisible(false)}
-      />
+      {sheets}
     </SafeAreaView>
   );
 }
@@ -188,5 +259,9 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingBottom: spacing.large,
+  },
+  desktopContent: {
+    padding: DESKTOP_PAGE_PADDING,
+    paddingBottom: spacing.extraLarge,
   },
 });

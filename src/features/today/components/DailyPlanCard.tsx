@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import { colors, spacing } from '@/theme/colors';
 
 import type { DailyPlan } from '../dailyPlan';
@@ -28,6 +29,7 @@ export function DailyPlanCard({
   onSelectBudget,
 }: DailyPlanCardProps) {
   const { t } = useTranslation();
+  const { isDesktop } = useDesktopLayout();
   const estimatePrefix = plan.hasEstimatedDurations ? '~' : '';
   const plannedLabel = `${estimatePrefix}${formatMinutes(plan.plannedSeconds)}`;
   const watchedFraction = plan.plannedSeconds > 0 ? plan.watchedSeconds / plan.plannedSeconds : 0;
@@ -35,8 +37,16 @@ export function DailyPlanCard({
     .filter(Boolean)
     .join(' · ');
 
+  const budgetPicker = (
+    <BudgetPicker
+      choicesMinutes={budgetChoicesMinutes}
+      selectedMinutes={budgetMinutes}
+      onSelect={onSelectBudget}
+    />
+  );
+
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, isDesktop && styles.desktopCard]}>
       <Text style={styles.caption}>{t('today.yourPlan')}</Text>
       <Text style={styles.total}>{plannedLabel}</Text>
       <Text style={styles.summary} numberOfLines={2}>
@@ -58,14 +68,15 @@ export function DailyPlanCard({
         })}
       </Text>
 
-      <View style={styles.budget}>
-        <Text style={styles.caption}>{t('today.timeForToday')}</Text>
-        <BudgetPicker
-          choicesMinutes={budgetChoicesMinutes}
-          selectedMinutes={budgetMinutes}
-          onSelect={onSelectBudget}
-        />
-      </View>
+      {isDesktop ? (
+        // The dropdown names itself, so it needs no caption above it.
+        <View style={styles.budget}>{budgetPicker}</View>
+      ) : (
+        <View style={styles.budget}>
+          <Text style={styles.caption}>{t('today.timeForToday')}</Text>
+          {budgetPicker}
+        </View>
+      )}
 
       {plan.hasEstimatedDurations ? (
         <Text style={styles.note}>
@@ -85,6 +96,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
     backgroundColor: colors.surface,
+  },
+  // Beside the selection in the desktop layout, which sets its width and margins.
+  desktopCard: {
+    marginHorizontal: 0,
+    padding: spacing.large,
   },
   caption: {
     color: colors.textSecondary,

@@ -66,5 +66,6 @@
   "skip": "Omitir",
   "done": "Hecho",
   "clear": "Borrar",
-  "search": "Buscar"
+  "search": "Buscar",
+  "refresh": "Actualizar"
 }

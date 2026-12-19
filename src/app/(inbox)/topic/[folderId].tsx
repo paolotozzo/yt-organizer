@@ -9,6 +9,7 @@ import { ScreenTopBar } from '@/components/ScreenTopBar';
 import { describeDataStatus } from '@/features/dataStatus/describeDataStatus';
 import { findFolder, type TopicFolder } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { isVideoWatched } from '@/features/player/watchProgress';
 import { useAccountPreference } from '@/features/preferences/AccountPreferencesProvider';
@@ -97,18 +98,49 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
     isCheckingLengths,
   );
   const getVideoChannel = useVideoChannelLookup(channels);
+  const { isDesktop } = useDesktopLayout();
+  const channelFilterControl =
+    channels.length > 1 ? (
+      <ChannelFilterPills
+        channels={channels}
+        selectedChannelId={channelFilter}
+        onSelect={setSelectedChannelId}
+      />
+    ) : null;
+  const statusText = (
+    <Text style={[styles.toolbarText, isDesktop && styles.desktopToolbarText]} numberOfLines={2}>
+      {describeDataStatus({
+        feeds,
+        isCheckingForShorts: isCheckingLengths,
+        usualText: describeVideoCount(visibleVideos.length),
+        now,
+      })}
+    </Text>
+  );
+  const toggles = (
+    <View style={styles.toggles}>
+      <HideShortsToggle />
+      <LabeledSwitch
+        label={t('topics.feed.hideWatched')}
+        accessibilityLabel={t('topics.feed.hideWatchedLabel')}
+        isOn={hideWatched.value}
+        onToggle={hideWatched.setValue}
+      />
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScreenTopBar title={folder.name} subtitle={describeChannelCount(channels.length)} />
-      {channels.length > 1 ? (
-        <View style={styles.pills}>
-          <ChannelFilterPills
-            channels={channels}
-            selectedChannelId={channelFilter}
-            onSelect={setSelectedChannelId}
-          />
+      {isDesktop ? (
+        // One line in the desktop layout: the channel dropdown, the status, then the switches.
+        <View style={styles.desktopToolbar}>
+          {channelFilterControl}
+          {statusText}
+          {toggles}
         </View>
+      ) : channelFilterControl ? (
+        <View style={styles.pills}>{channelFilterControl}</View>
       ) : null}
 
       <PagedVideoList
@@ -116,25 +148,12 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
         getVideoChannel={getVideoChannel}
         emptyMessage={describeEmptyFeed(channels.length, hideWatched.value, isHidingShorts)}
         header={
-          <View style={styles.toolbar}>
-            <Text style={styles.toolbarText} numberOfLines={2}>
-              {describeDataStatus({
-                feeds,
-                isCheckingForShorts: isCheckingLengths,
-                usualText: describeVideoCount(visibleVideos.length),
-                now,
-              })}
-            </Text>
-            <View style={styles.toggles}>
-              <HideShortsToggle />
-              <LabeledSwitch
-                label={t('topics.feed.hideWatched')}
-                accessibilityLabel={t('topics.feed.hideWatchedLabel')}
-                isOn={hideWatched.value}
-                onToggle={hideWatched.setValue}
-              />
+          isDesktop ? undefined : (
+            <View style={styles.toolbar}>
+              {statusText}
+              {toggles}
             </View>
-          </View>
+          )
         }
       />
       <NavigationBarScrim />
@@ -271,6 +290,18 @@ const styles = StyleSheet.create({
   toolbarText: {
     color: colors.textSecondary,
     fontSize: 13,
+  },
+  // Lined up with the video grid below it.
+  desktopToolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.medium,
+    minHeight: 40,
+    paddingHorizontal: spacing.large,
+    paddingBottom: spacing.small,
+  },
+  desktopToolbarText: {
+    flex: 1,
   },
   hint: {
     color: colors.textSecondary,

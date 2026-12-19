@@ -20,3 +20,15 @@ export const OpenChannelProvider = OpenChannelContext.Provider;
 export function useOpenChannel(): OpenChannel {
   return useContext(OpenChannelContext);
 }
+
+const OpenChannelIdContext = createContext<string | null>(null);
+
+/**
+ * The channel shown beside the channel list, which the list marks as open. Null wherever a
+ * channel opens on its own screen.
+ */
+export const OpenChannelIdProvider = OpenChannelIdContext.Provider;
+
+export function useOpenChannelId(): string | null {
+  return useContext(OpenChannelIdContext);
+}

@@ -4,6 +4,11 @@ export const colors = {
   background: '#0F0F12',
   surface: '#1A1A20',
   surfaceBorder: '#2A2A33',
+  /** Under the mouse in the web app: a row or card on the background, and a control's border. */
+  surfaceHovered: '#202027',
+  controlBorderHovered: '#3D3D49',
+  /** Menus that float over the page, a step lighter than the surfaces under them. */
+  surfaceRaised: '#1F1F26',
   textPrimary: '#F5F5F7',
   textSecondary: '#A1A1AA',
   /** Warm orange, deliberately clear of YouTube's red so the app never imitates its look. */

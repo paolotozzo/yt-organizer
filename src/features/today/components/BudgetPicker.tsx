@@ -1,7 +1,9 @@
 import { StyleSheet } from 'react-native';
 
+import { Dropdown } from '@/components/Dropdown';
 import { FilterPill } from '@/components/FilterPill';
 import { FilterPillRow } from '@/components/FilterPillRow';
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import { formatMinutes } from '@/features/videos/videoFormatting';
 import { spacing } from '@/theme/colors';
 import { useTranslation } from 'react-i18next';
@@ -12,9 +14,31 @@ type BudgetPickerProps = {
   onSelect: (minutes: number) => void;
 };
 
-/** How much time the user wants to spend today, as one sideways-scrolling row of pills. */
+/**
+ * How much time the user wants to spend today, as one sideways-scrolling row of pills; a
+ * dropdown in the web app's desktop layout.
+ */
 export function BudgetPicker({ choicesMinutes, selectedMinutes, onSelect }: BudgetPickerProps) {
   const { t } = useTranslation();
+  const { isDesktop } = useDesktopLayout();
+
+  if (isDesktop) {
+    return (
+      <Dropdown
+        options={choicesMinutes.map((minutes) => ({
+          value: minutes,
+          label: formatMinutes(minutes * 60),
+        }))}
+        selectedValue={selectedMinutes}
+        onSelect={onSelect}
+        accessibilityLabel={t('today.timeForToday')}
+        caption={t('today.timeForToday')}
+        iconName="clock-outline"
+        menuMinWidth={200}
+      />
+    );
+  }
+
   return (
     <FilterPillRow accessibilityLabel={t('today.timeForToday')} style={styles.bleedToCardEdges}>
       {choicesMinutes.map((minutes) => (

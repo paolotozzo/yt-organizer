@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { ChannelPage } from '@/features/channels/screens/ChannelScreen';
 import { InboxScreen } from '@/features/inbox/screens/InboxScreen';
-import { OpenChannelProvider } from '@/features/inbox/openChannel';
+import { OpenChannelIdProvider, OpenChannelProvider } from '@/features/inbox/openChannel';
 import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import { VideoGridReservedWidthContext } from '@/features/videos/components/videoGrid';
 import { colors, spacing } from '@/theme/colors';
@@ -30,7 +30,9 @@ export function ChannelBrowserScreen() {
     <View style={styles.columns}>
       <View style={styles.channelList}>
         <OpenChannelProvider value={setOpenChannelId}>
-          <InboxScreen />
+          <OpenChannelIdProvider value={openChannelId}>
+            <InboxScreen />
+          </OpenChannelIdProvider>
         </OpenChannelProvider>
       </View>
       <View style={styles.channelPage}>

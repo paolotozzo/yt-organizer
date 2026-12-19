@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { IconButton } from '@/components/IconButton';
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import { colors, spacing } from '@/theme/colors';
 import { useTranslation } from 'react-i18next';
 
@@ -18,12 +19,17 @@ type ScreenTopBarProps = {
 /** Back button, title and optional actions, at the top of pushed screens. */
 export function ScreenTopBar({ title, subtitle, leading, children }: ScreenTopBarProps) {
   const { t } = useTranslation();
+  const { isDesktop } = useDesktopLayout();
   return (
-    <View style={styles.topBar}>
+    <View style={[styles.topBar, isDesktop && styles.desktopTopBar]}>
       <IconButton iconName="arrow-left" accessibilityLabel={t('common.back')} onPress={() => router.back()} />
       {leading}
       <View style={styles.titles}>
-        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+        <Text
+          style={[styles.title, isDesktop && styles.desktopTitle]}
+          numberOfLines={1}
+          accessibilityRole="header"
+        >
           {title}
         </Text>
         {subtitle ? (
@@ -45,6 +51,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.small,
     paddingVertical: spacing.small,
   },
+  // In the web app's desktop layout: more air, and the back arrow lined up with the content.
+  desktopTopBar: {
+    paddingHorizontal: 12,
+    paddingTop: spacing.medium,
+  },
   titles: {
     flex: 1,
     gap: 2,
@@ -53,6 +64,9 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontSize: 22,
     fontWeight: '800',
+  },
+  desktopTitle: {
+    fontSize: 24,
   },
   subtitle: {
     color: colors.textSecondary,

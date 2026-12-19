@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BottomSheet } from '@/components/BottomSheet';
+import { Dropdown } from '@/components/Dropdown';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { CHANNEL_SORT_ORDERS, type ChannelSortOrder } from '@/features/sorting/channelSorting';
 import type { SortProgress } from '@/features/sorting/useChannelSorting';
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import { colors, spacing } from '@/theme/colors';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -17,11 +19,33 @@ export function SortPicker() {
   const { t } = useTranslation();
   const { sortOrder, setSortOrder, sortProgress, sortErrorMessage } = useChannelInbox();
   const [isSheetVisible, setIsSheetVisible] = useState(false);
+  const { isDesktop } = useDesktopLayout();
   const selectedOption = CHANNEL_SORT_ORDERS.find((option) => option.value === sortOrder);
 
   function pickSortOrder(nextSortOrder: ChannelSortOrder) {
     setSortOrder(nextSortOrder);
     setIsSheetVisible(false);
+  }
+
+  // The web app's desktop layout: a dropdown under the button instead of a sheet.
+  if (isDesktop) {
+    return (
+      <View style={styles.container}>
+        <Dropdown
+          options={CHANNEL_SORT_ORDERS}
+          selectedValue={sortOrder}
+          onSelect={setSortOrder}
+          accessibilityLabel={t('inbox.sort.title')}
+          caption={t('inbox.sort.caption')}
+          iconName="sort"
+          size="compact"
+          menuMinWidth={320}
+          trailing={<SortProgressIndicator progress={sortProgress} />}
+          style={styles.dropdown}
+        />
+        {sortErrorMessage ? <Text style={styles.errorMessage}>{sortErrorMessage}</Text> : null}
+      </View>
+    );
   }
 
   return (
@@ -117,6 +141,9 @@ function SortOption({ label, description, isSelected, onPress }: SortOptionProps
 const styles = StyleSheet.create({
   container: {
     gap: spacing.extraSmall,
+  },
+  dropdown: {
+    alignSelf: 'flex-start',
   },
   trigger: {
     flexDirection: 'row',

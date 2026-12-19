@@ -11,9 +11,10 @@ import { describeDataStatus } from '@/features/dataStatus/describeDataStatus';
 import { getFolderNamesOfChannel } from '@/features/folders/folderLibrary';
 import { AccountMenuButton } from '@/features/home/components/AccountMenuButton';
 import { ContinueWatchingRow } from '@/features/home/components/ContinueWatchingRow';
+import { HomeDesktopView } from '@/features/home/components/HomeDesktopView';
 import { useContinueWatching } from '@/features/home/useContinueWatching';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
-import { useDesktopReadingPadding } from '@/features/layout/useDesktopReadingPadding';
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import { usePlayVideo, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
@@ -35,9 +36,6 @@ import { useTranslation } from 'react-i18next';
 
 /** Newest videos shown under each topic; "See all" opens the rest. */
 const LATEST_VIDEOS_PER_TOPIC = 3;
-
-/** Home's widest in the desktop layout: room for the plan card and longer video titles. */
-const DESKTOP_HOME_WIDTH = 1200;
 
 /**
  * Home, where the app opens: videos to continue, a random viewing plan that fits the time the user
@@ -75,11 +73,16 @@ function HomeBriefingView() {
   const { t } = useTranslation();
   const briefing = useTodayBriefing();
   const unfinishedVideos = useContinueWatching();
-  const { library } = useChannelInbox();
+  const { library, subscribedChannels } = useChannelInbox();
   const { feeds, plan } = briefing;
   const now = useCurrentTime();
   const playFromList = usePlayFromList();
-  const readingPadding = useDesktopReadingPadding(DESKTOP_HOME_WIDTH);
+  const { isDesktop } = useDesktopLayout();
+  const channelsById = useChannelsById(subscribedChannels);
+  const getChannelTitle = useCallback(
+    (channelId: string) => channelsById.get(channelId)?.title ?? '',
+    [channelsById],
+  );
 
   const planTopicNames = useMemo(
     () => getTopicNamesOfChannels(library, plan.items.map((item) => item.video.channelId)),
@@ -96,6 +99,30 @@ function HomeBriefingView() {
     (item: PlanItem) => removeFromPlan(item.video.videoId),
     [removeFromPlan],
   );
+  const statusText = describeDataStatus({
+    feeds,
+    isCheckingForShorts: briefing.isCheckingForShorts,
+    usualText: describeBriefing(),
+    now,
+  });
+
+  if (isDesktop) {
+    return (
+      <HomeDesktopView
+        briefing={briefing}
+        statusText={statusText}
+        library={library}
+        planTopicNames={planTopicNames}
+        unfinishedVideos={unfinishedVideos}
+        getChannelTitle={getChannelTitle}
+        now={now}
+        onPlayPlanItem={playPlanItem}
+        onRemovePlanItem={removePlanItem}
+        onPlayFromList={playFromList}
+      />
+    );
+  }
+
   // Below the queue, so Reshuffle and the queue it changes stay together on screen.
   const continueWatchingRow =
     unfinishedVideos.length > 0 ? (
@@ -105,7 +132,7 @@ function HomeBriefingView() {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScrollView
-        contentContainerStyle={[styles.content, readingPadding]}
+        contentContainerStyle={styles.content}
         refreshControl={
           <AccentRefreshControl refreshing={feeds.isRefreshing} onRefresh={feeds.refresh} />
         }
@@ -119,14 +146,7 @@ function HomeBriefingView() {
             {briefing.channelCount > 0 ? <HideShortsToggle /> : null}
             <AccountMenuButton />
           </View>
-          <Text style={styles.subtitle}>
-            {describeDataStatus({
-              feeds,
-              isCheckingForShorts: briefing.isCheckingForShorts,
-              usualText: describeBriefing(),
-              now,
-            })}
-          </Text>
+          <Text style={styles.subtitle}>{statusText}</Text>
         </View>
 
         {briefing.channelCount === 0 ? (

@@ -1,13 +1,16 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { SectionList, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccentRefreshControl } from '@/components/AccentRefreshControl';
+import { CardGrid } from '@/components/CardGrid';
+import { CollectionCard } from '@/components/CollectionCard';
 import { CollectionRow } from '@/components/CollectionRow';
 import { IconButton } from '@/components/IconButton';
 import { ListStatus } from '@/components/ListStatus';
 import { NameSheet } from '@/components/NameSheet';
+import { PillButton } from '@/components/PillButton';
 import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
 import { useSavedVideoLists } from '@/features/savedLists/SavedVideoListsProvider';
 import { LIST_NAME_FIELD } from '@/features/savedLists/savedVideoLists';
@@ -17,7 +20,12 @@ import {
   useYoutubeCollections,
   type VideoCollection,
 } from '@/features/yourList/useVideoCollections';
-import { useDesktopReadingPadding } from '@/features/layout/useDesktopReadingPadding';
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
+import {
+  DESKTOP_PAGE_PADDING,
+  DesktopPageHeader,
+  RefreshButton,
+} from '@/features/layout/DesktopPageHeader';
 import { colors, spacing } from '@/theme/colors';
 import { useTranslation } from 'react-i18next';
 
@@ -46,7 +54,78 @@ export function YourListScreen() {
     [device.collections, youtube.collections],
   );
 
-  const readingPadding = useDesktopReadingPadding();
+  const { isDesktop } = useDesktopLayout();
+  const newListSheet = (
+    <NameSheet
+      {...LIST_NAME_FIELD}
+      isVisible={isNewListSheetVisible}
+      title={t('yourList.newList')}
+      submitLabel={t('common.create')}
+      onSubmit={createList}
+      onClose={() => setIsNewListSheetVisible(false)}
+    />
+  );
+
+  // The web app's desktop layout: each group of lists as cards side by side.
+  if (isDesktop) {
+    const renderCard = (collection: VideoCollection, cardWidth: number) => (
+      <CollectionCard
+        width={cardWidth}
+        name={collection.name}
+        details={collection.details}
+        imageUrl={collection.coverUrl}
+        iconName={collection.iconName}
+        accessibilityHint={t('yourList.openHint')}
+        onPress={() => router.push(collection.href)}
+      />
+    );
+
+    return (
+      <View style={styles.screen}>
+        <ScrollView contentContainerStyle={styles.desktopContent}>
+          <DesktopPageHeader title={t('yourList.title')} subtitle={t('yourList.subtitle')}>
+            <RefreshButton isRefreshing={youtube.isRefreshing} onRefresh={youtube.refresh} />
+            <PillButton
+              iconName="plus"
+              label={t('yourList.newList')}
+              onPress={() => setIsNewListSheetVisible(true)}
+            />
+          </DesktopPageHeader>
+
+          <Text style={styles.desktopSectionTitle} accessibilityRole="header">
+            {t('yourList.inVidBento')}
+          </Text>
+          {device.isLoaded && device.collections.length === 0 ? (
+            <ListStatus status="empty" message={t('yourList.emptyPhone')} />
+          ) : (
+            <CardGrid
+              items={device.collections}
+              keyExtractor={(collection) => collection.key}
+              renderCard={renderCard}
+            />
+          )}
+
+          <View style={styles.desktopYoutubeHeader}>
+            <Text style={styles.desktopSectionTitle} accessibilityRole="header">
+              {t('yourList.youtubeLists')}
+            </Text>
+            <RefreshProblemText
+              problem={youtube.problem}
+              listedThings="playlists"
+              style={styles.problem}
+            />
+          </View>
+          <CardGrid
+            items={youtube.collections}
+            keyExtractor={(collection) => collection.key}
+            renderCard={renderCard}
+          />
+          <YoutubeSectionStatus state={youtube.state} onRetry={youtube.refresh} />
+        </ScrollView>
+        {newListSheet}
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
@@ -110,17 +189,10 @@ export function YourListScreen() {
         refreshControl={
           <AccentRefreshControl refreshing={youtube.isRefreshing} onRefresh={youtube.refresh} />
         }
-        contentContainerStyle={[styles.content, readingPadding]}
+        contentContainerStyle={styles.content}
       />
 
-      <NameSheet
-        {...LIST_NAME_FIELD}
-        isVisible={isNewListSheetVisible}
-        title={t('yourList.newList')}
-        submitLabel={t('common.create')}
-        onSubmit={createList}
-        onClose={() => setIsNewListSheetVisible(false)}
-      />
+      {newListSheet}
     </SafeAreaView>
   );
 }
@@ -197,5 +269,22 @@ const styles = StyleSheet.create({
   problem: {
     paddingHorizontal: 0,
     paddingVertical: 0,
+  },
+  desktopContent: {
+    padding: DESKTOP_PAGE_PADDING,
+    paddingBottom: spacing.extraLarge,
+  },
+  desktopSectionTitle: {
+    color: colors.textPrimary,
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: spacing.medium,
+  },
+  // The line sets YouTube's playlists apart from the lists kept in the app.
+  desktopYoutubeHeader: {
+    marginTop: spacing.large,
+    paddingTop: spacing.large,
+    borderTopWidth: 1,
+    borderTopColor: colors.surfaceBorder,
   },
 });

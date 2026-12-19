@@ -30,6 +30,7 @@ import { TopicMenuSheet } from '@/features/inbox/components/TopicMenuSheet';
 import { TopicPills } from '@/features/inbox/components/TopicPills';
 import { TopicsSheet } from '@/features/inbox/components/TopicsSheet';
 import { describeChannelSubtitle } from '@/features/inbox/describeChannelSubtitle';
+import { useOpenChannelId } from '@/features/inbox/openChannel';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { useChannelPressHandlers } from '@/features/inbox/useChannelPressHandlers';
 import { useChannelSelection } from '@/features/inbox/useChannelSelection';
@@ -105,6 +106,7 @@ function OrganizedInbox() {
   const channelSelectionHint = useGestureHint('selectChannels');
   const { markGestureUsed: markChannelSelectionUsed } = channelSelectionHint;
   const now = useCurrentTime();
+  const openChannelId = useOpenChannelId();
 
   const hasUnassignedChannels = useMemo(
     () => getUnassignedChannels(library, subscribedChannels).length > 0,
@@ -134,8 +136,16 @@ function OrganizedInbox() {
   // Kept stable between renders, so the list redraws its rows only when one of these changes.
   const channelRowInputs = useMemo(
     // The language is in it so rows word their subtitles again when it changes.
-    () => ({ selectedChannelIds, sortOrder, latestUploadAtByChannelId, now, library, t }),
-    [selectedChannelIds, sortOrder, latestUploadAtByChannelId, now, library, t],
+    () => ({
+      selectedChannelIds,
+      openChannelId,
+      sortOrder,
+      latestUploadAtByChannelId,
+      now,
+      library,
+      t,
+    }),
+    [selectedChannelIds, openChannelId, sortOrder, latestUploadAtByChannelId, now, library, t],
   );
   const hasSelection = selection.selectedCount > 0;
 
@@ -184,6 +194,7 @@ function OrganizedInbox() {
       <ChannelRow
         channel={channel}
         isSelected={selectedChannelIds.has(channel.channelId)}
+        isOpen={channel.channelId === openChannelId}
         onPress={handleChannelPress}
         onLongPress={handleChannelLongPress}
         isPinned={isPinned}

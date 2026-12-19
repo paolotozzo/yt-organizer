@@ -33,6 +33,36 @@
         flex: 1;
       }
     </style>
+    <!--
+      Scrollbars like the browser's own in a dark app: slim, no track, and only as bright as
+      they need to be. Without this, lists inside the page get the wide light-grey kind.
+    -->
+    <style id="vidbento-scrollbars">
+      html {
+        color-scheme: dark;
+      }
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: #3a3a45 transparent;
+      }
+      *:hover {
+        scrollbar-color: #55555f transparent;
+      }
+    </style>
+    <!--
+      Text fields show they are being typed in with the app's accent color on their own border,
+      where they have one, instead of the browser's blue ring around them.
+    -->
+    <style id="vidbento-text-fields">
+      input,
+      textarea {
+        outline: none;
+      }
+      input:focus,
+      textarea:focus {
+        border-color: #ff8a3d !important;
+      }
+    </style>
   </head>
 
   <body>

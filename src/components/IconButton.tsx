@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors } from '@/theme/colors';
+import { isHovered } from '@/utils/pressableState';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -44,9 +45,10 @@ export function IconButton({
       onPress={onPress}
       onLongPress={onLongPress}
       onPressIn={onPressIn}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.button,
-        pressed && styles.pressed,
+        isHovered(state) && !isDisabled && styles.hovered,
+        state.pressed && styles.pressed,
         isDisabled && styles.disabled,
         style,
       ]}
@@ -63,6 +65,10 @@ const styles = StyleSheet.create({
     borderRadius: MINIMUM_TOUCH_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // Under a mouse pointer, in the web app.
+  hovered: {
+    backgroundColor: colors.surfaceHovered,
   },
   pressed: {
     backgroundColor: colors.surfaceBorder,

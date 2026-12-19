@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
 import { colors, spacing } from '@/theme/colors';
+import { isHovered } from '@/utils/pressableState';
 
 type PillButtonProps = {
   iconName: IconName;
@@ -18,7 +19,11 @@ export function PillButton({ iconName, label, onPress, accessibilityHint }: Pill
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
       onPress={onPress}
-      style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+      style={(state) => [
+        styles.pill,
+        isHovered(state) && styles.hovered,
+        state.pressed && styles.pressed,
+      ]}
     >
       <MaterialCommunityIcons name={iconName} size={18} color={colors.accent} />
       <Text style={styles.label}>{label}</Text>
@@ -37,6 +42,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
     backgroundColor: colors.surface,
+  },
+  // Under a mouse pointer, in the web app.
+  hovered: {
+    borderColor: colors.controlBorderHovered,
+    backgroundColor: colors.surfaceHovered,
   },
   pressed: {
     backgroundColor: colors.surfaceBorder,

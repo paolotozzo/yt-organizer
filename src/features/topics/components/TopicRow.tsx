@@ -55,7 +55,7 @@ export const TopicRow = memo(function TopicRow({
 });
 
 /** "12 channels · 3 new this week", or "12 channels · 2 days ago" when nothing is new. */
-function describeTopicDetails(
+export function describeTopicDetails(
   channelCount: number,
   recentUnwatchedCount: number,
   coverVideo: TopicVideo | null,

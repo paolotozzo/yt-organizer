@@ -1,16 +1,20 @@
-import { useMemo } from 'react';
+import { useMemo } from "react";
 
-import { useWatchProgress } from '@/features/player/WatchProgressProvider';
-import { isVideoWatched } from '@/features/player/watchProgress';
-import type { QueuedVideo } from '@/features/player/WatchQueueProvider';
-import { useShortsFilter } from '@/features/shorts/useShortsFilter';
-import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import { countRecentUnwatched, mergeChannelVideos } from '@/features/topics/topicFeed';
+import { useWatchProgress } from "@/features/player/WatchProgressProvider";
+import { isVideoWatched } from "@/features/player/watchProgress";
+import type { QueuedVideo } from "@/features/player/WatchQueueProvider";
+import { useShortsFilter } from "@/features/shorts/useShortsFilter";
+import { useWithLongVideoFeeds } from "@/features/shorts/useWithLongVideoFeeds";
+import type { SubscribedChannel } from "@/features/subscriptions/subscribedChannel";
+import {
+  countRecentUnwatched,
+  mergeChannelVideos,
+} from "@/features/topics/topicFeed";
 import {
   useChannelFeedVideos,
   type ChannelFeedVideos,
-} from '@/features/topics/useChannelFeedVideos';
-import type { ChannelVideo } from '@/features/videos/channelVideo';
+} from "@/features/topics/useChannelFeedVideos";
+import type { ChannelVideo } from "@/features/videos/channelVideo";
 
 /** Enough for a few screens of the two-column grid; older videos are a channel page away. */
 const MAX_LATEST_UPLOADS = 30;
@@ -36,7 +40,10 @@ export function useLatestUploads(
 ): TvLatestUploads {
   const { getProgress } = useWatchProgress();
   const feeds = useChannelFeedVideos(channelIds);
-  const { videosByChannelId } = feeds;
+  const videosByChannelId = useWithLongVideoFeeds(
+    channelIds,
+    feeds.videosByChannelId,
+  );
   const mergedVideos = useMemo(
     () => mergeChannelVideos(channelIds, videosByChannelId),
     [channelIds, videosByChannelId],
@@ -50,7 +57,13 @@ export function useLatestUploads(
     return {
       videos: shownVideos
         .slice(0, MAX_LATEST_UPLOADS)
-        .map((video) => toQueuedVideo(video, channelsById.get(video.channelId), video.channelId)),
+        .map((video) =>
+          toQueuedVideo(
+            video,
+            channelsById.get(video.channelId),
+            video.channelId,
+          ),
+        ),
       newThisWeekCount: countRecentUnwatched(shownVideos, now, isWatched),
     };
   }, [channelsById, getProgress, mergedVideos, now, withoutShorts]);
@@ -71,7 +84,7 @@ function toQueuedVideo(
   return {
     ...video,
     channelId,
-    channelTitle: channel?.title ?? '',
+    channelTitle: channel?.title ?? "",
     channelThumbnailUrl: channel?.thumbnailUrl ?? null,
   };
 }

@@ -9,7 +9,7 @@ export type ChannelVideo = {
   durationSeconds: number | null;
   /** Null when the channel hides its view counts. */
   viewCount: number | null;
-  liveStatus: 'none' | 'live' | 'upcoming';
+  liveStatus: "none" | "live" | "upcoming";
   /**
    * The fields below come with the same videos.list call at no extra quota cost. They are
    * optional because videos cached or saved before they were added don't have them.
@@ -28,6 +28,11 @@ export type ChannelVideo = {
   isEmbeddable?: boolean;
   /** Whether the picture is vertical or square, as Shorts are; null when YouTube didn't say. */
   isVerticalOrSquare?: boolean | null;
+  /**
+   * True when a free uploads feed links the video to YouTube's Shorts player. Absent for videos
+   * from the Data API and from feeds cached before this was read.
+   */
+  isLinkedAsShort?: boolean;
   /** True when the uploader marked the video Made for Kids; the player embeds it without tracking. */
   isMadeForKids?: boolean;
 };
@@ -64,12 +69,16 @@ export function buildVideoUrl(videoId: string, startSeconds = 0): string {
 }
 
 /** Checks data read back from the cache before trusting it as a page of videos. */
-export function isChannelVideosPage(value: unknown): value is ChannelVideosPage {
+export function isChannelVideosPage(
+  value: unknown,
+): value is ChannelVideosPage {
   return isVideosPage(value, isChannelVideo);
 }
 
 /** Checks data read back from the cache before trusting it as a page of playlist videos. */
-export function isPlaylistVideosPage(value: unknown): value is PlaylistVideosPage {
+export function isPlaylistVideosPage(
+  value: unknown,
+): value is PlaylistVideosPage {
   return isVideosPage(value, isPlaylistVideo);
 }
 
@@ -77,7 +86,7 @@ function isVideosPage<Video extends ChannelVideo>(
   value: unknown,
   isVideo: (candidate: unknown) => candidate is Video,
 ): value is VideosPage<Video> {
-  if (typeof value !== 'object' || value === null) {
+  if (typeof value !== "object" || value === null) {
     return false;
   }
 
@@ -86,9 +95,10 @@ function isVideosPage<Video extends ChannelVideo>(
   return (
     Array.isArray(candidate.videos) &&
     candidate.videos.every(isVideo) &&
-    (candidate.nextPageToken === null || typeof candidate.nextPageToken === 'string') &&
+    (candidate.nextPageToken === null ||
+      typeof candidate.nextPageToken === "string") &&
     (candidate.olderPagesFetchedAt === undefined ||
-      typeof candidate.olderPagesFetchedAt === 'number')
+      typeof candidate.olderPagesFetchedAt === "number")
   );
 }
 
@@ -98,26 +108,31 @@ function isPlaylistVideo(value: unknown): value is PlaylistVideo {
   }
 
   const candidate = value as Record<string, unknown>;
-  return typeof candidate.channelId === 'string' && typeof candidate.channelTitle === 'string';
+  return (
+    typeof candidate.channelId === "string" &&
+    typeof candidate.channelTitle === "string"
+  );
 }
 
 export function isChannelVideo(value: unknown): value is ChannelVideo {
-  if (typeof value !== 'object' || value === null) {
+  if (typeof value !== "object" || value === null) {
     return false;
   }
 
   const candidate = value as Record<string, unknown>;
 
   return (
-    typeof candidate.videoId === 'string' &&
-    typeof candidate.title === 'string' &&
-    (candidate.thumbnailUrl === null || typeof candidate.thumbnailUrl === 'string') &&
-    typeof candidate.publishedAt === 'number' &&
-    (candidate.durationSeconds === null || typeof candidate.durationSeconds === 'number') &&
-    (candidate.viewCount === null || typeof candidate.viewCount === 'number') &&
-    (candidate.liveStatus === 'none' ||
-      candidate.liveStatus === 'live' ||
-      candidate.liveStatus === 'upcoming') &&
+    typeof candidate.videoId === "string" &&
+    typeof candidate.title === "string" &&
+    (candidate.thumbnailUrl === null ||
+      typeof candidate.thumbnailUrl === "string") &&
+    typeof candidate.publishedAt === "number" &&
+    (candidate.durationSeconds === null ||
+      typeof candidate.durationSeconds === "number") &&
+    (candidate.viewCount === null || typeof candidate.viewCount === "number") &&
+    (candidate.liveStatus === "none" ||
+      candidate.liveStatus === "live" ||
+      candidate.liveStatus === "upcoming") &&
     isOptional(candidate.description, isString) &&
     isOptional(candidate.isDescriptionTruncated, isBoolean) &&
     isOptional(candidate.likeCount, isNullableNumber) &&
@@ -128,22 +143,25 @@ export function isChannelVideo(value: unknown): value is ChannelVideo {
   );
 }
 
-function isOptional(value: unknown, isExpectedType: (value: unknown) => boolean): boolean {
+function isOptional(
+  value: unknown,
+  isExpectedType: (value: unknown) => boolean,
+): boolean {
   return value === undefined || isExpectedType(value);
 }
 
 function isString(value: unknown): boolean {
-  return typeof value === 'string';
+  return typeof value === "string";
 }
 
 function isNullableNumber(value: unknown): boolean {
-  return value === null || typeof value === 'number';
+  return value === null || typeof value === "number";
 }
 
 function isBoolean(value: unknown): boolean {
-  return typeof value === 'boolean';
+  return typeof value === "boolean";
 }
 
 function isNullableBoolean(value: unknown): boolean {
-  return value === null || typeof value === 'boolean';
+  return value === null || typeof value === "boolean";
 }

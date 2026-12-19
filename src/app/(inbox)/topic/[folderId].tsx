@@ -1,39 +1,40 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { LabeledSwitch } from '@/components/LabeledSwitch';
-import { NavigationBarScrim } from '@/components/NavigationBarScrim';
-import { ScreenTopBar } from '@/components/ScreenTopBar';
-import { describeDataStatus } from '@/features/dataStatus/describeDataStatus';
-import { findFolder, type TopicFolder } from '@/features/folders/folderLibrary';
-import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
-import { useDesktopLayout } from '@/features/layout/desktopLayout';
-import { useWatchProgress } from '@/features/player/WatchProgressProvider';
-import { isVideoWatched } from '@/features/player/watchProgress';
-import { useAccountPreference } from '@/features/preferences/AccountPreferencesProvider';
-import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
-import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
-import { useShortsFilter } from '@/features/shorts/useShortsFilter';
-import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
-import { ChannelFilterPills } from '@/features/topics/components/ChannelFilterPills';
-import { getTopicChannels } from '@/features/topics/topicChannels';
+import { LabeledSwitch } from "@/components/LabeledSwitch";
+import { NavigationBarScrim } from "@/components/NavigationBarScrim";
+import { ScreenTopBar } from "@/components/ScreenTopBar";
+import { describeDataStatus } from "@/features/dataStatus/describeDataStatus";
+import { findFolder, type TopicFolder } from "@/features/folders/folderLibrary";
+import { useChannelInbox } from "@/features/inbox/ChannelInboxProvider";
+import { useDesktopLayout } from "@/features/layout/desktopLayout";
+import { useWatchProgress } from "@/features/player/WatchProgressProvider";
+import { isVideoWatched } from "@/features/player/watchProgress";
+import { useAccountPreference } from "@/features/preferences/AccountPreferencesProvider";
+import type { VideoChannel } from "@/features/savedLists/SavedVideoListsProvider";
+import { HideShortsToggle } from "@/features/shorts/components/HideShortsToggle";
+import { useShortsFilter } from "@/features/shorts/useShortsFilter";
+import { useWithLongVideoFeeds } from "@/features/shorts/useWithLongVideoFeeds";
+import type { SubscribedChannel } from "@/features/subscriptions/subscribedChannel";
+import { ChannelFilterPills } from "@/features/topics/components/ChannelFilterPills";
+import { getTopicChannels } from "@/features/topics/topicChannels";
 import {
   filterTopicFeed,
   mergeChannelVideos,
   type TopicVideo,
-} from '@/features/topics/topicFeed';
+} from "@/features/topics/topicFeed";
 import {
   useChannelFeedVideos,
   type ChannelFeedVideos,
-} from '@/features/topics/useChannelFeedVideos';
-import { PagedVideoList } from '@/features/videos/components/PagedVideoList';
-import type { PagedVideos } from '@/features/videos/usePagedVideos';
-import { colors, spacing } from '@/theme/colors';
-import { useCurrentTime } from '@/utils/useCurrentTime';
-import { useTranslation } from 'react-i18next';
-import { i18n } from '@/i18n/i18n';
+} from "@/features/topics/useChannelFeedVideos";
+import { PagedVideoList } from "@/features/videos/components/PagedVideoList";
+import type { PagedVideos } from "@/features/videos/usePagedVideos";
+import { colors, spacing } from "@/theme/colors";
+import { useCurrentTime } from "@/utils/useCurrentTime";
+import { useTranslation } from "react-i18next";
+import { i18n } from "@/i18n/i18n";
 
 /**
  * A topic's feed: the newest uploads of all its channels, newest first, from their free RSS
@@ -49,8 +50,8 @@ export default function TopicFeedScreen() {
   if (!folder) {
     return (
       <SafeAreaView style={styles.screen}>
-        <ScreenTopBar title={t('topics.feed.notFoundTitle')} />
-        <Text style={styles.hint}>{t('topics.feed.notFoundMessage')}</Text>
+        <ScreenTopBar title={t("topics.feed.notFoundTitle")} />
+        <Text style={styles.hint}>{t("topics.feed.notFoundMessage")}</Text>
       </SafeAreaView>
     );
   }
@@ -62,24 +63,36 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
   const { t } = useTranslation();
   const { library, subscribedChannels } = useChannelInbox();
   const { getProgress } = useWatchProgress();
-  const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
+  const [selectedChannelId, setSelectedChannelId] = useState<string | null>(
+    null,
+  );
   const now = useCurrentTime();
-  const hideWatched = useAccountPreference('hideWatched');
+  const hideWatched = useAccountPreference("hideWatched");
 
   const channels = useMemo(
     () => getTopicChannels(library, folder, subscribedChannels),
     [folder, library, subscribedChannels],
   );
-  const channelIds = useMemo(() => channels.map((channel) => channel.channelId), [channels]);
+  const channelIds = useMemo(
+    () => channels.map((channel) => channel.channelId),
+    [channels],
+  );
   const feeds = useChannelFeedVideos(channelIds);
+  const videosByChannelId = useWithLongVideoFeeds(
+    channelIds,
+    feeds.videosByChannelId,
+  );
   // A channel taken out of the topic while it was selected falls back to "All".
-  const channelFilter = channelIds.includes(selectedChannelId ?? '') ? selectedChannelId : null;
+  const channelFilter = channelIds.includes(selectedChannelId ?? "")
+    ? selectedChannelId
+    : null;
 
   const allVideos = useMemo(
-    () => mergeChannelVideos(channelIds, feeds.videosByChannelId),
-    [channelIds, feeds.videosByChannelId],
+    () => mergeChannelVideos(channelIds, videosByChannelId),
+    [channelIds, videosByChannelId],
   );
-  const { withoutShorts, isHidingShorts, isCheckingLengths } = useShortsFilter(allVideos);
+  const { withoutShorts, isHidingShorts, isCheckingLengths } =
+    useShortsFilter(allVideos);
   const visibleVideos = useMemo(
     () =>
       withoutShorts(
@@ -108,7 +121,10 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
       />
     ) : null;
   const statusText = (
-    <Text style={[styles.toolbarText, isDesktop && styles.desktopToolbarText]} numberOfLines={2}>
+    <Text
+      style={[styles.toolbarText, isDesktop && styles.desktopToolbarText]}
+      numberOfLines={2}
+    >
       {describeDataStatus({
         feeds,
         isCheckingForShorts: isCheckingLengths,
@@ -121,8 +137,8 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
     <View style={styles.toggles}>
       <HideShortsToggle />
       <LabeledSwitch
-        label={t('topics.feed.hideWatched')}
-        accessibilityLabel={t('topics.feed.hideWatchedLabel')}
+        label={t("topics.feed.hideWatched")}
+        accessibilityLabel={t("topics.feed.hideWatchedLabel")}
         isOn={hideWatched.value}
         onToggle={hideWatched.setValue}
       />
@@ -130,8 +146,11 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <ScreenTopBar title={folder.name} subtitle={describeChannelCount(channels.length)} />
+    <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
+      <ScreenTopBar
+        title={folder.name}
+        subtitle={describeChannelCount(channels.length)}
+      />
       {isDesktop ? (
         // One line in the desktop layout: the channel dropdown, the status, then the switches.
         <View style={styles.desktopToolbar}>
@@ -146,7 +165,11 @@ function TopicFeed({ folder }: { folder: TopicFolder }) {
       <PagedVideoList
         pagedVideos={pagedVideos}
         getVideoChannel={getVideoChannel}
-        emptyMessage={describeEmptyFeed(channels.length, hideWatched.value, isHidingShorts)}
+        emptyMessage={describeEmptyFeed(
+          channels.length,
+          hideWatched.value,
+          isHidingShorts,
+        )}
         header={
           isDesktop ? undefined : (
             <View style={styles.toolbar}>
@@ -173,26 +196,38 @@ function useTopicFeedAsPagedVideos(
   isCheckingLengths: boolean,
 ): PagedVideos<TopicVideo> {
   const { t } = useTranslation();
-  const { hasReadCache, checkProgress, unavailableChannelCount, isRefreshing, refresh } = feeds;
+  const {
+    hasReadCache,
+    checkProgress,
+    unavailableChannelCount,
+    isRefreshing,
+    refresh,
+  } = feeds;
   const channelCount = channelIds.length;
-  const hasNoVideosYet = !channelIds.some((channelId) => feeds.videosByChannelId.has(channelId));
+  const hasNoVideosYet = !channelIds.some((channelId) =>
+    feeds.videosByChannelId.has(channelId),
+  );
 
   return useMemo<PagedVideos<TopicVideo>>(() => {
     const isWaitingForFirstVideos =
       !hasReadCache ||
       (hasNoVideosYet && checkProgress !== null) ||
       (visibleVideos.length === 0 && isCheckingLengths);
-    const haveAllFeedsFailed = channelCount > 0 && unavailableChannelCount === channelCount;
+    const haveAllFeedsFailed =
+      channelCount > 0 && unavailableChannelCount === channelCount;
 
     return {
       state: isWaitingForFirstVideos
-        ? { status: 'loading' }
+        ? { status: "loading" }
         : haveAllFeedsFailed
           ? {
-              status: 'failed',
-              errorMessage: t('topics.feed.loadFailed'),
+              status: "failed",
+              errorMessage: t("topics.feed.loadFailed"),
             }
-          : { status: 'loaded', value: { videos: visibleVideos, nextPageToken: null } },
+          : {
+              status: "loaded",
+              value: { videos: visibleVideos, nextPageToken: null },
+            },
       isRefreshing,
       isChecking: checkProgress !== null,
       // What failed is told in the status line above the list.
@@ -231,7 +266,7 @@ function useVideoChannelLookup(
     (video: TopicVideo) =>
       channelsById.get(video.channelId) ?? {
         channelId: video.channelId,
-        title: '',
+        title: "",
         thumbnailUrl: null,
       },
     [channelsById],
@@ -239,11 +274,11 @@ function useVideoChannelLookup(
 }
 
 function describeChannelCount(channelCount: number): string {
-  return i18n.t('common.channelCount', { count: channelCount });
+  return i18n.t("common.channelCount", { count: channelCount });
 }
 
 function describeVideoCount(videoCount: number): string {
-  return i18n.t('common.videoCount', { count: videoCount });
+  return i18n.t("common.videoCount", { count: videoCount });
 }
 
 function describeEmptyFeed(
@@ -252,20 +287,20 @@ function describeEmptyFeed(
   isHidingShorts: boolean,
 ): string {
   if (channelCount === 0) {
-    return i18n.t('topics.feed.emptyNoChannels');
+    return i18n.t("topics.feed.emptyNoChannels");
   }
 
   if (isHidingWatched && isHidingShorts) {
-    return i18n.t('topics.feed.emptyAllHidden');
+    return i18n.t("topics.feed.emptyAllHidden");
   }
 
   if (isHidingWatched) {
-    return i18n.t('topics.feed.emptyAllWatched');
+    return i18n.t("topics.feed.emptyAllWatched");
   }
 
   return isHidingShorts
-    ? i18n.t('topics.feed.emptyOnlyShorts')
-    : i18n.t('topics.feed.emptyNoUploads');
+    ? i18n.t("topics.feed.emptyOnlyShorts")
+    : i18n.t("topics.feed.emptyNoUploads");
 }
 
 const styles = StyleSheet.create({
@@ -283,8 +318,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.small,
   },
   toggles: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.large,
   },
   toolbarText: {
@@ -293,8 +328,8 @@ const styles = StyleSheet.create({
   },
   // Lined up with the video grid below it.
   desktopToolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.medium,
     minHeight: 40,
     paddingHorizontal: spacing.large,
@@ -308,6 +343,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     padding: spacing.large,
-    textAlign: 'center',
+    textAlign: "center",
   },
 });

@@ -1,4 +1,4 @@
-import type { ChannelVideo } from '@/features/videos/channelVideo';
+import type { ChannelVideo } from "@/features/videos/channelVideo";
 
 /**
  * YouTube publishes a public Atom feed of each channel's 15 newest uploads. It needs no
@@ -14,7 +14,7 @@ export function buildChannelUploadsFeedUrl(channelId: string): string {
  * long videos or its Shorts, see uploadsPlaylist.ts): the feed store treats both alike.
  */
 export function buildUploadsFeedUrl(feedId: string): string {
-  return feedId.startsWith('UU')
+  return feedId.startsWith("UU")
     ? `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(feedId)}`
     : buildChannelUploadsFeedUrl(feedId);
 }
@@ -27,13 +27,17 @@ const PUBLISHED_PATTERN = /<published>([^<]+)<\/published>/;
 const TITLE_PATTERN = /<title>([\s\S]*?)<\/title>/;
 const THUMBNAIL_PATTERN = /<media:thumbnail\b[^>]*\burl="([^"]+)"/;
 const VIEW_COUNT_PATTERN = /<media:statistics\b[^>]*\bviews="(\d+)"/;
-const DESCRIPTION_PATTERN = /<media:description>([\s\S]*?)<\/media:description>/;
+const DESCRIPTION_PATTERN =
+  /<media:description>([\s\S]*?)<\/media:description>/;
+/** The entry's link opens YouTube's Shorts player ("/shorts/…") instead of "/watch?v=…". */
+const SHORTS_LINK_PATTERN =
+  /<link\b[^>]*\brel="alternate"[^>]*\bhref="[^"]*\/shorts\//;
 const XML_ENTITY_PATTERN = /&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi;
 
 const NAMED_XML_ENTITIES: Readonly<Record<string, string>> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
+  amp: "&",
+  lt: "<",
+  gt: ">",
   quot: '"',
   apos: "'",
 };
@@ -46,7 +50,8 @@ export function isUploadsFeed(text: string): boolean {
 /**
  * Every video in a channel uploads feed, newest first. Only `<entry>` elements count: the feed's
  * own `<published>` is the date the channel was created. The feed has no length or live state,
- * so those stay unknown; the description, thumbnail and view count come along for free.
+ * so those stay unknown; the description, thumbnail, view count and whether YouTube links the
+ * video as a Short come along for free.
  */
 export function parseFeedVideos(feedXml: string): ChannelVideo[] {
   const videos: ChannelVideo[] = [];
@@ -64,7 +69,9 @@ export function parseFeedVideos(feedXml: string): ChannelVideo[] {
 
 function parseEntryVideo(entryXml: string): ChannelVideo | null {
   const videoId = VIDEO_ID_PATTERN.exec(entryXml)?.[1]?.trim();
-  const publishedAt = Date.parse(PUBLISHED_PATTERN.exec(entryXml)?.[1]?.trim() ?? '');
+  const publishedAt = Date.parse(
+    PUBLISHED_PATTERN.exec(entryXml)?.[1]?.trim() ?? "",
+  );
 
   if (!videoId || Number.isNaN(publishedAt)) {
     return null;
@@ -76,12 +83,15 @@ function parseEntryVideo(entryXml: string): ChannelVideo | null {
   return {
     videoId,
     publishedAt,
-    title: decodeXmlEntities(TITLE_PATTERN.exec(entryXml)?.[1]?.trim() ?? ''),
+    title: decodeXmlEntities(TITLE_PATTERN.exec(entryXml)?.[1]?.trim() ?? ""),
     thumbnailUrl: THUMBNAIL_PATTERN.exec(entryXml)?.[1] ?? null,
     durationSeconds: null,
     viewCount: viewCount === undefined ? null : Number(viewCount),
-    liveStatus: 'none',
-    ...(description === undefined ? {} : { description: decodeXmlEntities(description) }),
+    liveStatus: "none",
+    ...(description === undefined
+      ? {}
+      : { description: decodeXmlEntities(description) }),
+    ...(SHORTS_LINK_PATTERN.test(entryXml) ? { isLinkedAsShort: true } : {}),
   };
 }
 
@@ -90,11 +100,11 @@ export function decodeXmlEntities(text: string): string {
   return text.replace(XML_ENTITY_PATTERN, (entity, name: string) => {
     const lowerCaseName = name.toLowerCase();
 
-    if (lowerCaseName.startsWith('#x')) {
+    if (lowerCaseName.startsWith("#x")) {
       return String.fromCodePoint(Number.parseInt(lowerCaseName.slice(2), 16));
     }
 
-    if (lowerCaseName.startsWith('#')) {
+    if (lowerCaseName.startsWith("#")) {
       return String.fromCodePoint(Number.parseInt(lowerCaseName.slice(1), 10));
     }
 

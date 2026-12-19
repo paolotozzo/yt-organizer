@@ -1,41 +1,53 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { useAuth } from '@/features/auth/AuthProvider';
-import { openProScreen } from '@/features/pro/openProScreen';
-import { isSelectionBudgetAllowed } from '@/features/pro/proAccess';
-import { useProAccess } from '@/features/pro/ProAccessProvider';
-import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
-import { useWatchProgress } from '@/features/player/WatchProgressProvider';
-import { useAccountPreference } from '@/features/preferences/AccountPreferencesProvider';
-import { getFolderIdsOfChannel, type TopicFolder } from '@/features/folders/folderLibrary';
-import { useShortsFilter } from '@/features/shorts/useShortsFilter';
-import { getChannelIdsInAnyTopic, getTopicChannels } from '@/features/topics/topicChannels';
-import { mergeChannelVideos, type TopicVideo } from '@/features/topics/topicFeed';
+import { useAuth } from "@/features/auth/AuthProvider";
+import { openProScreen } from "@/features/pro/openProScreen";
+import { isSelectionBudgetAllowed } from "@/features/pro/proAccess";
+import { useProAccess } from "@/features/pro/ProAccessProvider";
+import { useChannelInbox } from "@/features/inbox/ChannelInboxProvider";
+import { useWatchProgress } from "@/features/player/WatchProgressProvider";
+import { useAccountPreference } from "@/features/preferences/AccountPreferencesProvider";
+import {
+  getFolderIdsOfChannel,
+  type TopicFolder,
+} from "@/features/folders/folderLibrary";
+import { useShortsFilter } from "@/features/shorts/useShortsFilter";
+import { useWithLongVideoFeeds } from "@/features/shorts/useWithLongVideoFeeds";
+import {
+  getChannelIdsInAnyTopic,
+  getTopicChannels,
+} from "@/features/topics/topicChannels";
+import {
+  mergeChannelVideos,
+  type TopicVideo,
+} from "@/features/topics/topicFeed";
 import {
   useChannelFeedVideos,
   type ChannelFeedVideos,
-} from '@/features/topics/useChannelFeedVideos';
-import { useVideoLengths } from '@/features/videos/useVideoLengths';
-import { useCurrentTime } from '@/utils/useCurrentTime';
+} from "@/features/topics/useChannelFeedVideos";
+import { useVideoLengths } from "@/features/videos/useVideoLengths";
+import { useCurrentTime } from "@/utils/useCurrentTime";
 
 import {
   describePlan,
   pickPlanVideoIds,
   QUEUE_UPLOAD_MAX_AGE_MILLISECONDS,
   type DailyPlan,
-} from './dailyPlan';
-import { isHeldBackFromQueue } from './queueHistory';
-import { useQueueHistory } from './useQueueHistory';
-import { useSavedPlan, type SavedPlan } from './useSavedPlan';
-import { i18n } from '@/i18n/i18n';
+} from "./dailyPlan";
+import { isHeldBackFromQueue } from "./queueHistory";
+import { useQueueHistory } from "./useQueueHistory";
+import { useSavedPlan, type SavedPlan } from "./useSavedPlan";
+import { i18n } from "@/i18n/i18n";
 
 /** Home's subtitle while there is nothing to report. */
 export function describeBriefing(): string {
-  return i18n.t('today.briefingDescription');
+  return i18n.t("today.briefingDescription");
 }
 
 /** The budgets offered on the plan card, in minutes. */
-export const DAILY_BUDGET_CHOICES_MINUTES = [15, 30, 60, 90, 120, 150, 180] as const;
+export const DAILY_BUDGET_CHOICES_MINUTES = [
+  15, 30, 60, 90, 120, 150, 180,
+] as const;
 
 export type TopicFeed = {
   folder: TopicFolder;
@@ -80,9 +92,13 @@ export function useTodayBriefing(): TodayBriefing {
   const { library, subscribedChannels } = useChannelInbox();
   const { getProgress } = useWatchProgress();
   const now = useCurrentTime();
-  const budget = useAccountPreference('dailyBudgetMinutes');
-  const userId = session?.user.id ?? '';
-  const { savedPlan, isLoaded: isSavedPlanLoaded, savePlan } = useSavedPlan(userId);
+  const budget = useAccountPreference("dailyBudgetMinutes");
+  const userId = session?.user.id ?? "";
+  const {
+    savedPlan,
+    isLoaded: isSavedPlanLoaded,
+    savePlan,
+  } = useSavedPlan(userId);
   const queueHistory = useQueueHistory(userId);
 
   const channelIds = useMemo(
@@ -90,56 +106,78 @@ export function useTodayBriefing(): TodayBriefing {
     [library, subscribedChannels],
   );
   const feeds = useChannelFeedVideos(channelIds);
+  const videosByChannelId = useWithLongVideoFeeds(
+    channelIds,
+    feeds.videosByChannelId,
+  );
 
   const allVideos = useMemo(
-    () => mergeChannelVideos(channelIds, feeds.videosByChannelId),
-    [channelIds, feeds.videosByChannelId],
+    () => mergeChannelVideos(channelIds, videosByChannelId),
+    [channelIds, videosByChannelId],
   );
   // Only uploads young enough for the plan need a length.
   const recentVideoIds = useMemo(
     () =>
       allVideos
-        .filter((video) => now - video.publishedAt <= QUEUE_UPLOAD_MAX_AGE_MILLISECONDS)
+        .filter(
+          (video) =>
+            now - video.publishedAt <= QUEUE_UPLOAD_MAX_AGE_MILLISECONDS,
+        )
         .map((video) => video.videoId),
     [allVideos, now],
   );
-  const { lengthsByVideoId, isSettled: areDurationsSettled } = useVideoLengths(recentVideoIds);
+  const { lengthsByVideoId, isSettled: areDurationsSettled } =
+    useVideoLengths(recentVideoIds);
   const durationSecondsByVideoId = useMemo(
     () =>
       new Map(
-        [...lengthsByVideoId].map(([videoId, length]) => [videoId, length.durationSeconds]),
+        [...lengthsByVideoId].map(([videoId, length]) => [
+          videoId,
+          length.durationSeconds,
+        ]),
       ),
     [lengthsByVideoId],
   );
   const shortsFilter = useShortsFilter(allVideos);
   const { withoutShorts, isHidingShorts } = shortsFilter;
-  const videosToShow = useMemo(() => withoutShorts(allVideos), [allVideos, withoutShorts]);
+  const videosToShow = useMemo(
+    () => withoutShorts(allVideos),
+    [allVideos, withoutShorts],
+  );
 
   const topicFeeds = useMemo<TopicFeed[]>(
     () =>
       library.folders.map((folder) => {
-        const topicChannelIds = getTopicChannels(library, folder, subscribedChannels).map(
-          (channel) => channel.channelId,
-        );
+        const topicChannelIds = getTopicChannels(
+          library,
+          folder,
+          subscribedChannels,
+        ).map((channel) => channel.channelId);
         return {
           folder,
-          videos: withoutShorts(mergeChannelVideos(topicChannelIds, feeds.videosByChannelId)),
+          videos: withoutShorts(
+            mergeChannelVideos(topicChannelIds, videosByChannelId),
+          ),
         };
       }),
-    [feeds.videosByChannelId, library, subscribedChannels, withoutShorts],
+    [library, subscribedChannels, videosByChannelId, withoutShorts],
   );
 
   const topicIdsByChannelId = useMemo(
     () =>
       new Map(
-        channelIds.map((channelId) => [channelId, getFolderIdsOfChannel(library, channelId)]),
+        channelIds.map((channelId) => [
+          channelId,
+          getFolderIdsOfChannel(library, channelId),
+        ]),
       ),
     [channelIds, library],
   );
 
   const { access, config } = useProAccess();
   const isBudgetLocked = useCallback(
-    (minutes: number) => !isSelectionBudgetAllowed(minutes, config, access.hasFullAccess),
+    (minutes: number) =>
+      !isSelectionBudgetAllowed(minutes, config, access.hasFullAccess),
     [access.hasFullAccess, config],
   );
   // On Free, a length chosen during the trial falls back to the plan's own.
@@ -148,7 +186,8 @@ export function useTodayBriefing(): TodayBriefing {
     : budget.value;
   const { setValue: saveBudgetMinutes } = budget;
   const setBudgetMinutes = useCallback(
-    (minutes: number) => (isBudgetLocked(minutes) ? openProScreen() : saveBudgetMinutes(minutes)),
+    (minutes: number) =>
+      isBudgetLocked(minutes) ? openProScreen() : saveBudgetMinutes(minutes),
     [isBudgetLocked, saveBudgetMinutes],
   );
   const { history, recordPassedOver, recordRemoved } = queueHistory;
@@ -177,7 +216,9 @@ export function useTodayBriefing(): TodayBriefing {
   );
   const createNewPlan = useCallback(() => {
     const previousVideoIds = savedPlan?.videoIds ?? [];
-    const neverPlayedVideoIds = previousVideoIds.filter((videoId) => !getProgress(videoId));
+    const neverPlayedVideoIds = previousVideoIds.filter(
+      (videoId) => !getProgress(videoId),
+    );
 
     recordPassedOver(neverPlayedVideoIds);
     savePlan({
@@ -185,14 +226,24 @@ export function useTodayBriefing(): TodayBriefing {
       budgetMinutes,
       excludesShorts: isHidingShorts,
     });
-  }, [budgetMinutes, getProgress, isHidingShorts, pickPlan, recordPassedOver, savePlan, savedPlan]);
+  }, [
+    budgetMinutes,
+    getProgress,
+    isHidingShorts,
+    pickPlan,
+    recordPassedOver,
+    savePlan,
+    savedPlan,
+  ]);
   const removeFromPlan = useCallback(
     (videoId: string) => {
       recordRemoved(videoId);
 
       if (savedPlan) {
         savePlan({
-          videoIds: savedPlan.videoIds.filter((plannedVideoId) => plannedVideoId !== videoId),
+          videoIds: savedPlan.videoIds.filter(
+            (plannedVideoId) => plannedVideoId !== videoId,
+          ),
           budgetMinutes: savedPlan.budgetMinutes,
           excludesShorts: savedPlan.excludesShorts,
         });
@@ -213,7 +264,8 @@ export function useTodayBriefing(): TodayBriefing {
     areDurationsSettled &&
     shortsFilter.isSettled;
   const isSavedPlanCurrent =
-    savedPlan !== null && isPlanMadeFor(savedPlan, budgetMinutes, isHidingShorts);
+    savedPlan !== null &&
+    isPlanMadeFor(savedPlan, budgetMinutes, isHidingShorts);
 
   // Later checks, when coming back to the app, leave the plan on screen.
   const [hasDataBeenReady, setHasDataBeenReady] = useState(false);
@@ -252,7 +304,12 @@ export function useTodayBriefing(): TodayBriefing {
   );
   const plan = useMemo(
     () =>
-      describePlan(savedPlan?.videoIds ?? [], videosById, getProgress, durationSecondsByVideoId),
+      describePlan(
+        savedPlan?.videoIds ?? [],
+        videosById,
+        getProgress,
+        durationSecondsByVideoId,
+      ),
     [durationSecondsByVideoId, getProgress, savedPlan, videosById],
   );
 
@@ -272,6 +329,13 @@ export function useTodayBriefing(): TodayBriefing {
 }
 
 /** Whether a stored plan was picked with the current budget and Hide Shorts choice. */
-function isPlanMadeFor(plan: SavedPlan, budgetMinutes: number, isHidingShorts: boolean): boolean {
-  return plan.budgetMinutes === budgetMinutes && (plan.excludesShorts ?? false) === isHidingShorts;
+function isPlanMadeFor(
+  plan: SavedPlan,
+  budgetMinutes: number,
+  isHidingShorts: boolean,
+): boolean {
+  return (
+    plan.budgetMinutes === budgetMinutes &&
+    (plan.excludesShorts ?? false) === isHidingShorts
+  );
 }

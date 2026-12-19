@@ -31,6 +31,8 @@ import { TopicPills } from '@/features/inbox/components/TopicPills';
 import { TopicsSheet } from '@/features/inbox/components/TopicsSheet';
 import { describeChannelSubtitle } from '@/features/inbox/describeChannelSubtitle';
 import { useOpenChannelId } from '@/features/inbox/openChannel';
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
+import { DESKTOP_PAGE_PADDING } from '@/features/layout/DesktopPageHeader';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { useChannelPressHandlers } from '@/features/inbox/useChannelPressHandlers';
 import { useChannelSelection } from '@/features/inbox/useChannelSelection';
@@ -83,6 +85,7 @@ export function InboxScreen() {
 
 function OrganizedInbox() {
   const { t } = useTranslation();
+  const { isDesktop } = useDesktopLayout();
   const {
     library,
     subscribedChannels,
@@ -213,7 +216,10 @@ function OrganizedInbox() {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      style={[styles.screen, isDesktop && styles.desktopScreen]}
+      edges={['top', 'left', 'right']}
+    >
       {/* Fixed above the list, so the topics stay in reach while scrolling a long list. */}
       <View style={styles.top}>
         <View style={styles.headerContainer}>
@@ -290,7 +296,7 @@ function OrganizedInbox() {
 
       {hasSelection ? (
         // The tab bar below already keeps clear of Android's navigation buttons.
-        <View style={styles.actionBarContainer}>
+        <View style={[styles.actionBarContainer, isDesktop && styles.desktopActionBarContainer]}>
           <SelectionActionBar
             selectedCount={selection.selectedCount}
             onEditTopics={() => setIsTopicsSheetVisible(true)}
@@ -391,6 +397,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  // With the content's own side padding, the title sits where every desktop screen has it.
+  desktopScreen: {
+    paddingTop: DESKTOP_PAGE_PADDING,
+    paddingLeft: DESKTOP_PAGE_PADDING - spacing.medium,
+  },
   top: {
     paddingBottom: spacing.small,
   },
@@ -439,5 +450,8 @@ const styles = StyleSheet.create({
     left: spacing.medium,
     right: spacing.medium,
     bottom: spacing.medium,
+  },
+  desktopActionBarContainer: {
+    left: DESKTOP_PAGE_PADDING,
   },
 });

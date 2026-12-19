@@ -11,8 +11,6 @@ export const DESKTOP_PAGE_PADDING = 32;
 type DesktopPageHeaderProps = {
   title: string;
   subtitle?: string;
-  /** Shown before the title, e.g. the app's logo on Home. */
-  leading?: ReactNode;
   /** Buttons at the right end, e.g. "New topic". */
   children?: ReactNode;
 };
@@ -21,10 +19,9 @@ type DesktopPageHeaderProps = {
  * The title of a screen in the web app's desktop layout, with its actions at the right end,
  * where a desktop app has them.
  */
-export function DesktopPageHeader({ title, subtitle, leading, children }: DesktopPageHeaderProps) {
+export function DesktopPageHeader({ title, subtitle, children }: DesktopPageHeaderProps) {
   return (
     <View style={styles.header}>
-      {leading}
       <View style={styles.titles}>
         <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
           {title}

@@ -9,8 +9,8 @@ import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import { VideoGridReservedWidthContext } from '@/features/videos/components/videoGrid';
 import { colors, spacing } from '@/theme/colors';
 
-/** The channel list's width in the desktop layout, like the TV's channel browser. */
-const DESKTOP_CHANNEL_LIST_WIDTH = 400;
+/** The channel list's width in the desktop layout, with the page's padding on its left. */
+const DESKTOP_CHANNEL_LIST_WIDTH = 416;
 
 /**
  * Channels in the web app. In a phone's browser it is the phone's organized inbox. In the

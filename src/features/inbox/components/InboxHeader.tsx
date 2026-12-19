@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
+import { DesktopPageHeader } from '@/features/layout/DesktopPageHeader';
 import { colors, spacing } from '@/theme/colors';
 import { useTranslation } from 'react-i18next';
 
@@ -11,6 +13,12 @@ type InboxHeaderProps = {
 /** The Channels tab's title. The account menu is on Home. */
 export function InboxHeader({ summary }: InboxHeaderProps) {
   const { t } = useTranslation();
+  const { isDesktop } = useDesktopLayout();
+
+  if (isDesktop) {
+    return <DesktopPageHeader title={t('navigation.channels')} subtitle={summary} />;
+  }
+
   return (
     <View style={styles.header}>
       <Text style={styles.title} accessibilityRole="header">

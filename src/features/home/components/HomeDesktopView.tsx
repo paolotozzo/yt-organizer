@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { CardGrid } from '@/components/CardGrid';
@@ -71,13 +71,7 @@ export function HomeDesktopView({
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <DesktopPageHeader
-        title={t('home.title')}
-        subtitle={statusText}
-        leading={
-          <Image source={VIDBENTO_LOGO} style={styles.logo} accessibilityIgnoresInvertColors />
-        }
-      >
+      <DesktopPageHeader title={t('home.title')} subtitle={statusText}>
         {briefing.channelCount > 0 ? (
           <>
             <HideShortsToggle />
@@ -410,8 +404,6 @@ function LatestByTopic({
   ));
 }
 
-const VIDBENTO_LOGO = require('../../../../assets/vidbento-logo.png');
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -420,10 +412,6 @@ const styles = StyleSheet.create({
   content: {
     padding: DESKTOP_PAGE_PADDING,
     paddingBottom: DESKTOP_PAGE_PADDING * 2,
-  },
-  logo: {
-    width: 30,
-    height: 30,
   },
   planPanel: {
     padding: spacing.large,

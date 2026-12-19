@@ -30,7 +30,7 @@ type ProFeatureKey = 'topics' | 'lists' | 'selection' | 'playlists' | 'sync' | '
 /** How the account's plan reads on the Pro screen and in Settings, in the app's language. */
 export function useProStatus(): ProStatus {
   const { t } = useTranslation();
-  const { access } = useProAccess();
+  const { access, config } = useProAccess();
   const now = useCurrentTime();
 
   switch (access.tier) {
@@ -49,7 +49,9 @@ export function useProStatus(): ProStatus {
         canUpgrade: false,
       };
     case 'trial': {
-      const count = access.trialEndsAt ? countTrialDaysLeft(access.trialEndsAt, now) : 1;
+      const count = access.trialEndsAt
+        ? countTrialDaysLeft(access.trialEndsAt, now, config.trialDays)
+        : 1;
       return {
         label: t('pro.status.trial', { count }),
         heading: t('pro.heading.trial'),

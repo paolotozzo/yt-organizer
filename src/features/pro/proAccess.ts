@@ -79,9 +79,13 @@ export function computeUnconfirmedAccess(waitingSince: number, now: number): Pro
   };
 }
 
-/** Days left in a running trial, counting a part of a day as a whole one. */
-export function countTrialDaysLeft(trialEndsAt: number, now: number): number {
-  return Math.max(1, Math.ceil((trialEndsAt - now) / DAY_MS));
+/**
+ * Days left in a running trial, counting a part of a day as a whole one. Never more than the
+ * trial's length: a device clock slightly behind the server's would add a day right after it starts.
+ */
+export function countTrialDaysLeft(trialEndsAt: number, now: number, trialDays: number): number {
+  const daysLeft = Math.ceil((trialEndsAt - now) / DAY_MS);
+  return Math.max(1, Math.min(daysLeft, trialDays));
 }
 
 /** A Free account's choice of active topics, at activeTopics/{uid}. */

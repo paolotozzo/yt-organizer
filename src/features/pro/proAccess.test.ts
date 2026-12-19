@@ -69,8 +69,12 @@ describe('computeUnconfirmedAccess', () => {
 
 describe('countTrialDaysLeft', () => {
   it('counts a started day as a whole one', () => {
-    expect(countTrialDaysLeft(NOW + 2.5 * DAY, NOW)).toBe(3);
-    expect(countTrialDaysLeft(NOW + 1000, NOW)).toBe(1);
+    expect(countTrialDaysLeft(NOW + 2.5 * DAY, NOW, 7)).toBe(3);
+    expect(countTrialDaysLeft(NOW + 1000, NOW, 7)).toBe(1);
+  });
+
+  it('never exceeds the trial length when the device clock is behind the server', () => {
+    expect(countTrialDaysLeft(NOW + 7 * DAY + 5000, NOW, 7)).toBe(7);
   });
 });
 

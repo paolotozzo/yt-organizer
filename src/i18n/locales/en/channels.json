@@ -43,5 +43,6 @@
   "inTopics": "In {{topics}}",
   "noTopicYet": "No topic yet",
   "checkingNewVideos": "Checking for new videos…",
-  "topicsFor": "Topics for {{channel}}"
+  "topicsFor": "Topics for {{channel}}",
+  "pickChannelBesideList": "Pick a channel on the left to see its videos."
 }

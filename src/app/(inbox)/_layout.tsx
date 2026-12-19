@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ChannelInboxProvider } from '@/features/inbox/ChannelInboxProvider';
 import { WatchProgressProvider } from '@/features/player/WatchProgressProvider';
+import { DesktopShell } from '@/features/navigation/DesktopShell';
 import { WatchQueueProvider } from '@/features/player/WatchQueueProvider';
 import { AccountPreferencesProvider } from '@/features/preferences/AccountPreferencesProvider';
 import { SavedVideoListsProvider } from '@/features/savedLists/SavedVideoListsProvider';
@@ -48,12 +49,14 @@ export default function InboxLayout() {
                     <WatchProgressProvider userId={session.user.id}>
                       <WatchQueueProvider>
                         <HideShortsProvider>
-                          <Stack
-                            screenOptions={{
-                              headerShown: false,
-                              contentStyle: { backgroundColor: colors.background },
-                            }}
-                          />
+                          <DesktopShell>
+                            <Stack
+                              screenOptions={{
+                                headerShown: false,
+                                contentStyle: { backgroundColor: colors.background },
+                              }}
+                            />
+                          </DesktopShell>
                         </HideShortsProvider>
                       </WatchQueueProvider>
                     </WatchProgressProvider>

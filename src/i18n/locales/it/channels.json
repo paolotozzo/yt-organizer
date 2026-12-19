@@ -44,5 +44,6 @@
   "inTopics": "In {{topics}}",
   "noTopicYet": "Nessun tema",
   "checkingNewVideos": "Controllo dei nuovi video…",
-  "topicsFor": "Temi di {{channel}}"
+  "topicsFor": "Temi di {{channel}}",
+  "pickChannelBesideList": "Scegli un canale a sinistra per vederne i video."
 }

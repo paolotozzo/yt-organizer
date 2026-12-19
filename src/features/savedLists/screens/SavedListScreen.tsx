@@ -19,6 +19,7 @@ import {
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { formatVideoCount } from '@/features/videos/components/SaveTargetOption';
 import { VideoCard, type VideoCardAction } from '@/features/videos/components/VideoCard';
+import { useVideoGrid, VideoGridCell } from '@/features/videos/components/videoGrid';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
@@ -49,6 +50,7 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
   const [isRenameSheetVisible, setIsRenameSheetVisible] = useState(false);
   const now = useCurrentTime();
   const listBottomPadding = useNavigationBarClearance(spacing.extraLarge);
+  const grid = useVideoGrid();
 
   const playVideo = usePlayVideo();
   const openVideo = useCallback(
@@ -95,18 +97,24 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
       </ScreenTopBar>
 
       <FlashList
+        // A new column count lays the list out again from the start.
+        key={grid.columns}
+        numColumns={grid.columns}
         data={list.videos}
         keyExtractor={(video) => video.videoId}
         renderItem={({ item: video }) => (
-          <VideoCard
-            video={video}
-            channel={toChannelSummary(video)}
-            now={now}
-            onPress={openVideo}
-            action={removeAction}
-          />
+          <VideoGridCell isGrid={grid.isGrid}>
+            <VideoCard
+              video={video}
+              channel={toChannelSummary(video)}
+              now={now}
+              onPress={openVideo}
+              action={removeAction}
+              isGridCell={grid.isGrid}
+            />
+          </VideoGridCell>
         )}
-        contentContainerStyle={{ paddingBottom: listBottomPadding }}
+        contentContainerStyle={[grid.gridContentStyle, { paddingBottom: listBottomPadding }]}
         ListEmptyComponent={
           <Text style={styles.emptyHint}>{t('savedLists.emptyPhone')}</Text>
         }

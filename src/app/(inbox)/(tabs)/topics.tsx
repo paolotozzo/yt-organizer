@@ -1,1 +1,4 @@
-export { TopicsScreen as default } from '@/features/topics/screens/TopicsScreen';
+import { TopicsScreen } from '@/features/topics/screens/TopicsScreen';
+import { withDesktopReadingColumn } from '@/features/layout/withDesktopReadingColumn';
+
+export default withDesktopReadingColumn(TopicsScreen);

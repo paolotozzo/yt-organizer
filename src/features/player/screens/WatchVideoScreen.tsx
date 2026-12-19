@@ -32,6 +32,7 @@ import {
   useReleasePlayerReportsOnBlur,
   useWatchProgress,
 } from '@/features/player/WatchProgressProvider';
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import { useWatchQueue, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { useMadeForKidsStatus } from '@/features/player/useMadeForKidsStatus';
 import { useFullVideoDescription } from '@/features/player/useFullVideoDescription';
@@ -50,6 +51,9 @@ import { useTranslation } from 'react-i18next';
 const TOP_BAR_AVATAR_SIZE = 32;
 const MAX_UP_NEXT_VIDEOS = 10;
 const LANDSCAPE_END_CARD_MAX_WIDTH = 480;
+/** The desktop player grows with the window up to this width, like YouTube's. */
+const DESKTOP_PLAYER_MAX_WIDTH = 1280;
+const DESKTOP_UP_NEXT_WIDTH = 400;
 
 /** A playback failure belongs to the video it happened on, so the next video gets a fresh try. */
 type PlaybackError = { videoId: string; errorCode: number };
@@ -91,7 +95,9 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
   const detailsBottomPadding = useNavigationBarClearance(spacing.extraLarge);
   const [playbackPosition, setPlaybackPosition] = useState<PlaybackPosition | null>(null);
   const windowSize = useWindowDimensions();
-  const isLandscape = windowSize.width > windowSize.height;
+  const { isDesktop } = useDesktopLayout();
+  // A desktop browser window is wider than tall too, but keeps the desktop layout.
+  const isLandscape = !isDesktop && windowSize.width > windowSize.height;
   useRotationWhileFocused();
 
   useEffect(() => {
@@ -164,6 +170,154 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
     setPlaybackPosition({ videoId: video.videoId, seconds });
   };
 
+  const topBar = (
+    <ScreenTopBar
+      title={video.channelTitle}
+      subtitle={t('player.positionInList', { position: queueIndex + 1, count: queue.length })}
+      leading={
+        <Avatar
+          imageUrl={video.channelThumbnailUrl}
+          name={video.channelTitle}
+          size={TOP_BAR_AVATAR_SIZE}
+        />
+      }
+    >
+      <IconButton
+        iconName="view-list-outline"
+        color={colors.accent}
+        accessibilityLabel={t('player.allVideosFrom', { channel: video.channelTitle })}
+        onPress={() =>
+          router.dismissTo({
+            pathname: '/channels/[channelId]',
+            params: { channelId: video.channelId },
+          })
+        }
+      />
+    </ScreenTopBar>
+  );
+
+  // Sideways, the up next countdown takes the player's place once the video has ended, since
+  // nothing may be drawn over YouTube's player. The player stays mounted, collapsed, so
+  // cancelling shows it again where it ended instead of reloading it.
+  const videoArea = (
+    <View
+      style={[
+        isLandscape && styles.landscapeVideoArea,
+        isShowingLandscapeEndCard && styles.collapsedVideoArea,
+      ]}
+    >
+      {canPlayHere ? (
+        <EmbeddedYoutubePlayer
+          ref={playerRef}
+          videoId={video.videoId}
+          startSeconds={startSeconds}
+          onProgress={handleProgress}
+          onEnded={handleVideoEnded}
+          onError={handlePlayerError}
+          onStatus={handleStatus}
+          isFillingScreen={isLandscape}
+          isMadeForKids={isMadeForKids}
+        />
+      ) : (
+        <PlaybackUnavailableNotice
+          isEmbeddingRefused={
+            video.isEmbeddable === false ||
+            (currentError !== null && isEmbedRefusedError(currentError.errorCode))
+          }
+          onOpenInYoutube={openInYoutube}
+        />
+      )}
+    </View>
+  );
+
+  const upNextCountdownBanner =
+    nextVideo && upNextCountdown.secondsLeft !== null ? (
+      <View style={isLandscape ? styles.landscapeEndCard : styles.portraitCountdown}>
+        <UpNextCountdownBanner
+          nextVideo={nextVideo}
+          secondsLeft={upNextCountdown.secondsLeft}
+          onPlayNow={() => switchToVideo(nextVideo.videoId)}
+          onCancel={upNextCountdown.cancel}
+          style={isLandscape && styles.landscapeEndCardBanner}
+        />
+      </View>
+    ) : null;
+
+  const videoDetails = (
+    <>
+      <VideoSummary video={video} now={now} />
+      <VideoChapterList
+        chapters={chapters}
+        currentChapterIndex={currentChapterIndex}
+        onChapterPress={(chapter) => seekTo(chapter.startSeconds)}
+      />
+      <View style={styles.actions}>
+        <PillButton
+          iconName="share-variant-outline"
+          label={t('player.share')}
+          onPress={() => shareVideo(video)}
+        />
+        <PillButton
+          iconName="playlist-plus"
+          label={t('common.save')}
+          onPress={() => setIsSaveSheetVisible(true)}
+        />
+        <PillButton
+          iconName="open-in-new"
+          label={t('player.youtube')}
+          accessibilityHint={t('player.opensInYoutubeHint')}
+          onPress={openInYoutube}
+        />
+      </View>
+      {description ? (
+        <VideoDescription description={description} onTimestampPress={seekTo} />
+      ) : null}
+    </>
+  );
+
+  const upNextList = (
+    <UpNextList
+      videos={upNextVideos}
+      onVideoPress={(upNextVideo) => switchToVideo(upNextVideo.videoId)}
+    />
+  );
+
+  const saveSheet = (
+    <SaveVideoSheet
+      video={isSaveSheetVisible ? video : null}
+      channel={{
+        channelId: video.channelId,
+        title: video.channelTitle,
+        thumbnailUrl: video.channelThumbnailUrl,
+      }}
+      onClose={() => setIsSaveSheetVisible(false)}
+    />
+  );
+
+  if (isDesktop) {
+    // The web app's desktop layout, as on YouTube's website: the player and its details on the
+    // left, up next in a column on the right.
+    return (
+      <View style={styles.screen}>
+        {topBar}
+        <View style={styles.desktopColumns}>
+          <ScrollView style={styles.desktopMainColumn} contentContainerStyle={styles.desktopMain}>
+            {videoArea}
+            {upNextCountdownBanner}
+            <View style={styles.desktopDetails}>{videoDetails}</View>
+          </ScrollView>
+          <ScrollView
+            style={styles.desktopSideColumn}
+            contentContainerStyle={styles.desktopSide}
+          >
+            {upNextList}
+          </ScrollView>
+        </View>
+        {saveSheet}
+      </View>
+    );
+  }
+
   return (
     // Every part keeps its place in the tree when rotating, so the player isn't reloaded.
     <SafeAreaView
@@ -171,128 +325,20 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
       edges={isLandscape ? ['left', 'right'] : ['top', 'left', 'right']}
     >
       <StatusBar hidden={isLandscape} />
-      {isLandscape ? null : (
-        <ScreenTopBar
-          title={video.channelTitle}
-          subtitle={t('player.positionInList', { position: queueIndex + 1, count: queue.length })}
-          leading={
-            <Avatar
-              imageUrl={video.channelThumbnailUrl}
-              name={video.channelTitle}
-              size={TOP_BAR_AVATAR_SIZE}
-            />
-          }
-        >
-          <IconButton
-            iconName="view-list-outline"
-            color={colors.accent}
-            accessibilityLabel={t('player.allVideosFrom', { channel: video.channelTitle })}
-            onPress={() =>
-              router.dismissTo({
-                pathname: '/channels/[channelId]',
-                params: { channelId: video.channelId },
-              })
-            }
-          />
-        </ScreenTopBar>
-      )}
-
-      {/*
-        Sideways, the up next countdown takes the player's place once the video has ended, since
-        nothing may be drawn over YouTube's player. The player stays mounted, collapsed, so
-        cancelling shows it again where it ended instead of reloading it.
-      */}
-      <View
-        style={[
-          isLandscape && styles.landscapeVideoArea,
-          isShowingLandscapeEndCard && styles.collapsedVideoArea,
-        ]}
-      >
-        {canPlayHere ? (
-          <EmbeddedYoutubePlayer
-            ref={playerRef}
-            videoId={video.videoId}
-            startSeconds={startSeconds}
-            onProgress={handleProgress}
-            onEnded={handleVideoEnded}
-            onError={handlePlayerError}
-            onStatus={handleStatus}
-            isFillingScreen={isLandscape}
-            isMadeForKids={isMadeForKids}
-          />
-        ) : (
-          <PlaybackUnavailableNotice
-            isEmbeddingRefused={
-              video.isEmbeddable === false ||
-              (currentError !== null && isEmbedRefusedError(currentError.errorCode))
-            }
-            onOpenInYoutube={openInYoutube}
-          />
-        )}
-      </View>
-
-      {nextVideo && upNextCountdown.secondsLeft !== null ? (
-        <View style={isLandscape ? styles.landscapeEndCard : styles.portraitCountdown}>
-          <UpNextCountdownBanner
-            nextVideo={nextVideo}
-            secondsLeft={upNextCountdown.secondsLeft}
-            onPlayNow={() => switchToVideo(nextVideo.videoId)}
-            onCancel={upNextCountdown.cancel}
-            style={isLandscape && styles.landscapeEndCardBanner}
-          />
-        </View>
-      ) : null}
+      {isLandscape ? null : topBar}
+      {videoArea}
+      {upNextCountdownBanner}
 
       {isLandscape ? null : (
         <ScrollView
           contentContainerStyle={[styles.details, { paddingBottom: detailsBottomPadding }]}
         >
-          <VideoSummary video={video} now={now} />
-          <VideoChapterList
-            chapters={chapters}
-            currentChapterIndex={currentChapterIndex}
-            onChapterPress={(chapter) => seekTo(chapter.startSeconds)}
-          />
-          <View style={styles.actions}>
-            <PillButton
-              iconName="share-variant-outline"
-              label={t('player.share')}
-              onPress={() => shareVideo(video)}
-            />
-            <PillButton
-              iconName="playlist-plus"
-              label={t('common.save')}
-              onPress={() => setIsSaveSheetVisible(true)}
-            />
-            <PillButton
-              iconName="open-in-new"
-              label={t('player.youtube')}
-              accessibilityHint={t('player.opensInYoutubeHint')}
-              onPress={openInYoutube}
-            />
-          </View>
-          {description ? (
-            <VideoDescription
-              description={description}
-              onTimestampPress={seekTo}
-            />
-          ) : null}
-          <UpNextList
-            videos={upNextVideos}
-            onVideoPress={(upNextVideo) => switchToVideo(upNextVideo.videoId)}
-          />
+          {videoDetails}
+          {upNextList}
         </ScrollView>
       )}
 
-      <SaveVideoSheet
-        video={isSaveSheetVisible ? video : null}
-        channel={{
-          channelId: video.channelId,
-          title: video.channelTitle,
-          thumbnailUrl: video.channelThumbnailUrl,
-        }}
-        onClose={() => setIsSaveSheetVisible(false)}
-      />
+      {saveSheet}
       {isLandscape ? null : <NavigationBarScrim />}
     </SafeAreaView>
   );
@@ -365,6 +411,33 @@ const styles = StyleSheet.create({
   details: {
     gap: spacing.medium,
     padding: spacing.medium,
+  },
+  desktopColumns: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  desktopMainColumn: {
+    flex: 1,
+  },
+  desktopMain: {
+    width: '100%',
+    maxWidth: DESKTOP_PLAYER_MAX_WIDTH,
+    alignSelf: 'center',
+    padding: spacing.large,
+    paddingTop: spacing.small,
+    gap: spacing.medium,
+  },
+  desktopDetails: {
+    gap: spacing.medium,
+  },
+  desktopSideColumn: {
+    width: DESKTOP_UP_NEXT_WIDTH,
+    flexGrow: 0,
+  },
+  desktopSide: {
+    paddingRight: spacing.large,
+    paddingTop: spacing.small,
+    paddingBottom: spacing.large,
   },
   actions: {
     flexDirection: 'row',

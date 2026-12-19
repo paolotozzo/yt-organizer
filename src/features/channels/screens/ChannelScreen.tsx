@@ -32,8 +32,21 @@ import { useTranslation } from 'react-i18next';
  * (both newest first) or its playlists. The topics bar under the details picks its topics.
  */
 export function ChannelScreen() {
-  const { t } = useTranslation();
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
+  return <ChannelPage channelId={channelId} />;
+}
+
+type ChannelPageProps = {
+  channelId: string;
+  /**
+   * Shown beside the channel list (the web app's desktop Channels) rather than on a screen of
+   * its own: no top bar with a back button, since the list stays in view.
+   */
+  isBesideList?: boolean;
+};
+
+export function ChannelPage({ channelId, isBesideList = false }: ChannelPageProps) {
+  const { t } = useTranslation();
   const { getAccessToken } = useAuth();
   const { subscribedChannels, library } = useChannelInbox();
   const channel = subscribedChannels.find((candidate) => candidate.channelId === channelId);
@@ -71,14 +84,16 @@ export function ChannelScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <ScreenTopBar
-        title={displayedProfile.title}
-        subtitle={
-          topicNames.length > 0
-            ? t('channels.inTopics', { topics: topicNames.join(', ') })
-            : t('channels.noTopicYet')
-        }
-      />
+      {isBesideList ? null : (
+        <ScreenTopBar
+          title={displayedProfile.title}
+          subtitle={
+            topicNames.length > 0
+              ? t('channels.inTopics', { topics: topicNames.join(', ') })
+              : t('channels.noTopicYet')
+          }
+        />
+      )}
 
       {/* A tab stays mounted once opened, so switching back keeps its data and scroll. */}
       {UPLOADS_TAB_KEYS.filter((tabKey) => openedTabs.has(tabKey)).map((tabKey) => (

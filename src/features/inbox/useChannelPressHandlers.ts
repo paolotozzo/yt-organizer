@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
+
+import { useOpenChannel } from './openChannel';
 
 type ChannelPressHandlers = {
   handleChannelPress: (channelId: string) => void;
@@ -19,6 +20,7 @@ export function useChannelPressHandlers(
   toggleChannel: (channelId: string) => void,
 ): ChannelPressHandlers {
   const isSelectionModeRef = useRef(isSelectionMode);
+  const openChannel = useOpenChannel();
 
   useEffect(() => {
     isSelectionModeRef.current = isSelectionMode;
@@ -31,9 +33,9 @@ export function useChannelPressHandlers(
         return;
       }
 
-      router.push({ pathname: '/channels/[channelId]', params: { channelId } });
+      openChannel(channelId);
     },
-    [toggleChannel],
+    [openChannel, toggleChannel],
   );
 
   const handleChannelLongPress = useCallback(

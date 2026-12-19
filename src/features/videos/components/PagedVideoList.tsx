@@ -9,6 +9,7 @@ import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { SaveVideoSheet } from '@/features/videos/components/SaveVideoSheet';
 import { VideoCard, type VideoCardAction } from '@/features/videos/components/VideoCard';
+import { useVideoGrid, VideoGridCell } from '@/features/videos/components/videoGrid';
 import type { PagedVideos } from '@/features/videos/usePagedVideos';
 import { spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
@@ -40,6 +41,7 @@ export function PagedVideoList<Video extends ChannelVideo>({
   const now = useCurrentTime();
   const [videoToSave, setVideoToSave] = useState<Video | null>(null);
   const listBottomPadding = useNavigationBarClearance(spacing.extraLarge);
+  const grid = useVideoGrid();
 
   const playVideo = usePlayVideo();
   const openVideo = useCallback(
@@ -64,16 +66,22 @@ export function PagedVideoList<Video extends ChannelVideo>({
   return (
     <>
       <FlashList
+        // A new column count lays the list out again from the start.
+        key={grid.columns}
+        numColumns={grid.columns}
         data={loadedVideos ?? NO_VIDEOS}
         keyExtractor={(video) => video.videoId}
         renderItem={({ item: video }) => (
-          <VideoCard
-            video={video}
-            channel={getVideoChannel(video)}
-            now={now}
-            onPress={openVideo}
-            action={saveAction}
-          />
+          <VideoGridCell isGrid={grid.isGrid}>
+            <VideoCard
+              video={video}
+              channel={getVideoChannel(video)}
+              now={now}
+              onPress={openVideo}
+              action={saveAction}
+              isGridCell={grid.isGrid}
+            />
+          </VideoGridCell>
         )}
         ListHeaderComponent={
           <>
@@ -86,7 +94,7 @@ export function PagedVideoList<Video extends ChannelVideo>({
         maintainVisibleContentPosition={{ disabled: true }}
         onEndReached={pagedVideos.loadMore}
         onEndReachedThreshold={0.5}
-        contentContainerStyle={{ paddingBottom: listBottomPadding }}
+        contentContainerStyle={[grid.gridContentStyle, { paddingBottom: listBottomPadding }]}
         refreshControl={
           <AccentRefreshControl
             refreshing={pagedVideos.isRefreshing}

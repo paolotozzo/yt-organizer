@@ -20,6 +20,8 @@ type VideoCardProps = {
   onPress: (video: ChannelVideo) => void;
   /** The button beside the title, e.g. to save the video or to remove it from a list. */
   action: VideoCardAction;
+  /** A card in a grid (the web app's desktop layout): rounded thumbnail, no side margin. */
+  isGridCell?: boolean;
 };
 
 export type VideoCardAction = {
@@ -42,6 +44,7 @@ export const VideoCard = memo(function VideoCard({
   now,
   onPress,
   action,
+  isGridCell = false,
 }: VideoCardProps) {
   return (
     <Pressable
@@ -51,7 +54,7 @@ export const VideoCard = memo(function VideoCard({
       onPress={() => onPress(video)}
       style={({ pressed }) => [styles.card, pressed && styles.pressedCard]}
     >
-      <View style={styles.thumbnailContainer}>
+      <View style={[styles.thumbnailContainer, isGridCell && styles.gridThumbnailContainer]}>
         {video.thumbnailUrl ? (
           <Image
             source={{ uri: video.thumbnailUrl }}
@@ -67,7 +70,7 @@ export const VideoCard = memo(function VideoCard({
         <WatchProgressBar videoId={video.videoId} />
       </View>
 
-      <View style={styles.details}>
+      <View style={[styles.details, isGridCell && styles.gridDetails]}>
         <Avatar imageUrl={channel.thumbnailUrl} name={channel.title} size={CHANNEL_AVATAR_SIZE} />
         <View style={styles.texts}>
           <Text style={styles.title} numberOfLines={2}>
@@ -150,6 +153,10 @@ const styles = StyleSheet.create({
     aspectRatio: THUMBNAIL_ASPECT_RATIO,
     backgroundColor: colors.surface,
   },
+  gridThumbnailContainer: {
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
   thumbnail: {
     width: '100%',
     height: '100%',
@@ -179,6 +186,10 @@ const styles = StyleSheet.create({
     gap: spacing.medium,
     paddingTop: spacing.medium,
     paddingLeft: spacing.medium,
+  },
+  gridDetails: {
+    paddingTop: spacing.small + 4,
+    paddingLeft: 0,
   },
   saveButton: {
     // Lines the icon up with the first line of the title.

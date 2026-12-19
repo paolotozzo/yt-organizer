@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
 import type { IconName } from '@/components/IconButton';
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import { colors } from '@/theme/colors';
 
 import { usePhoneTabBarSafeAreaStyle } from './usePhoneTabBarSafeAreaStyle';
@@ -17,9 +18,12 @@ import { useTranslation } from 'react-i18next';
 export function MainTabsLayout() {
   const { t } = useTranslation();
   const tabBarSafeAreaStyle = usePhoneTabBarSafeAreaStyle();
+  // The web app's desktop layout has a side menu instead (see DesktopShell.web.tsx).
+  const { isDesktop } = useDesktopLayout();
 
   return (
     <Tabs
+      tabBar={isDesktop ? renderNoTabBar : undefined}
       screenOptions={{
         headerShown: false,
         sceneStyle: styles.scene,
@@ -61,6 +65,10 @@ export function MainTabsLayout() {
       />
     </Tabs>
   );
+}
+
+function renderNoTabBar() {
+  return null;
 }
 
 const ACTIVE_TAB_COLOR = colors.accent;

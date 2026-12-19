@@ -5,7 +5,12 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { NameForm, type NameValidationResult } from '@/components/NameForm';
 import { YoutubePlaylistsSection } from '@/features/playlists/components/YoutubePlaylistsSection';
 import { SavedListsSection } from '@/features/savedLists/components/SavedListsSection';
-import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
+import { ProLimitNotice } from '@/features/pro/components/ProLimitNotice';
+import { useProAccess } from '@/features/pro/ProAccessProvider';
+import {
+  useSavedVideoLists,
+  type VideoChannel,
+} from '@/features/savedLists/SavedVideoListsProvider';
 import { LIST_NAME_FIELD } from '@/features/savedLists/savedVideoLists';
 import { useVideoListMembership } from '@/features/savedLists/useVideoListMembership';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
@@ -25,6 +30,7 @@ type SaveVideoSheetProps = {
 export function SaveVideoSheet({ video, channel, onClose }: SaveVideoSheetProps) {
   const { t } = useTranslation();
   const [isCreatingList, setIsCreatingList] = useState(false);
+  const { access } = useProAccess();
 
   function close() {
     setIsCreatingList(false);
@@ -39,7 +45,12 @@ export function SaveVideoSheet({ video, channel, onClose }: SaveVideoSheetProps)
     >
       {/* Mounted only while visible, so playlists load on demand and each video starts fresh. */}
       {video && isCreatingList ? (
-        <NewListForm video={video} channel={channel} onDone={() => setIsCreatingList(false)} />
+        <NewListForm
+          video={video}
+          channel={channel}
+          onDone={() => setIsCreatingList(false)}
+          onOpenPro={close}
+        />
       ) : video ? (
         <ScrollView key={video.videoId} contentContainerStyle={styles.content}>
           <Text style={styles.videoTitle} numberOfLines={2}>
@@ -49,8 +60,13 @@ export function SaveVideoSheet({ video, channel, onClose }: SaveVideoSheetProps)
             video={video}
             channel={channel}
             onCreateList={() => setIsCreatingList(true)}
+            onClose={close}
           />
-          <YoutubePlaylistsSection videoId={video.videoId} />
+          {access.hasFullAccess ? (
+            <YoutubePlaylistsSection videoId={video.videoId} />
+          ) : (
+            <ProLimitNotice message={t('pro.playlistsLocked')} onOpenPro={close} />
+          )}
         </ScrollView>
       ) : null}
     </BottomSheet>
@@ -61,12 +77,24 @@ type NewListFormProps = {
   video: ChannelVideo;
   channel: VideoChannel;
   onDone: () => void;
+  onOpenPro: () => void;
 };
 
 /** Names a new list and saves the video into it straight away. */
-function NewListForm({ video, channel, onDone }: NewListFormProps) {
+function NewListForm({ video, channel, onDone, onOpenPro }: NewListFormProps) {
   const { t } = useTranslation();
   const { createListWithVideo } = useVideoListMembership(video, channel);
+  const { canCreateList } = useSavedVideoLists();
+  const { config } = useProAccess();
+
+  if (!canCreateList) {
+    return (
+      <ProLimitNotice
+        message={t('pro.listLimitReached', { count: config.freeListLimit })}
+        onOpenPro={onOpenPro}
+      />
+    );
+  }
 
   function submit(proposedName: string): NameValidationResult {
     const result = createListWithVideo(proposedName);

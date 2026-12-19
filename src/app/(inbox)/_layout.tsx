@@ -5,6 +5,8 @@ import { ChannelInboxProvider } from '@/features/inbox/ChannelInboxProvider';
 import { WatchProgressProvider } from '@/features/player/WatchProgressProvider';
 import { DesktopShell } from '@/features/navigation/DesktopShell';
 import { WatchQueueProvider } from '@/features/player/WatchQueueProvider';
+import { ProGate } from '@/features/pro/components/ProGate';
+import { ProAccessProvider } from '@/features/pro/ProAccessProvider';
 import { AccountPreferencesProvider } from '@/features/preferences/AccountPreferencesProvider';
 import { SavedVideoListsProvider } from '@/features/savedLists/SavedVideoListsProvider';
 import { DataRefreshTriggers } from '@/features/refresh/DataRefreshTriggers';
@@ -37,36 +39,41 @@ export default function InboxLayout() {
 
   return (
     // Keyed by user, so switching accounts never carries one user's data over to another.
+    // ProAccessProvider decides whether the stores below sync (Pro, trial or Free).
     <CloudSyncProvider key={session.user.id} googleUserId={session.user.id}>
-      <UserDataDeletionProvider userId={session.user.id}>
-        <AccountPreferencesProvider userId={session.user.id}>
-          <ChannelFeedsProvider userId={session.user.id}>
-            <YoutubeResourcesProvider userId={session.user.id}>
-              <VideoLengthsProvider userId={session.user.id}>
-                <DataRefreshTriggers />
-                <ChannelInboxProvider userId={session.user.id}>
-                  <SavedVideoListsProvider userId={session.user.id}>
-                    <WatchProgressProvider userId={session.user.id}>
-                      <WatchQueueProvider>
-                        <HideShortsProvider>
-                          <DesktopShell>
-                            <Stack
-                              screenOptions={{
-                                headerShown: false,
-                                contentStyle: { backgroundColor: colors.background },
-                              }}
-                            />
-                          </DesktopShell>
-                        </HideShortsProvider>
-                      </WatchQueueProvider>
-                    </WatchProgressProvider>
-                  </SavedVideoListsProvider>
-                </ChannelInboxProvider>
-              </VideoLengthsProvider>
-            </YoutubeResourcesProvider>
-          </ChannelFeedsProvider>
-        </AccountPreferencesProvider>
-      </UserDataDeletionProvider>
+      <ProAccessProvider googleUserId={session.user.id}>
+        <UserDataDeletionProvider userId={session.user.id}>
+          <AccountPreferencesProvider userId={session.user.id}>
+            <ChannelFeedsProvider userId={session.user.id}>
+              <YoutubeResourcesProvider userId={session.user.id}>
+                <VideoLengthsProvider userId={session.user.id}>
+                  <DataRefreshTriggers />
+                  <ChannelInboxProvider userId={session.user.id}>
+                    <SavedVideoListsProvider userId={session.user.id}>
+                      <WatchProgressProvider userId={session.user.id}>
+                        <WatchQueueProvider>
+                          <HideShortsProvider>
+                            <DesktopShell>
+                              <ProGate>
+                                <Stack
+                                  screenOptions={{
+                                    headerShown: false,
+                                    contentStyle: { backgroundColor: colors.background },
+                                  }}
+                                />
+                              </ProGate>
+                            </DesktopShell>
+                          </HideShortsProvider>
+                        </WatchQueueProvider>
+                      </WatchProgressProvider>
+                    </SavedVideoListsProvider>
+                  </ChannelInboxProvider>
+                </VideoLengthsProvider>
+              </YoutubeResourcesProvider>
+            </ChannelFeedsProvider>
+          </AccountPreferencesProvider>
+        </UserDataDeletionProvider>
+      </ProAccessProvider>
     </CloudSyncProvider>
   );
 }

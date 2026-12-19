@@ -1,12 +1,88 @@
 rules_version = '2';
 
-// Each signed-in account reads and writes only its own data: users/{its Firebase uid} and
-// everything below it ({document=**} also matches the user record itself). Nothing else is
-// reachable from the app.
+// Each signed-in account reaches only its own documents, keyed by its Firebase uid:
+//
+// - users/{uid}: the account's record and, below it, the library its devices sync. The synced
+//   library needs VidBento Pro, a running trial, or the paywall switched off; without them the
+//   devices keep their own copies and can still delete the cloud copy (Delete my data).
+// - entitlements/{uid}: its trial start and Pro purchase. Read-only for the apps, apart from
+//   starting the trial once with the server's time; purchases are written by the server alone
+//   (firebase/functions/src/paywall), which the rules don't apply to.
+// - activeTopics/{uid}: which topics a Free account keeps active, changeable once per
+//   `activeTopicSwapDays`.
+// - config/paywall: the paywall's settings, readable by everyone, changed only in the console.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // The settings with their defaults, matching DEFAULT_PAYWALL_CONFIG in the functions.
+    function paywallSetting(name, defaultValue) {
+      let path = /databases/$(database)/documents/config/paywall;
+      return exists(path) ? get(path).data.get(name, defaultValue) : defaultValue;
+    }
+
+    function hasFullAccess(uid) {
+      let path = /databases/$(database)/documents/entitlements/$(uid);
+      let entitlement = exists(path) ? get(path).data : {};
+      return paywallSetting('paywallEnabled', true) == false
+        || entitlement.get('isPro', false) == true
+        || (entitlement.get('trialStartedAt', null) != null
+          && request.time < entitlement.trialStartedAt
+            + duration.value(paywallSetting('trialDays', 7), 'd'));
+    }
+
+    match /config/paywall {
+      allow read: if true;
+    }
+
+    match /entitlements/{uid} {
+      allow read: if isOwner(uid);
+      // Devices signed in before the paywall existed start their trial themselves, once.
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['trialStartedAt'])
+        && request.resource.data.trialStartedAt == request.time;
+    }
+
+    match /activeTopics/{uid} {
+      function isValidChoice() {
+        return request.resource.data.keys().hasOnly(['folderIds', 'changedAt', 'chosenByPerson'])
+          && request.resource.data.folderIds is list
+          && request.resource.data.folderIds.size() <= paywallSetting('freeTopicLimit', 2)
+          && request.resource.data.changedAt == request.time
+          && request.resource.data.chosenByPerson is bool;
+      }
+
+      allow read: if isOwner(uid);
+      // The app's own first pick (chosenByPerson false) may be replaced at once by the person's.
+      allow create: if isOwner(uid) && isValidChoice();
+      allow update: if isOwner(uid) && isValidChoice()
+        && request.resource.data.chosenByPerson == true
+        && (hasFullAccess(uid)
+          || resource.data.chosenByPerson == false
+          || request.time >= resource.data.changedAt
+            + duration.value(paywallSetting('activeTopicSwapDays', 7), 'd'));
+    }
+
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys()
+          .hasOnly(['googleUserId', 'lastSeenAt', 'lastSeenPlatform', 'dataDeletedAt']);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['googleUserId', 'lastSeenAt', 'lastSeenPlatform', 'dataDeletedAt']);
+
+      match /library/{documentId} {
+        allow read, create, update: if isOwner(uid) && hasFullAccess(uid);
+        allow delete: if isOwner(uid);
+      }
+
+      // Left by the first sync check; only erased now.
+      match /deviceChecks/{deviceKind} {
+        allow read, delete: if isOwner(uid);
+      }
     }
   }
 }

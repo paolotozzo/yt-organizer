@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { openProScreen } from '@/features/pro/openProScreen';
+import { isSelectionBudgetAllowed } from '@/features/pro/proAccess';
+import { useProAccess } from '@/features/pro/ProAccessProvider';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useAccountPreference } from '@/features/preferences/AccountPreferencesProvider';
@@ -51,6 +54,8 @@ export type TodayBriefing = {
   plan: DailyPlan;
   budgetMinutes: number;
   setBudgetMinutes: (minutes: number) => void;
+  /** Lengths that need Pro; choosing one opens the Pro screen. */
+  isBudgetLocked: (minutes: number) => boolean;
   /**
    * Replaces the plan with another pick. Videos of the replaced plan rarely come back, and one
    * passed over this way several times is held back for a few days.
@@ -132,7 +137,20 @@ export function useTodayBriefing(): TodayBriefing {
     [channelIds, library],
   );
 
-  const budgetMinutes = budget.value;
+  const { access, config } = useProAccess();
+  const isBudgetLocked = useCallback(
+    (minutes: number) => !isSelectionBudgetAllowed(minutes, config, access.hasFullAccess),
+    [access.hasFullAccess, config],
+  );
+  // On Free, a length chosen during the trial falls back to the plan's own.
+  const budgetMinutes = isBudgetLocked(budget.value)
+    ? config.freeSelectionBudgets[0]
+    : budget.value;
+  const { setValue: saveBudgetMinutes } = budget;
+  const setBudgetMinutes = useCallback(
+    (minutes: number) => (isBudgetLocked(minutes) ? openProScreen() : saveBudgetMinutes(minutes)),
+    [isBudgetLocked, saveBudgetMinutes],
+  );
   const { history, recordPassedOver, recordRemoved } = queueHistory;
   const pickPlan = useCallback(
     (previousPlanVideoIds: readonly string[] = []) => {
@@ -244,8 +262,9 @@ export function useTodayBriefing(): TodayBriefing {
     topicFeeds,
     plan,
     budgetMinutes,
-    setBudgetMinutes: budget.setValue,
-    createNewPlan,
+    setBudgetMinutes,
+    isBudgetLocked,
+    createNewPlan: access.hasFullAccess ? createNewPlan : openProScreen,
     removeFromPlan,
     isCheckingForShorts: shortsFilter.isCheckingLengths,
     isPlanReady: hasDataBeenReady && isSavedPlanCurrent,

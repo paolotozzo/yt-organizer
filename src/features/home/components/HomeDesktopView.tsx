@@ -164,6 +164,7 @@ function PlanPanel({
             choicesMinutes={DAILY_BUDGET_CHOICES_MINUTES}
             selectedMinutes={briefing.budgetMinutes}
             onSelect={briefing.setBudgetMinutes}
+            isLocked={briefing.isBudgetLocked}
           />
           <PillButton
             label={t('home.reshuffle')}

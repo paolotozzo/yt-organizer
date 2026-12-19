@@ -26,6 +26,7 @@ describe('buildUserDataKey', () => {
       `youtubeQuotaUsage:${USER_ID}`,
       `preferences:${USER_ID}`,
       `cloudSync:${USER_ID}`,
+      `proAccess:${USER_ID}`,
     ]);
   });
 });

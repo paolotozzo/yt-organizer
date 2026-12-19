@@ -4,6 +4,8 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { NameForm, type NameValidationResult } from '@/components/NameForm';
 import { FOLDER_NAME_FIELD } from '@/features/folders/folderLibrary';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
+import { ProLimitNotice } from '@/features/pro/components/ProLimitNotice';
+import { useProAccess } from '@/features/pro/ProAccessProvider';
 
 import { TopicChannelPicker } from './TopicChannelPicker';
 import { useTranslation } from 'react-i18next';
@@ -70,7 +72,17 @@ export function TopicNameStep({
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
-  const { createFolder } = useChannelInbox();
+  const { createFolder, canCreateFolder } = useChannelInbox();
+  const { config } = useProAccess();
+
+  if (!canCreateFolder) {
+    return (
+      <ProLimitNotice
+        message={t('pro.topicLimitReached', { count: config.freeTopicLimit })}
+        onOpenPro={onCancel}
+      />
+    );
+  }
 
   function createTopic(proposedName: string): NameValidationResult {
     const result = createFolder(proposedName);

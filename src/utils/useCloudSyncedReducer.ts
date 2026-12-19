@@ -15,6 +15,7 @@ import { loadCloudBackend } from '@/features/sync/cloudBackend';
 import type { CloudDocumentSnapshot } from '@/features/sync/cloudSyncFirestore';
 import { useCloudSync } from '@/features/sync/CloudSyncProvider';
 import { hasSyncedBefore, recordFirstSync } from '@/features/sync/firstSyncRecord';
+import { useProAccess } from '@/features/pro/ProAccessProvider';
 
 import {
   usePersistedReducer,
@@ -62,7 +63,9 @@ export function useCloudSyncedReducer<State, Action>(
   options: CloudSyncedReducerOptions<State, Action>,
 ): PersistedReducer<State, Action> {
   const persisted = usePersistedReducer(options);
-  const { firebaseUserId, statusStore } = useCloudSync();
+  const { statusStore } = useCloudSync();
+  // Null while sync is off for the account, e.g. on Free: the store then stays on the device.
+  const { syncUserId: firebaseUserId } = useProAccess();
   const { dispatch: dispatchLocally, getLatestState, isLoaded, releaseHeldBackActions } = persisted;
   const { storageKey, cloud, createRestoredAction, heldBackActions } = options;
 

@@ -1,0 +1,77 @@
+{
+  "title": "VidBento Pro",
+  "status": {
+    "pro": "Pro, para siempre",
+    "trial_one": "Prueba gratuita, queda {{count}} día",
+    "trial_many": "Prueba gratuita, quedan {{count}} días",
+    "trial_other": "Prueba gratuita, quedan {{count}} días",
+    "free": "Plan gratuito",
+    "open": "Todo desbloqueado"
+  },
+  "heading": {
+    "pro": "Tienes VidBento Pro",
+    "trial": "Tu prueba gratuita",
+    "free": "Estás en el plan gratuito",
+    "open": "Todo está desbloqueado"
+  },
+  "detail": {
+    "pro": "Todas las funciones, en todos tus dispositivos, durante toda la vida de VidBento. ¡Gracias!",
+    "trial_one": "Todo está desbloqueado {{count}} día más. Después VidBento sigue siendo gratis con algunos límites, y no se borra nada de lo que hayas creado.",
+    "trial_many": "Todo está desbloqueado {{count}} días más. Después VidBento sigue siendo gratis con algunos límites, y no se borra nada de lo que hayas creado.",
+    "trial_other": "Todo está desbloqueado {{count}} días más. Después VidBento sigue siendo gratis con algunos límites, y no se borra nada de lo que hayas creado.",
+    "free": "No se ha borrado nada de lo que creaste. Pro lo recupera todo tal como estaba.",
+    "open": "Ahora mismo no necesitas VidBento Pro."
+  },
+  "featuresTitle": "Qué desbloquea Pro",
+  "features": {
+    "topics": "Temas ilimitados",
+    "lists": "Listas ilimitadas",
+    "selection": "Todas las duraciones de tu selección",
+    "playlists": "Guardar vídeos en tus listas de reproducción de YouTube",
+    "sync": "Sincronización entre tu móvil, la TV y la web",
+    "tv": "La app para Google TV"
+  },
+  "freeTitle": "Siempre gratis",
+  "freeIncludes": "Ver vídeos, las páginas de los canales y la búsqueda",
+  "oneTime": "Un solo pago, sin suscripción.",
+  "buy": "Consigue VidBento Pro",
+  "buying": "Abriendo la página de pago…",
+  "buyFailed": "No se pudo abrir la página de pago. Inténtalo de nuevo.",
+  "notForSale": "Ahora mismo no se puede comprar VidBento Pro. Inténtalo más tarde.",
+  "confirming": "Confirmando tu pago…",
+  "purchased": "¡Gracias! VidBento Pro ya está activo en todos tus dispositivos.",
+  "paymentPending": "Tu pago aún se está procesando. Pro se activará en cuanto se complete.",
+  "availableAt": "VidBento Pro está disponible en {{site}}.",
+  "availableAtDetail": "Inicia sesión allí con la misma cuenta de Google y Pro se activará también aquí.",
+  "seePro": "Ver VidBento Pro",
+  "lockedHint": "Bloqueado en el plan gratuito",
+  "topicLimitReached_one": "El plan gratuito guarda {{count}} tema. VidBento Pro no tiene límite.",
+  "topicLimitReached_many": "El plan gratuito guarda {{count}} temas. VidBento Pro no tiene límite.",
+  "topicLimitReached_other": "El plan gratuito guarda {{count}} temas. VidBento Pro no tiene límite.",
+  "listLimitReached_one": "El plan gratuito guarda {{count}} lista. VidBento Pro no tiene límite.",
+  "listLimitReached_many": "El plan gratuito guarda {{count}} listas. VidBento Pro no tiene límite.",
+  "listLimitReached_other": "El plan gratuito guarda {{count}} listas. VidBento Pro no tiene límite.",
+  "listReadOnly": "En el plan gratuito esta lista es de solo lectura.",
+  "budgetLocked": "Las selecciones más largas son parte de VidBento Pro.",
+  "playlistsLocked": "Guardar en listas de reproducción de YouTube es parte de VidBento Pro.",
+  "syncOff": "Desactivada en el plan gratuito",
+  "syncOffDetail": "La sincronización es parte de VidBento Pro. Este dispositivo guarda su propia copia, y la copia en la nube también se conserva.",
+  "tvDetail": "La app para TV es parte de VidBento Pro. Tus datos se quedan en esta TV.",
+  "lockedTopics": {
+    "title": "Bloqueados en el plan gratuito",
+    "detail_one": "{{count}} tema sigue guardado y vuelve con Pro.",
+    "detail_many": "{{count}} temas siguen guardados y vuelven con Pro.",
+    "detail_other": "{{count}} temas siguen guardados y vuelven con Pro.",
+    "change": "Cambiar temas activos",
+    "nextChange": "Podrás cambiarlos de nuevo el {{date}}."
+  },
+  "chooseTopics": {
+    "title": "Elige tus temas activos",
+    "detail_one": "El plan gratuito mantiene {{count}} tema activo. Puedes cambiarlo una vez cada {{days}} días.",
+    "detail_many": "El plan gratuito mantiene {{count}} temas activos. Puedes cambiarlos una vez cada {{days}} días.",
+    "detail_other": "El plan gratuito mantiene {{count}} temas activos. Puedes cambiarlos una vez cada {{days}} días.",
+    "save": "Guardar",
+    "tooSoon": "Tus temas activos cambiaron hace poco. Inténtalo más adelante.",
+    "failed": "No se pudieron guardar tus temas activos. Inténtalo de nuevo."
+  }
+}

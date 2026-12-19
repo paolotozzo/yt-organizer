@@ -1,0 +1,14 @@
+{
+  "name": "vidbento-rules-test",
+  "private": true,
+  "type": "module",
+  "description": "Checks firebase/firestore.rules (paywall, sync, entitlements) against the Firestore emulator.",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-paywall \"node firestoreRules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "13.3.0",
+    "firebase-tools": "^16.0.1"
+  }
+}

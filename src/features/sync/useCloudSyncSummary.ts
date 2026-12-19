@@ -1,4 +1,5 @@
 import { useIsOffline } from '@/features/network/networkStatus';
+import { useProAccess } from '@/features/pro/ProAccessProvider';
 import { formatClockTime } from '@/i18n/formatting';
 
 import { useCloudSync, useCloudSyncStatus } from './CloudSyncProvider';
@@ -22,6 +23,11 @@ export function useCloudSyncSummary(): CloudSyncSummary {
   const status = useCloudSyncStatus();
   const isOffline = useIsOffline();
   const { reconnect } = useCloudSync();
+  const { access } = useProAccess();
+
+  if (access.isConfirmed && !access.hasFullAccess) {
+    return { stateLabel: i18n.t('pro.syncOff'), detail: i18n.t('pro.syncOffDetail'), retry: null };
+  }
 
   return describeCloudSync(status, isOffline, reconnect);
 }

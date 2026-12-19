@@ -40,6 +40,13 @@
             "functionId": "signIn",
             "region": "europe-west1"
           }
+        },
+        {
+          "source": "/stripe-webhook",
+          "function": {
+            "functionId": "stripeWebhook",
+            "region": "europe-west1"
+          }
         }
       ]
     },
@@ -66,6 +73,13 @@
           "source": "/api/feed",
           "function": {
             "functionId": "uploadsFeed",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/api/checkout/**",
+          "function": {
+            "functionId": "checkout",
             "region": "europe-west1"
           }
         },

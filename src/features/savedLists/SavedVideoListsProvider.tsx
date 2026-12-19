@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useMemo, type PropsWithChildren } from 'react';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { findEditableListIds } from '@/features/pro/proAccess';
+import { useProAccess } from '@/features/pro/ProAccessProvider';
+import { i18n } from '@/i18n/i18n';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import { refreshStoredVideoDetails } from '@/features/videos/storedVideoDetailsRefresh';
@@ -37,6 +40,10 @@ type SavedVideoListsContextValue = {
   deleteList: (listId: string) => void;
   addVideoToList: (listId: string, video: ChannelVideo, channel: VideoChannel) => void;
   removeVideoFromList: (listId: string, videoId: string) => void;
+  /** False for the lists that are read-only on Free; changes to them are ignored. */
+  isListEditable: (listId: string) => boolean;
+  /** False on Free at the list limit; one more list needs Pro. */
+  canCreateList: boolean;
 };
 
 type SavedVideoListsProviderProps = PropsWithChildren<{
@@ -75,6 +82,20 @@ export function SavedVideoListsProvider({
     cloud: savedVideoLibraryCloudAdapter,
   });
   const { getAccessToken } = useAuth();
+  const { access, config } = useProAccess();
+  const editableListIds = useMemo(
+    () =>
+      findEditableListIds(
+        library.lists.map((list) => list.id),
+        config.freeListLimit,
+        access.hasFullAccess,
+      ),
+    [access.hasFullAccess, config.freeListLimit, library.lists],
+  );
+  const canCreateList = access.hasFullAccess || library.lists.length < config.freeListLimit;
+  // A list created a moment ago isn't in `library` yet; only known lists can be read-only.
+  const isReadOnly = (listId: string) =>
+    !editableListIds.has(listId) && library.lists.some((list) => list.id === listId);
 
   // YouTube's details of each saved video are fetched again before they turn 30 days old.
   useDailyMaintenance(
@@ -116,6 +137,13 @@ export function SavedVideoListsProvider({
 
   const createList = useCallback(
     (proposedName: string): ListNameResult => {
+      if (!canCreateList) {
+        return {
+          isValid: false,
+          problem: i18n.t('pro.listLimitReached', { count: config.freeListLimit }),
+        };
+      }
+
       const validation = validateListName(library, proposedName);
 
       if (!validation.isValid || !isLoaded) {
@@ -126,30 +154,40 @@ export function SavedVideoListsProvider({
       dispatch({ type: 'listCreated', listId, listName: validation.listName });
       return { ...validation, listId };
     },
-    [dispatch, isLoaded, library],
+    [canCreateList, config.freeListLimit, dispatch, isLoaded, library],
   );
 
   const renameList = useCallback(
     (listId: string, proposedName: string): ListNameResult => {
       const validation = validateListName(library, proposedName, listId);
 
-      if (validation.isValid) {
+      if (validation.isValid && !isReadOnly(listId)) {
         dispatch({ type: 'listRenamed', listId, listName: validation.listName });
       }
 
       return validation;
     },
-    [dispatch, library],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dispatch, editableListIds, library],
   );
 
+  // On Free, read-only lists can't change, so deleting one can't free up an editable slot.
   const contextValue = useMemo<SavedVideoListsContextValue>(
     () => ({
       library,
       isLibraryLoaded: isLoaded,
       createList,
       renameList,
-      deleteList: (listId) => dispatch({ type: 'listDeleted', listId }),
-      addVideoToList: (listId, video, channel) =>
+      deleteList: (listId) => {
+        if (!isReadOnly(listId)) {
+          dispatch({ type: 'listDeleted', listId });
+        }
+      },
+      addVideoToList: (listId, video, channel) => {
+        if (isReadOnly(listId)) {
+          return;
+        }
+
         dispatch({
           type: 'videoAdded',
           listId,
@@ -162,10 +200,18 @@ export function SavedVideoListsProvider({
             // Videos come from screens showing recently fetched data, so this is close enough.
             fetchedAt: Date.now(),
           },
-        }),
-      removeVideoFromList: (listId, videoId) => dispatch({ type: 'videoRemoved', listId, videoId }),
+        });
+      },
+      removeVideoFromList: (listId, videoId) => {
+        if (!isReadOnly(listId)) {
+          dispatch({ type: 'videoRemoved', listId, videoId });
+        }
+      },
+      isListEditable: (listId) => !isReadOnly(listId),
+      canCreateList,
     }),
-    [createList, dispatch, isLoaded, library, renameList],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [canCreateList, createList, dispatch, editableListIds, isLoaded, library, renameList],
   );
 
   return (

@@ -1,6 +1,8 @@
 import { Text, View } from 'react-native';
 
 import { SheetOption } from '@/components/SheetOption';
+import { openProScreen } from '@/features/pro/openProScreen';
+import { useSavedVideoLists } from '@/features/savedLists/SavedVideoListsProvider';
 import type { VideoChannel } from '@/features/savedLists/SavedVideoListsProvider';
 import { useVideoListMembership } from '@/features/savedLists/useVideoListMembership';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
@@ -12,12 +14,20 @@ type SavedListsSectionProps = {
   video: ChannelVideo;
   channel: VideoChannel;
   onCreateList: () => void;
+  /** Closes the sheet before the Pro screen opens for a list that is read-only on Free. */
+  onClose: () => void;
 };
 
 /** The user's own lists in the save sheet, each with a checkbox. */
-export function SavedListsSection({ video, channel, onCreateList }: SavedListsSectionProps) {
+export function SavedListsSection({
+  video,
+  channel,
+  onCreateList,
+  onClose,
+}: SavedListsSectionProps) {
   const { t } = useTranslation();
   const { lists, hasVideo, toggleVideo } = useVideoListMembership(video, channel);
+  const { isListEditable } = useSavedVideoLists();
 
   return (
     <View style={saveSheetStyles.section}>
@@ -28,7 +38,15 @@ export function SavedListsSection({ video, channel, onCreateList }: SavedListsSe
           title={list.name}
           details={formatVideoCount(list.videos.length)}
           isSaved={hasVideo(list)}
-          onToggle={() => toggleVideo(list)}
+          isLocked={!isListEditable(list.id)}
+          onToggle={() => {
+            if (isListEditable(list.id)) {
+              toggleVideo(list);
+            } else {
+              onClose();
+              openProScreen();
+            }
+          }}
         />
       ))}
       <SheetOption

@@ -11,6 +11,8 @@ type SaveTargetOptionProps = {
   isSaved: boolean;
   /** Shows a spinner in place of the checkbox, e.g. while YouTube is being asked. */
   isBusy?: boolean;
+  /** Read-only on the Free plan: shows a lock, and pressing it calls `onToggle` to explain. */
+  isLocked?: boolean;
   onToggle: () => void;
 };
 
@@ -20,6 +22,7 @@ export function SaveTargetOption({
   details,
   isSaved,
   isBusy = false,
+  isLocked = false,
   onToggle,
 }: SaveTargetOptionProps) {
   return (
@@ -36,9 +39,9 @@ export function SaveTargetOption({
           <ActivityIndicator size="small" color={colors.accent} />
         ) : (
           <MaterialCommunityIcons
-            name={isSaved ? 'checkbox-marked' : 'checkbox-blank-outline'}
+            name={isLocked ? 'lock-outline' : isSaved ? 'checkbox-marked' : 'checkbox-blank-outline'}
             size={CHECKBOX_SIZE}
-            color={isSaved ? colors.accent : colors.textSecondary}
+            color={isSaved && !isLocked ? colors.accent : colors.textSecondary}
           />
         )}
       </View>

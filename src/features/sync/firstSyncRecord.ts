@@ -36,6 +36,24 @@ export function recordFirstSync(
   return update;
 }
 
+/**
+ * Forgets that this device synced with the account's cloud copy, so that when sync resumes
+ * (e.g. after buying Pro) every store merges its device copy with the cloud copy again rather
+ * than letting the cloud copy, unchanged since, overwrite what changed on the device.
+ */
+export function forgetFirstSyncs(googleUserId: string, firebaseUserId: string): Promise<void> {
+  const update = recordUpdates.then(async () => {
+    const record = await readFirstSyncRecord(googleUserId);
+
+    if (record[firebaseUserId]) {
+      delete record[firebaseUserId];
+      await writeUserDocument('cloudSync', googleUserId, JSON.stringify(record));
+    }
+  });
+  recordUpdates = update.catch(() => undefined);
+  return update;
+}
+
 async function addToFirstSyncRecord(
   googleUserId: string,
   firebaseUserId: string,

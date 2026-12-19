@@ -167,6 +167,7 @@ function HomeBriefingView() {
               budgetChoicesMinutes={DAILY_BUDGET_CHOICES_MINUTES}
               budgetMinutes={briefing.budgetMinutes}
               onSelectBudget={briefing.setBudgetMinutes}
+              isBudgetLocked={briefing.isBudgetLocked}
             />
 
             <View style={[styles.sectionHeader, styles.selectionHeader]}>

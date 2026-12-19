@@ -6,4 +6,15 @@ export {
   wasCloudDataDeletedByPerson,
   writeCloudPatch,
 } from './cloudSyncFirestore';
-export { ensureFirebaseUser, signOutOfFirebaseQuietly } from './firebaseSession';
+export {
+  ensureFirebaseUser,
+  getFirebaseIdToken,
+  signOutOfFirebaseQuietly,
+} from './firebaseSession';
+export {
+  listenToActiveTopics,
+  listenToEntitlement,
+  listenToPaywallConfig,
+  saveActiveTopics,
+  startTrial,
+} from './proFirestore';

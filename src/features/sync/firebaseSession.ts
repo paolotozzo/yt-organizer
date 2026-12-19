@@ -87,6 +87,17 @@ function readRestoredFirebaseUser(): Promise<FirebaseUser | null> {
   });
 }
 
+/** A fresh Firebase ID token of the signed-in user, which VidBento's server checks. */
+export async function getFirebaseIdToken(): Promise<string> {
+  const user = getAuth().currentUser;
+
+  if (!user) {
+    throw new Error('Not signed in to Firebase');
+  }
+
+  return user.getIdToken();
+}
+
 /** Signs out of Firebase if signed in; never throws, as the app's own sign-out must go on. */
 export async function signOutOfFirebaseQuietly(): Promise<void> {
   try {

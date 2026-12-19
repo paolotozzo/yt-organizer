@@ -12,13 +12,20 @@ type BudgetPickerProps = {
   choicesMinutes: readonly number[];
   selectedMinutes: number;
   onSelect: (minutes: number) => void;
+  /** Lengths that need Pro show a lock; selecting one opens the Pro screen instead. */
+  isLocked?: (minutes: number) => boolean;
 };
 
 /**
  * How much time the user wants to spend today, as one sideways-scrolling row of pills; a
  * dropdown in the web app's desktop layout.
  */
-export function BudgetPicker({ choicesMinutes, selectedMinutes, onSelect }: BudgetPickerProps) {
+export function BudgetPicker({
+  choicesMinutes,
+  selectedMinutes,
+  onSelect,
+  isLocked = () => false,
+}: BudgetPickerProps) {
   const { t } = useTranslation();
   const { isDesktop } = useDesktopLayout();
 
@@ -28,6 +35,7 @@ export function BudgetPicker({ choicesMinutes, selectedMinutes, onSelect }: Budg
         options={choicesMinutes.map((minutes) => ({
           value: minutes,
           label: formatMinutes(minutes * 60),
+          iconName: isLocked(minutes) ? 'lock-outline' : undefined,
         }))}
         selectedValue={selectedMinutes}
         onSelect={onSelect}
@@ -45,6 +53,7 @@ export function BudgetPicker({ choicesMinutes, selectedMinutes, onSelect }: Budg
         <FilterPill
           key={minutes}
           label={formatMinutes(minutes * 60)}
+          iconName={isLocked(minutes) ? 'lock-outline' : undefined}
           isSelected={minutes === selectedMinutes}
           onPress={() => onSelect(minutes)}
         />

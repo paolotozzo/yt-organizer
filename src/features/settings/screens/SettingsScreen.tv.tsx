@@ -4,6 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import type { AuthenticatedUser } from '@/features/auth/authSession';
+import { openProScreen } from '@/features/pro/openProScreen';
+import { useProStatus } from '@/features/pro/useProStatus';
 import { useCloudSyncSummary } from '@/features/sync/useCloudSyncSummary';
 import { colors } from '@/theme/colors';
 import { tvFontSizes, tvSpacing } from '@/theme/tvTheme';
@@ -26,6 +28,7 @@ export function SettingsScreen() {
   const { t } = useTranslation();
   const settings = useSettingsScreen();
   const sync = useCloudSyncSummary();
+  const proStatus = useProStatus();
 
   return (
     <View style={styles.screen}>
@@ -72,6 +75,14 @@ export function SettingsScreen() {
         </View>
 
         <View style={styles.column}>
+          <SettingsGroup title={t('pro.title')}>
+            <TvSettingsRow
+              iconName="star-four-points-outline"
+              label={t('pro.title')}
+              value={proStatus.label}
+              onPress={openProScreen}
+            />
+          </SettingsGroup>
           <SettingsGroup title={t('settings.sections.sync')}>
             <TvSettingsRow
               iconName="cloud-sync-outline"

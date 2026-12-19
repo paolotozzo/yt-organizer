@@ -1,4 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, type PropsWithChildren } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  type PropsWithChildren,
+} from 'react';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
@@ -6,9 +13,14 @@ import {
   type FolderLibrary,
   type FolderMembershipChange,
   type FolderNameValidation,
+  type TopicFolder,
 } from '@/features/folders/folderLibrary';
 import { recordTopicChannelsChecked } from '@/features/folders/topicChannelRetention';
 import { usePersistedFolderLibrary } from '@/features/folders/usePersistedFolderLibrary';
+import { findNextTopicChangeAt, resolveTopicAccess } from '@/features/pro/proAccess';
+import { useProAccess } from '@/features/pro/ProAccessProvider';
+import { findLockedFolders, keepActiveFolders, toStoredMove } from '@/features/pro/topicLocks';
+import { i18n } from '@/i18n/i18n';
 import type { ChannelSortOrder } from '@/features/sorting/channelSorting';
 import { useChannelSorting, type SortProgress } from '@/features/sorting/useChannelSorting';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
@@ -24,6 +36,7 @@ import { clearCachedYoutubeData, readCachedEntry } from '@/features/youtube/yout
 import type { YoutubeResourceProblem } from '@/features/youtube/youtubeResource';
 import { useYoutubeResourceStore } from '@/features/youtube/YoutubeResourcesProvider';
 import { generateLocalId } from '@/utils/generateLocalId';
+import { useCurrentTime } from '@/utils/useCurrentTime';
 
 import { useTopicFeedPreload } from './useTopicFeedPreload';
 import { useUnusedChannelFeedCleanup } from './useUnusedChannelFeedCleanup';
@@ -48,7 +61,16 @@ type ChannelInboxContextValue = {
   /** Deletes all cached YouTube data (never the folders) and reloads it. */
   clearCachedDataAndReload: () => Promise<void>;
   isLibraryLoaded: boolean;
+  /** The topics the screens show and change; on Free, only the active ones. */
   library: FolderLibrary;
+  /** On Free past the topic limit: the saved topics that are locked until Pro. */
+  lockedFolders: TopicFolder[];
+  /** False on Free at the topic limit; creating one more needs Pro. */
+  canCreateFolder: boolean;
+  /** On Free, when the active topics may next change; null when they may now. */
+  nextActiveTopicChangeAt: number | null;
+  /** On Free, makes these the active topics; rejects when they changed too recently. */
+  chooseActiveFolders: (folderIds: string[]) => Promise<void>;
   createFolder: (proposedName: string) => FolderNameResult;
   renameFolder: (folderId: string, proposedName: string) => FolderNameResult;
   deleteFolder: (folderId: string) => void;
@@ -81,7 +103,14 @@ const NO_CHANNELS: SubscribedChannel[] = [];
 export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderProps) {
   const { getAccessToken } = useAuth();
   const subscriptions = useSubscribedChannels(getAccessToken);
-  const { library, isLibraryLoaded, dispatch } = usePersistedFolderLibrary(userId);
+  const { library: storedLibrary, isLibraryLoaded, dispatch } = usePersistedFolderLibrary(userId);
+  const { library, lockedFolders, canCreateFolder, nextActiveTopicChangeAt, chooseActiveFolders } =
+    useTopicLocks(storedLibrary, isLibraryLoaded);
+  const { config } = useProAccess();
+  const isUnlocked = useMemo(() => {
+    const lockedFolderIds = new Set(lockedFolders.map((folder) => folder.id));
+    return (folderId: string) => !lockedFolderIds.has(folderId);
+  }, [lockedFolders]);
   const channelsInApiOrder =
     subscriptions.state.status === 'loaded' ? subscriptions.state.channels : NO_CHANNELS;
   const sorting = useChannelSorting(userId, getAccessToken, channelsInApiOrder);
@@ -118,7 +147,11 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
 
   const createFolder = useCallback(
     (proposedName: string): FolderNameResult => {
-      const validation = validateFolderName(library, proposedName);
+      if (!canCreateFolder) {
+        return { isValid: false, problem: i18n.t('pro.topicLimitReached', { count: config.freeTopicLimit }) };
+      }
+
+      const validation = validateFolderName(storedLibrary, proposedName);
 
       if (!validation.isValid) {
         return validation;
@@ -128,39 +161,65 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
       dispatch({ type: 'folderCreated', folderId, folderName: validation.folderName });
       return { ...validation, folderId };
     },
-    [dispatch, library],
+    [canCreateFolder, config.freeTopicLimit, dispatch, storedLibrary],
   );
 
   const renameFolder = useCallback(
     (folderId: string, proposedName: string): FolderNameResult => {
-      const validation = validateFolderName(library, proposedName, folderId);
+      const validation = validateFolderName(storedLibrary, proposedName, folderId);
 
-      if (validation.isValid) {
+      if (validation.isValid && isUnlocked(folderId)) {
         dispatch({ type: 'folderRenamed', folderId, folderName: validation.folderName });
       }
 
       return { ...validation, folderId };
     },
-    [dispatch, library],
+    [dispatch, isUnlocked, storedLibrary],
   );
 
+  // Locked topics can't change; moves among the visible topics map to the stored order.
   const folderActions = useMemo(
     () => ({
-      deleteFolder: (folderId: string) => dispatch({ type: 'folderDeleted', folderId }),
-      setFolderPinned: (folderId: string, isPinned: boolean) =>
-        dispatch({ type: 'folderPinToggled', folderId, isPinned }),
-      moveFolder: (fromIndex: number, toIndex: number) =>
-        dispatch({ type: 'folderMoved', fromIndex, toIndex }),
-      removeChannelsFromFolder: (channelIds: string[], folderId: string) =>
-        dispatch({ type: 'channelsRemovedFromFolder', channelIds, folderId }),
+      deleteFolder: (folderId: string) => {
+        if (isUnlocked(folderId)) {
+          dispatch({ type: 'folderDeleted', folderId });
+        }
+      },
+      setFolderPinned: (folderId: string, isPinned: boolean) => {
+        if (isUnlocked(folderId)) {
+          dispatch({ type: 'folderPinToggled', folderId, isPinned });
+        }
+      },
+      moveFolder: (fromIndex: number, toIndex: number) => {
+        const storedMove = toStoredMove(storedLibrary, library, fromIndex, toIndex);
+
+        if (storedMove) {
+          dispatch({ type: 'folderMoved', ...storedMove });
+        }
+      },
+      removeChannelsFromFolder: (channelIds: string[], folderId: string) => {
+        if (isUnlocked(folderId)) {
+          dispatch({ type: 'channelsRemovedFromFolder', channelIds, folderId });
+        }
+      },
       changeFolderMemberships: (
         channelIds: string[],
         changeByFolderId: Record<string, FolderMembershipChange>,
-      ) => dispatch({ type: 'folderMembershipsChanged', channelIds, changeByFolderId }),
-      setChannelPinned: (folderId: string, channelId: string, isPinned: boolean) =>
-        dispatch({ type: 'channelPinToggled', folderId, channelId, isPinned }),
+      ) =>
+        dispatch({
+          type: 'folderMembershipsChanged',
+          channelIds,
+          changeByFolderId: Object.fromEntries(
+            Object.entries(changeByFolderId).filter(([folderId]) => isUnlocked(folderId)),
+          ),
+        }),
+      setChannelPinned: (folderId: string, channelId: string, isPinned: boolean) => {
+        if (isUnlocked(folderId)) {
+          dispatch({ type: 'channelPinToggled', folderId, channelId, isPinned });
+        }
+      },
     }),
-    [dispatch],
+    [dispatch, isUnlocked, library, storedLibrary],
   );
 
   const contextValue = useMemo<ChannelInboxContextValue>(
@@ -178,6 +237,10 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
       clearCachedDataAndReload,
       isLibraryLoaded,
       library,
+      lockedFolders,
+      canCreateFolder,
+      nextActiveTopicChangeAt,
+      chooseActiveFolders,
       createFolder,
       renameFolder,
       ...folderActions,
@@ -191,6 +254,10 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
       sorting,
       isLibraryLoaded,
       library,
+      lockedFolders,
+      canCreateFolder,
+      nextActiveTopicChangeAt,
+      chooseActiveFolders,
       createFolder,
       renameFolder,
       folderActions,
@@ -200,6 +267,65 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
   return (
     <ChannelInboxContext.Provider value={contextValue}>{children}</ChannelInboxContext.Provider>
   );
+}
+
+/**
+ * The Free plan's topic limit: which stored topics stay active, the library the screens see,
+ * and the account's choice of active topics. With full access, nothing is locked.
+ */
+function useTopicLocks(storedLibrary: FolderLibrary, isLibraryLoaded: boolean) {
+  const { access, config, activeTopicChoice, saveActiveTopicChoice } = useProAccess();
+  const now = useCurrentTime();
+  const folderIdsInOrder = useMemo(
+    () => storedLibrary.folders.map((folder) => folder.id),
+    [storedLibrary.folders],
+  );
+  const topicAccess = useMemo(
+    () =>
+      resolveTopicAccess(
+        folderIdsInOrder,
+        activeTopicChoice,
+        config.freeTopicLimit,
+        access.hasFullAccess,
+      ),
+    [access.hasFullAccess, activeTopicChoice, config.freeTopicLimit, folderIdsInOrder],
+  );
+  const library = useMemo(
+    () => keepActiveFolders(storedLibrary, topicAccess.activeFolderIds),
+    [storedLibrary, topicAccess.activeFolderIds],
+  );
+  const lockedFolders = useMemo(
+    () => findLockedFolders(storedLibrary, topicAccess.lockedFolderIds),
+    [storedLibrary, topicAccess.lockedFolderIds],
+  );
+  const { needsFirstPick, activeFolderIds } = topicAccess;
+  const shouldSaveFirstPick = needsFirstPick && access.isConfirmed && isLibraryLoaded;
+
+  // The app's own first pick goes to the account, so every device keeps the same topics and
+  // reordering can't rotate them. The person may replace it once, at any time.
+  useEffect(() => {
+    if (shouldSaveFirstPick) {
+      saveActiveTopicChoice([...activeFolderIds], false).catch((error: unknown) =>
+        console.warn('Could not save the active topics', error),
+      );
+    }
+  }, [activeFolderIds, saveActiveTopicChoice, shouldSaveFirstPick]);
+
+  const chooseActiveFolders = useCallback(
+    (folderIds: string[]) => saveActiveTopicChoice(folderIds, true),
+    [saveActiveTopicChoice],
+  );
+
+  return {
+    library,
+    lockedFolders,
+    canCreateFolder:
+      access.hasFullAccess || storedLibrary.folders.length < config.freeTopicLimit,
+    nextActiveTopicChangeAt: access.hasFullAccess
+      ? null
+      : findNextTopicChangeAt(activeTopicChoice, config.activeTopicSwapDays, now),
+    chooseActiveFolders,
+  };
 }
 
 /**

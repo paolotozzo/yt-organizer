@@ -24,6 +24,7 @@ import {
 import { FolderActionsSheet } from '@/features/inbox/components/FolderActionsSheet';
 import { NewTopicSheet } from '@/features/inbox/components/NewTopicSheet';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
+import { LockedTopicsSection } from '@/features/pro/components/LockedTopicsSection';
 import { isVideoWatched } from '@/features/player/watchProgress';
 import { useShortsVerdicts } from '@/features/shorts/useShortsFilter';
 import { describeTopicDetails, TopicRow } from '@/features/topics/components/TopicRow';
@@ -190,6 +191,7 @@ function TopicList() {
               )}
             />
           )}
+          <LockedTopicsSection />
         </ScrollView>
         {sheets}
       </View>
@@ -219,6 +221,7 @@ function TopicList() {
             onOpenMenu={setFolderIdForActions}
           />
         )}
+        ListFooterComponent={<LockedTopicsSection />}
         contentContainerStyle={styles.listContent}
         refreshControl={
           <AccentRefreshControl refreshing={feeds.isRefreshing} onRefresh={feeds.refresh} />

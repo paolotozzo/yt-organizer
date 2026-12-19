@@ -1,0 +1,71 @@
+{
+  "title": "VidBento Pro",
+  "status": {
+    "pro": "Pro, for life",
+    "trial_one": "Free trial, {{count}} day left",
+    "trial_other": "Free trial, {{count}} days left",
+    "free": "Free plan",
+    "open": "Everything unlocked"
+  },
+  "heading": {
+    "pro": "You have VidBento Pro",
+    "trial": "Your free trial",
+    "free": "You're on the Free plan",
+    "open": "Everything is unlocked"
+  },
+  "detail": {
+    "pro": "Every feature, on every device, for the lifetime of VidBento. Thank you!",
+    "trial_one": "Everything is unlocked for {{count}} more day. After that VidBento stays free with a few limits, and nothing you made is deleted.",
+    "trial_other": "Everything is unlocked for {{count}} more days. After that VidBento stays free with a few limits, and nothing you made is deleted.",
+    "free": "Nothing you made was deleted. Pro brings it all back as it was.",
+    "open": "VidBento Pro isn't needed right now."
+  },
+  "featuresTitle": "What Pro unlocks",
+  "features": {
+    "topics": "Unlimited topics",
+    "lists": "Unlimited lists",
+    "selection": "Every length of Your selection",
+    "playlists": "Saving videos to your YouTube playlists",
+    "sync": "Sync between your phone, TV and the web",
+    "tv": "The Google TV app"
+  },
+  "freeTitle": "Always free",
+  "freeIncludes": "Watching videos, channel pages and search",
+  "oneTime": "One payment, no subscription.",
+  "buy": "Get VidBento Pro",
+  "buying": "Opening the payment page…",
+  "buyFailed": "Couldn't open the payment page. Please try again.",
+  "notForSale": "VidBento Pro can't be bought right now. Please try again later.",
+  "confirming": "Confirming your payment…",
+  "purchased": "Thank you! VidBento Pro is now active on all your devices.",
+  "paymentPending": "Your payment is still being processed. Pro turns on as soon as it's complete.",
+  "availableAt": "VidBento Pro is available at {{site}}.",
+  "availableAtDetail": "Sign in there with the same Google account, and Pro turns on here too.",
+  "seePro": "See VidBento Pro",
+  "lockedHint": "Locked on the Free plan",
+  "topicLimitReached_one": "The Free plan keeps {{count}} topic. VidBento Pro has no limit.",
+  "topicLimitReached_other": "The Free plan keeps {{count}} topics. VidBento Pro has no limit.",
+  "listLimitReached_one": "The Free plan keeps {{count}} list. VidBento Pro has no limit.",
+  "listLimitReached_other": "The Free plan keeps {{count}} lists. VidBento Pro has no limit.",
+  "listReadOnly": "This list is read-only on the Free plan.",
+  "budgetLocked": "Longer selections are part of VidBento Pro.",
+  "playlistsLocked": "Saving to YouTube playlists is part of VidBento Pro.",
+  "syncOff": "Off on Free",
+  "syncOffDetail": "Sync is part of VidBento Pro. This device keeps its own copy, and the cloud copy is kept too.",
+  "tvDetail": "The TV app is part of VidBento Pro. Your data stays on this TV.",
+  "lockedTopics": {
+    "title": "Locked on Free",
+    "detail_one": "{{count}} topic stays saved and comes back with Pro.",
+    "detail_other": "{{count}} topics stay saved and come back with Pro.",
+    "change": "Change active topics",
+    "nextChange": "You can change them again on {{date}}."
+  },
+  "chooseTopics": {
+    "title": "Choose your active topics",
+    "detail_one": "The Free plan keeps {{count}} topic active. You can change it once every {{days}} days.",
+    "detail_other": "The Free plan keeps {{count}} topics active. You can change them once every {{days}} days.",
+    "save": "Save",
+    "tooSoon": "Your active topics changed recently. Please try again later.",
+    "failed": "Couldn't save your active topics. Please try again."
+  }
+}

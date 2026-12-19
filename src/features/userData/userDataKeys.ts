@@ -18,6 +18,7 @@ export const USER_DATA_STORES = {
   youtubeQuotaUsage: 'youtubeQuotaUsage',
   preferences: 'preferences',
   cloudSync: 'cloudSync',
+  proAccess: 'proAccess',
 } as const;
 
 export type UserDataStore = keyof typeof USER_DATA_STORES;

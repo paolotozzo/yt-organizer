@@ -24,6 +24,7 @@ import { useVideoGrid, VideoGridCell } from '@/features/videos/components/videoG
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
+import { openProScreen } from '@/features/pro/openProScreen';
 import { useTranslation } from 'react-i18next';
 
 /** One of the user's lists: its videos, newest saved first, plus rename and delete. */
@@ -47,7 +48,8 @@ export function SavedListScreen() {
 
 function SavedListContents({ list }: { list: SavedVideoList }) {
   const { t } = useTranslation();
-  const { renameList, deleteList, removeVideoFromList } = useSavedVideoLists();
+  const { renameList, deleteList, removeVideoFromList, isListEditable } = useSavedVideoLists();
+  const isEditable = isListEditable(list.id);
   const [isRenameSheetVisible, setIsRenameSheetVisible] = useState(false);
   const now = useCurrentTime();
   const listBottomPadding = useNavigationBarClearance(spacing.extraLarge);
@@ -58,13 +60,17 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
     (video: ChannelVideo) => playVideo(video.videoId, list.videos),
     [list.videos, playVideo],
   );
+  // Read-only on Free: the button explains the lock instead of removing.
   const removeAction = useMemo<VideoCardAction>(
-    () => ({
-      iconName: 'bookmark-remove-outline',
-      label: t('savedLists.removeFromList'),
-      onPress: (video) => removeVideoFromList(list.id, video.videoId),
-    }),
-    [list.id, removeVideoFromList, t],
+    () =>
+      isEditable
+        ? {
+            iconName: 'bookmark-remove-outline',
+            label: t('savedLists.removeFromList'),
+            onPress: (video) => removeVideoFromList(list.id, video.videoId),
+          }
+        : { iconName: 'lock-outline', label: t('pro.listReadOnly'), onPress: openProScreen },
+    [isEditable, list.id, removeVideoFromList, t],
   );
 
   function confirmDelete() {
@@ -84,7 +90,9 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScreenTopBar title={list.name} subtitle={formatVideoCount(list.videos.length)}>
-        <IconButton
+        {isEditable ? (
+          <>
+            <IconButton
           iconName="pencil-outline"
           accessibilityLabel={t('savedLists.rename')}
           onPress={() => setIsRenameSheetVisible(true)}
@@ -95,6 +103,14 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
           accessibilityLabel={t('savedLists.delete')}
           onPress={confirmDelete}
         />
+          </>
+        ) : (
+          <IconButton
+            iconName="lock-outline"
+            accessibilityLabel={t('pro.listReadOnly')}
+            onPress={openProScreen}
+          />
+        )}
       </ScreenTopBar>
 
       <FlashList

@@ -13,6 +13,7 @@ import enInbox from './locales/en/inbox.json';
 import enNavigation from './locales/en/navigation.json';
 import enPlayer from './locales/en/player.json';
 import enPlaylists from './locales/en/playlists.json';
+import enPro from './locales/en/pro.json';
 import enSavedLists from './locales/en/savedLists.json';
 import enSettings from './locales/en/settings.json';
 import enSync from './locales/en/sync.json';
@@ -31,6 +32,7 @@ import itInbox from './locales/it/inbox.json';
 import itNavigation from './locales/it/navigation.json';
 import itPlayer from './locales/it/player.json';
 import itPlaylists from './locales/it/playlists.json';
+import itPro from './locales/it/pro.json';
 import itSavedLists from './locales/it/savedLists.json';
 import itSettings from './locales/it/settings.json';
 import itSync from './locales/it/sync.json';
@@ -49,6 +51,7 @@ import esInbox from './locales/es/inbox.json';
 import esNavigation from './locales/es/navigation.json';
 import esPlayer from './locales/es/player.json';
 import esPlaylists from './locales/es/playlists.json';
+import esPro from './locales/es/pro.json';
 import esSavedLists from './locales/es/savedLists.json';
 import esSettings from './locales/es/settings.json';
 import esSync from './locales/es/sync.json';
@@ -69,6 +72,7 @@ export const englishTranslation = {
   navigation: enNavigation,
   player: enPlayer,
   playlists: enPlaylists,
+  pro: enPro,
   savedLists: enSavedLists,
   settings: enSettings,
   sync: enSync,
@@ -90,6 +94,7 @@ const italianTranslation = {
   navigation: itNavigation,
   player: itPlayer,
   playlists: itPlaylists,
+  pro: itPro,
   savedLists: itSavedLists,
   settings: itSettings,
   sync: itSync,
@@ -111,6 +116,7 @@ const spanishTranslation = {
   navigation: esNavigation,
   player: esPlayer,
   playlists: esPlaylists,
+  pro: esPro,
   savedLists: esSavedLists,
   settings: esSettings,
   sync: esSync,

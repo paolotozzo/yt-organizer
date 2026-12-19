@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { openProScreen } from '@/features/pro/openProScreen';
+import { useProAccess } from '@/features/pro/ProAccessProvider';
 import { youtubeCacheEntryNames, youtubeCacheMaxAge } from '@/features/youtube/freshnessPolicy';
 import { useYoutubeResource } from '@/features/youtube/useYoutubeResource';
 import { YoutubeApiError } from '@/features/youtube/youtubeApiClient';
@@ -119,13 +121,17 @@ export function usePlaylistMembership(
           ? 'saved'
           : 'notSaved';
 
+  const { access } = useProAccess();
   const toggle = useCallback(() => {
-    if (status === 'unknown') {
+    // Saving to YouTube playlists costs quota and is part of Pro.
+    if (!access.hasFullAccess) {
+      openProScreen();
+    } else if (status === 'unknown') {
       refresh();
     } else if (status === 'saved' || status === 'notSaved') {
       changeMembership();
     }
-  }, [changeMembership, refresh, status]);
+  }, [access.hasFullAccess, changeMembership, refresh, status]);
 
   return { status, toggle };
 }

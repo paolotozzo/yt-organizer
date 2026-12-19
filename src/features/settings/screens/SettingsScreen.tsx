@@ -7,6 +7,8 @@ import { Avatar } from '@/components/Avatar';
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
 import type { AuthenticatedUser } from '@/features/auth/authSession';
+import { openProScreen } from '@/features/pro/openProScreen';
+import { useProStatus } from '@/features/pro/useProStatus';
 import { useCloudSyncSummary } from '@/features/sync/useCloudSyncSummary';
 import { useDesktopReadingPadding } from '@/features/layout/useDesktopReadingPadding';
 import { colors, spacing } from '@/theme/colors';
@@ -32,6 +34,7 @@ export function SettingsScreen() {
   const { t } = useTranslation();
   const settings = useSettingsScreen();
   const sync = useCloudSyncSummary();
+  const proStatus = useProStatus();
   const contentBottomPadding = useNavigationBarClearance(spacing.extraLarge);
 
   const readingPadding = useDesktopReadingPadding();
@@ -49,6 +52,15 @@ export function SettingsScreen() {
         ]}
       >
         {settings.user ? <AccountSummary user={settings.user} /> : null}
+
+        <SettingsSection title={t('pro.title')}>
+          <SettingsRow
+            iconName="star-four-points-outline"
+            label={proStatus.label}
+            onPress={openProScreen}
+            trailing={<RowChevron />}
+          />
+        </SettingsSection>
 
         <SettingsSection title={t('settings.sections.account')}>
           <SettingsRow

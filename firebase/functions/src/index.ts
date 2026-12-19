@@ -12,6 +12,9 @@ import {
   InvalidGoogleTokenError,
   readGoogleUserId,
 } from './googleSignIn';
+import { handleCheckoutRequest } from './paywall/checkoutRequests';
+import { startTrialIfNew } from './paywall/entitlements';
+import { handleStripeWebhook } from './paywall/stripeWebhook';
 import { readSecurityEventToken, SECURITY_EVENT_TYPES } from './securityEvents';
 import { removeTopicChannelsOfInactiveAccounts } from './topicChannelCleanup';
 import { fetchFeedReply, isValidFeedId, UNCACHED } from './uploadsFeedCache';
@@ -31,6 +34,10 @@ const GOOGLE_WEB_CLIENT_ID =
 const googleWebClientSecret = defineSecret('GOOGLE_WEB_CLIENT_SECRET');
 /** 32 random bytes, base64-encoded, that seal the web sign-in cookie (see webSessionCookie.ts). */
 const webSessionKey = defineSecret('WEB_SESSION_KEY');
+/** Stripe's secret API key (Dashboard > Developers > API keys), a restricted key is enough. */
+const stripeSecretKey = defineSecret('STRIPE_SECRET_KEY');
+/** The signing secret (whsec_...) of the Stripe webhook endpoint for `stripeWebhook` below. */
+const stripeWebhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET');
 
 /**
  * Accounts not seen for this long lose their cloud copy, as housekeeping: people who stopped
@@ -146,9 +153,10 @@ export const signIn = onRequest({ region: REGION }, async (request, response) =>
     throw error;
   }
 
-  const customToken = await getAuth().createCustomToken(
-    firebaseUserIdOfGoogleAccount(googleUserId),
-  );
+  const firebaseUserId = firebaseUserIdOfGoogleAccount(googleUserId);
+  // A Google account's trial starts at its first sign-in on any device (see paywall/).
+  await startTrialIfNew(firebaseUserId);
+  const customToken = await getAuth().createCustomToken(firebaseUserId);
   response.json({ customToken });
 });
 
@@ -189,4 +197,26 @@ export const uploadsFeed = onRequest(
 
     response.status(reply.status).send(reply.body);
   },
+);
+
+/**
+ * The web app's purchase of VidBento Pro through Stripe Checkout (see paywall/checkoutRequests.ts).
+ * Served at /api/checkout/* on the web app's site.
+ */
+export const checkout = onRequest(
+  { region: REGION, secrets: [stripeSecretKey] },
+  (request, response) => handleCheckoutRequest(request, response, stripeSecretKey.value()),
+);
+
+/**
+ * Stripe's events about Pro purchases, refunds and disputes (see paywall/stripeWebhook.ts).
+ * Served at https://api.vidbento.com/stripe-webhook through Firebase Hosting.
+ */
+export const stripeWebhook = onRequest(
+  { region: REGION, secrets: [stripeSecretKey, stripeWebhookSecret] },
+  (request, response) =>
+    handleStripeWebhook(request, response, {
+      secretKey: stripeSecretKey.value(),
+      webhookSecret: stripeWebhookSecret.value(),
+    }),
 );

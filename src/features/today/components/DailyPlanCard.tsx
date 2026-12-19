@@ -17,6 +17,7 @@ type DailyPlanCardProps = {
   budgetChoicesMinutes: readonly number[];
   budgetMinutes: number;
   onSelectBudget: (minutes: number) => void;
+  isBudgetLocked: (minutes: number) => boolean;
 };
 
 /** The plan's total time, its topics, how much was already watched, and the budget choice. */
@@ -26,6 +27,7 @@ export function DailyPlanCard({
   budgetChoicesMinutes,
   budgetMinutes,
   onSelectBudget,
+  isBudgetLocked,
 }: DailyPlanCardProps) {
   const { t } = useTranslation();
   const { plannedLabel, watchedFraction, videoSummary, progressText } = usePlanSummary(
@@ -57,6 +59,7 @@ export function DailyPlanCard({
           choicesMinutes={budgetChoicesMinutes}
           selectedMinutes={budgetMinutes}
           onSelect={onSelectBudget}
+          isLocked={isBudgetLocked}
         />
       </View>
 

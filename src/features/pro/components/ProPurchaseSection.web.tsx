@@ -7,6 +7,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { colors, spacing } from '@/theme/colors';
 
 import { CheckoutError, confirmCheckout, startCheckout } from '../checkoutApi';
+import { useWideProLayout } from '../useWideProLayout';
 
 type PurchaseState =
   | { kind: 'idle' }
@@ -23,6 +24,7 @@ type PurchaseState =
  */
 export function ProPurchaseSection() {
   const { t } = useTranslation();
+  const isWide = useWideProLayout();
   const { checkout: returnedSessionId } = useLocalSearchParams<{ checkout?: string }>();
   const [state, setState] = useState<PurchaseState>(
     returnedSessionId ? { kind: 'confirming' } : { kind: 'idle' },
@@ -73,11 +75,14 @@ export function ProPurchaseSection() {
       {state.kind === 'confirming' ? <Text style={styles.text}>{t('pro.confirming')}</Text> : null}
       {state.kind === 'pending' ? <Text style={styles.text}>{t('pro.paymentPending')}</Text> : null}
       {state.kind === 'failed' ? <Text style={styles.problem}>{state.message}</Text> : null}
-      <Text style={styles.text}>{t('pro.oneTime')}</Text>
+      <Text style={isWide ? styles.offer : styles.text}>
+        {isWide ? t('pro.lifetimeOffer') : t('pro.oneTime')}
+      </Text>
       <PrimaryButton
         label={state.kind === 'opening' ? t('pro.buying') : t('pro.buy')}
         isLoading={state.kind === 'opening' || state.kind === 'confirming'}
         onPress={buy}
+        style={isWide ? styles.wideButton : undefined}
       />
     </View>
   );
@@ -91,6 +96,16 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 15,
     lineHeight: 21,
+  },
+  offer: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '600',
+    lineHeight: 21,
+  },
+  // As wide as its label needs, instead of the whole column.
+  wideButton: {
+    alignSelf: 'flex-start',
   },
   success: {
     color: colors.accent,

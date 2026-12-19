@@ -29,9 +29,37 @@
     "sync": "Sync between your phone, TV and the web",
     "tv": "The Google TV app"
   },
+  "featureCards": {
+    "topics": {
+      "title": "Unlimited topics",
+      "detail": "Every channel, sorted your way"
+    },
+    "lists": {
+      "title": "Unlimited lists",
+      "detail": "One for every kind of video"
+    },
+    "selection": {
+      "title": "Every selection length",
+      "detail": "As short or as long as you like"
+    },
+    "playlists": {
+      "title": "YouTube playlists",
+      "detail": "Save videos straight to YouTube"
+    },
+    "sync": {
+      "title": "Sync everywhere",
+      "detail": "Same on phone, TV and web"
+    },
+    "tv": {
+      "title": "Google TV app",
+      "detail": "Your topics on the big screen"
+    }
+  },
   "freeTitle": "Always free",
   "freeIncludes": "Watching videos, channel pages and search",
+  "alwaysFree": "Always free: watching videos, channel pages and search",
   "oneTime": "One payment, no subscription.",
+  "lifetimeOffer": "Lifetime, one payment, no subscription",
   "buy": "Get VidBento Pro",
   "buying": "Opening the payment page…",
   "buyFailed": "Couldn't open the payment page. Please try again.",

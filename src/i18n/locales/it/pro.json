@@ -31,9 +31,37 @@
     "sync": "Sincronizzazione tra telefono, TV e web",
     "tv": "L'app per Google TV"
   },
+  "featureCards": {
+    "topics": {
+      "title": "Temi illimitati",
+      "detail": "Ogni canale al suo posto"
+    },
+    "lists": {
+      "title": "Liste illimitate",
+      "detail": "Una per ogni tipo di video"
+    },
+    "selection": {
+      "title": "Ogni durata",
+      "detail": "Breve o lunga, come vuoi"
+    },
+    "playlists": {
+      "title": "Playlist di YouTube",
+      "detail": "Salva i video su YouTube"
+    },
+    "sync": {
+      "title": "Sincronizzazione",
+      "detail": "Uguale su telefono, TV e web"
+    },
+    "tv": {
+      "title": "App per Google TV",
+      "detail": "I tuoi temi in grande"
+    }
+  },
   "freeTitle": "Sempre gratis",
   "freeIncludes": "Guardare i video, le pagine dei canali e la ricerca",
+  "alwaysFree": "Sempre gratis: guardare i video, le pagine dei canali e la ricerca",
   "oneTime": "Un solo pagamento, nessun abbonamento.",
+  "lifetimeOffer": "Per sempre, un solo pagamento, nessun abbonamento",
   "buy": "Ottieni VidBento Pro",
   "buying": "Apertura della pagina di pagamento…",
   "buyFailed": "Impossibile aprire la pagina di pagamento. Riprova.",

@@ -11,12 +11,19 @@ import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
 import { ProFeatureList } from '../components/ProFeatureList';
 import { ProPurchaseSection } from '../components/ProPurchaseSection';
 import { useProStatus } from '../useProStatus';
+import { useWideProLayout } from '../useWideProLayout';
+import { ProDesktopView } from './ProDesktopView';
 
 /**
  * VidBento Pro on phones and the web: the account's plan, what Pro unlocks and what stays free,
  * then the purchase section, which on the web sells Pro and elsewhere says where it is sold.
+ * A wide browser window gets its own two-column page.
  */
 export function ProScreen() {
+  return useWideProLayout() ? <ProDesktopView /> : <ProPhoneView />;
+}
+
+function ProPhoneView() {
   const { t } = useTranslation();
   const status = useProStatus();
   const readingPadding = useDesktopReadingPadding();

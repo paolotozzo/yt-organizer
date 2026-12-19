@@ -31,9 +31,37 @@
     "sync": "Sincronización entre tu móvil, la TV y la web",
     "tv": "La app para Google TV"
   },
+  "featureCards": {
+    "topics": {
+      "title": "Temas ilimitados",
+      "detail": "Cada canal en su sitio"
+    },
+    "lists": {
+      "title": "Listas ilimitadas",
+      "detail": "Una para cada tipo de vídeo"
+    },
+    "selection": {
+      "title": "Cualquier duración",
+      "detail": "Corta o larga, como quieras"
+    },
+    "playlists": {
+      "title": "Listas de YouTube",
+      "detail": "Guarda vídeos en YouTube"
+    },
+    "sync": {
+      "title": "Sincronización total",
+      "detail": "Igual en móvil, TV y web"
+    },
+    "tv": {
+      "title": "App para Google TV",
+      "detail": "Tus temas en pantalla grande"
+    }
+  },
   "freeTitle": "Siempre gratis",
   "freeIncludes": "Ver vídeos, las páginas de los canales y la búsqueda",
+  "alwaysFree": "Siempre gratis: ver vídeos, las páginas de los canales y la búsqueda",
   "oneTime": "Un solo pago, sin suscripción.",
+  "lifetimeOffer": "Para siempre, un solo pago, sin suscripción",
   "buy": "Consigue VidBento Pro",
   "buying": "Abriendo la página de pago…",
   "buyFailed": "No se pudo abrir la página de pago. Inténtalo de nuevo.",

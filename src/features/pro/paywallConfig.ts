@@ -11,7 +11,7 @@ export type PaywallConfig = {
   trialDays: number;
   /** Active topics on Free; the others stay saved but locked. */
   freeTopicLimit: number;
-  /** Free accounts may change their active topics once per this many days. */
+  /** Used by the Firestore rules only; the apps offer no way to change the active topics. */
   activeTopicSwapDays: number;
   /** Editable lists on Free; the others stay readable. */
   freeListLimit: number;

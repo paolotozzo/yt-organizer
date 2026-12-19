@@ -6,7 +6,6 @@ import {
   computeUnconfirmedAccess,
   countTrialDaysLeft,
   findEditableListIds,
-  findNextTopicChangeAt,
   resolveTopicAccess,
   UNCONFIRMED_ACCESS_MS,
   type ServerAnswer,
@@ -108,19 +107,6 @@ describe('resolveTopicAccess', () => {
   it('never keeps more topics than the limit', () => {
     const choice = { folderIds: ['a', 'b', 'c'], chosenByPerson: true, changedAt: NOW };
     expect(resolveTopicAccess(folders, choice, 2, false).activeFolderIds.size).toBe(2);
-  });
-});
-
-describe('findNextTopicChangeAt', () => {
-  it('lets the app’s own first pick be changed at once', () => {
-    expect(findNextTopicChangeAt({ folderIds: [], chosenByPerson: false, changedAt: NOW }, 7, NOW))
-      .toBeNull();
-  });
-
-  it('waits swapDays after the person’s last change', () => {
-    const choice = { folderIds: [], chosenByPerson: true, changedAt: NOW - DAY };
-    expect(findNextTopicChangeAt(choice, 7, NOW)).toBe(NOW + 6 * DAY);
-    expect(findNextTopicChangeAt(choice, 7, NOW + 6 * DAY)).toBeNull();
   });
 });
 

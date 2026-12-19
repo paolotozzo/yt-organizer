@@ -7,8 +7,8 @@ entitlement, so a purchase on the web unlocks the phone and TV apps of the same 
 ## Plans
 
 - **Trial**: every feature for `trialDays` from the account's first sign-in on any device.
-- **Free**: `freeTopicLimit` active topics (the others stay saved but locked, and the active ones
-  can change once per `activeTopicSwapDays`), `freeListLimit` editable lists (the others are
+- **Free**: `freeTopicLimit` active topics (the first ones in the account's order when the
+  trial ends; the others stay saved but locked, and the apps offer no way to swap them), `freeListLimit` editable lists (the others are
   read-only), Your selection only in `freeSelectionBudgets`, no New selection, no saving to
   YouTube playlists, no sync, no TV app. Watching videos is free in every plan (YouTube API
   policy III.F.3.a). Nothing is ever deleted when an account drops to Free.
@@ -33,7 +33,7 @@ Fields of `config/paywall` (a missing field uses the default; see
 | `paywallEnabled` | `true` | Off: every feature for everyone |
 | `trialDays` | `7` | Trial length; applies to running trials too |
 | `freeTopicLimit` | `2` | Active topics on Free |
-| `activeTopicSwapDays` | `7` | Days between changes of the active topics on Free |
+| `activeTopicSwapDays` | `7` | Days between changes of the active topics that the rules accept on Free; the apps no longer offer it |
 | `freeListLimit` | `1` | Editable lists on Free |
 | `freeSelectionBudgets` | `[30]` | Your selection lengths (minutes) on Free |
 | `offlineGraceDays` | `30` | How long a device trusts its last known Pro status offline |

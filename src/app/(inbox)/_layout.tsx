@@ -5,6 +5,7 @@ import { ChannelInboxProvider } from '@/features/inbox/ChannelInboxProvider';
 import { WatchProgressProvider } from '@/features/player/WatchProgressProvider';
 import { DesktopShell } from '@/features/navigation/DesktopShell';
 import { WatchQueueProvider } from '@/features/player/WatchQueueProvider';
+import { LockedTopicDialogProvider } from '@/features/pro/components/LockedTopicDialog';
 import { ProGate } from '@/features/pro/components/ProGate';
 import { ProAccessProvider } from '@/features/pro/ProAccessProvider';
 import { AccountPreferencesProvider } from '@/features/preferences/AccountPreferencesProvider';
@@ -53,16 +54,18 @@ export default function InboxLayout() {
                       <WatchProgressProvider userId={session.user.id}>
                         <WatchQueueProvider>
                           <HideShortsProvider>
-                            <DesktopShell>
-                              <ProGate>
-                                <Stack
-                                  screenOptions={{
-                                    headerShown: false,
-                                    contentStyle: { backgroundColor: colors.background },
-                                  }}
-                                />
-                              </ProGate>
-                            </DesktopShell>
+                            <LockedTopicDialogProvider>
+                              <DesktopShell>
+                                <ProGate>
+                                  <Stack
+                                    screenOptions={{
+                                      headerShown: false,
+                                      contentStyle: { backgroundColor: colors.background },
+                                    }}
+                                  />
+                                </ProGate>
+                              </DesktopShell>
+                            </LockedTopicDialogProvider>
                           </HideShortsProvider>
                         </WatchQueueProvider>
                       </WatchProgressProvider>

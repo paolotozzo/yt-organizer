@@ -56,22 +56,13 @@
   "lockedTopics": {
     "title": "Locked on Free",
     "detail_one": "{{count}} topic stays saved and comes back with Pro.",
-    "detail_other": "{{count}} topics stay saved and come back with Pro.",
-    "change": "Change active topics",
-    "nextChange": "You can change them again on {{date}}."
-  },
-  "chooseTopics": {
-    "title": "Choose your active topics",
-    "detail_one": "The Free plan keeps {{count}} topic active. You can change it once every {{days}} days.",
-    "detail_other": "The Free plan keeps {{count}} topics active. You can change them once every {{days}} days.",
-    "save": "Save",
-    "tooSoon": "Your active topics changed recently. Please try again later.",
-    "failed": "Couldn't save your active topics. Please try again."
+    "detail_other": "{{count}} topics stay saved and come back with Pro."
   },
   "lockedLabel": "Locked",
   "lockedTopic": {
     "title": "\"{{topic}}\" is locked",
-    "message": "The Free plan keeps a few topics active. This one is saved as you left it. Change your active topics, or unlock them all with VidBento Pro."
+    "message_one": "The Free plan includes {{count}} topic. This one is saved with all its channels, and opens again with VidBento Pro.",
+    "message_other": "The Free plan includes {{count}} topics. This one is saved with all its channels, and opens again with VidBento Pro."
   },
   "trialNotice": {
     "endsSoon": {

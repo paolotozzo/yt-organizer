@@ -61,23 +61,14 @@
     "title": "Bloqueados en el plan gratuito",
     "detail_one": "{{count}} tema sigue guardado y vuelve con Pro.",
     "detail_many": "{{count}} temas siguen guardados y vuelven con Pro.",
-    "detail_other": "{{count}} temas siguen guardados y vuelven con Pro.",
-    "change": "Cambiar temas activos",
-    "nextChange": "Podrás cambiarlos de nuevo el {{date}}."
-  },
-  "chooseTopics": {
-    "title": "Elige tus temas activos",
-    "detail_one": "El plan gratuito mantiene {{count}} tema activo. Puedes cambiarlo una vez cada {{days}} días.",
-    "detail_many": "El plan gratuito mantiene {{count}} temas activos. Puedes cambiarlos una vez cada {{days}} días.",
-    "detail_other": "El plan gratuito mantiene {{count}} temas activos. Puedes cambiarlos una vez cada {{days}} días.",
-    "save": "Guardar",
-    "tooSoon": "Tus temas activos cambiaron hace poco. Inténtalo más adelante.",
-    "failed": "No se pudieron guardar tus temas activos. Inténtalo de nuevo."
+    "detail_other": "{{count}} temas siguen guardados y vuelven con Pro."
   },
   "lockedLabel": "Bloqueado",
   "lockedTopic": {
     "title": "\"{{topic}}\" está bloqueado",
-    "message": "El plan gratuito mantiene activos solo algunos temas. Este sigue guardado tal como lo dejaste. Cambia tus temas activos o desbloquéalos todos con VidBento Pro."
+    "message_one": "El plan gratuito incluye {{count}} tema. Este sigue guardado con todos sus canales y vuelve a abrirse con VidBento Pro.",
+    "message_many": "El plan gratuito incluye {{count}} temas. Este sigue guardado con todos sus canales y vuelve a abrirse con VidBento Pro.",
+    "message_other": "El plan gratuito incluye {{count}} temas. Este sigue guardado con todos sus canales y vuelve a abrirse con VidBento Pro."
   },
   "trialNotice": {
     "endsSoon": {

@@ -61,23 +61,14 @@
     "title": "Bloccati nel piano gratuito",
     "detail_one": "{{count}} tema resta salvato e torna con Pro.",
     "detail_many": "{{count}} temi restano salvati e tornano con Pro.",
-    "detail_other": "{{count}} temi restano salvati e tornano con Pro.",
-    "change": "Cambia temi attivi",
-    "nextChange": "Potrai cambiarli di nuovo il {{date}}."
-  },
-  "chooseTopics": {
-    "title": "Scegli i temi attivi",
-    "detail_one": "Il piano gratuito tiene attivo {{count}} tema. Puoi cambiarlo una volta ogni {{days}} giorni.",
-    "detail_many": "Il piano gratuito tiene attivi {{count}} temi. Puoi cambiarli una volta ogni {{days}} giorni.",
-    "detail_other": "Il piano gratuito tiene attivi {{count}} temi. Puoi cambiarli una volta ogni {{days}} giorni.",
-    "save": "Salva",
-    "tooSoon": "I tuoi temi attivi sono cambiati da poco. Riprova più avanti.",
-    "failed": "Impossibile salvare i temi attivi. Riprova."
+    "detail_other": "{{count}} temi restano salvati e tornano con Pro."
   },
   "lockedLabel": "Bloccato",
   "lockedTopic": {
     "title": "\"{{topic}}\" è bloccato",
-    "message": "Il piano gratuito tiene attivi solo alcuni temi. Questo resta salvato così com'era. Cambia i temi attivi oppure sbloccali tutti con VidBento Pro."
+    "message_one": "Il piano gratuito include {{count}} tema. Questo resta salvato con tutti i suoi canali e torna disponibile con VidBento Pro.",
+    "message_many": "Il piano gratuito include {{count}} temi. Questo resta salvato con tutti i suoi canali e torna disponibile con VidBento Pro.",
+    "message_other": "Il piano gratuito include {{count}} temi. Questo resta salvato con tutti i suoi canali e torna disponibile con VidBento Pro."
   },
   "trialNotice": {
     "endsSoon": {

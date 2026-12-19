@@ -17,7 +17,7 @@ import {
 } from '@/features/folders/folderLibrary';
 import { recordTopicChannelsChecked } from '@/features/folders/topicChannelRetention';
 import { usePersistedFolderLibrary } from '@/features/folders/usePersistedFolderLibrary';
-import { findNextTopicChangeAt, resolveTopicAccess } from '@/features/pro/proAccess';
+import { resolveTopicAccess } from '@/features/pro/proAccess';
 import { useProAccess } from '@/features/pro/ProAccessProvider';
 import { findLockedFolders, keepActiveFolders, toStoredMove } from '@/features/pro/topicLocks';
 import { i18n } from '@/i18n/i18n';
@@ -36,7 +36,6 @@ import { clearCachedYoutubeData, readCachedEntry } from '@/features/youtube/yout
 import type { YoutubeResourceProblem } from '@/features/youtube/youtubeResource';
 import { useYoutubeResourceStore } from '@/features/youtube/YoutubeResourcesProvider';
 import { generateLocalId } from '@/utils/generateLocalId';
-import { useCurrentTime } from '@/utils/useCurrentTime';
 
 import { useTopicFeedPreload } from './useTopicFeedPreload';
 import { useUnusedChannelFeedCleanup } from './useUnusedChannelFeedCleanup';
@@ -67,10 +66,6 @@ type ChannelInboxContextValue = {
   lockedFolders: TopicFolder[];
   /** False on Free at the topic limit; creating one more needs Pro. */
   canCreateFolder: boolean;
-  /** On Free, when the active topics may next change; null when they may now. */
-  nextActiveTopicChangeAt: number | null;
-  /** On Free, makes these the active topics; rejects when they changed too recently. */
-  chooseActiveFolders: (folderIds: string[]) => Promise<void>;
   createFolder: (proposedName: string) => FolderNameResult;
   renameFolder: (folderId: string, proposedName: string) => FolderNameResult;
   deleteFolder: (folderId: string) => void;
@@ -104,8 +99,7 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
   const { getAccessToken } = useAuth();
   const subscriptions = useSubscribedChannels(getAccessToken);
   const { library: storedLibrary, isLibraryLoaded, dispatch } = usePersistedFolderLibrary(userId);
-  const { library, lockedFolders, canCreateFolder, nextActiveTopicChangeAt, chooseActiveFolders } =
-    useTopicLocks(storedLibrary, isLibraryLoaded);
+  const { library, lockedFolders, canCreateFolder } = useTopicLocks(storedLibrary, isLibraryLoaded);
   const { config } = useProAccess();
   const isUnlocked = useMemo(() => {
     const lockedFolderIds = new Set(lockedFolders.map((folder) => folder.id));
@@ -239,8 +233,6 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
       library,
       lockedFolders,
       canCreateFolder,
-      nextActiveTopicChangeAt,
-      chooseActiveFolders,
       createFolder,
       renameFolder,
       ...folderActions,
@@ -256,8 +248,6 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
       library,
       lockedFolders,
       canCreateFolder,
-      nextActiveTopicChangeAt,
-      chooseActiveFolders,
       createFolder,
       renameFolder,
       folderActions,
@@ -275,7 +265,6 @@ export function ChannelInboxProvider({ userId, children }: ChannelInboxProviderP
  */
 function useTopicLocks(storedLibrary: FolderLibrary, isLibraryLoaded: boolean) {
   const { access, config, activeTopicChoice, saveActiveTopicChoice } = useProAccess();
-  const now = useCurrentTime();
   const folderIdsInOrder = useMemo(
     () => storedLibrary.folders.map((folder) => folder.id),
     [storedLibrary.folders],
@@ -302,7 +291,7 @@ function useTopicLocks(storedLibrary: FolderLibrary, isLibraryLoaded: boolean) {
   const shouldSaveFirstPick = needsFirstPick && access.isConfirmed && isLibraryLoaded;
 
   // The app's own first pick goes to the account, so every device keeps the same topics and
-  // reordering can't rotate them. The person may replace it once, at any time.
+  // reordering can't rotate them. There is no way to swap them: the others need Pro.
   useEffect(() => {
     if (shouldSaveFirstPick) {
       saveActiveTopicChoice([...activeFolderIds], false).catch((error: unknown) =>
@@ -311,20 +300,11 @@ function useTopicLocks(storedLibrary: FolderLibrary, isLibraryLoaded: boolean) {
     }
   }, [activeFolderIds, saveActiveTopicChoice, shouldSaveFirstPick]);
 
-  const chooseActiveFolders = useCallback(
-    (folderIds: string[]) => saveActiveTopicChoice(folderIds, true),
-    [saveActiveTopicChoice],
-  );
-
   return {
     library,
     lockedFolders,
     canCreateFolder:
       access.hasFullAccess || storedLibrary.folders.length < config.freeTopicLimit,
-    nextActiveTopicChangeAt: access.hasFullAccess
-      ? null
-      : findNextTopicChangeAt(activeTopicChoice, config.activeTopicSwapDays, now),
-    chooseActiveFolders,
   };
 }
 

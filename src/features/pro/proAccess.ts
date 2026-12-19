@@ -91,7 +91,7 @@ export function countTrialDaysLeft(trialEndsAt: number, now: number, trialDays: 
 /** A Free account's choice of active topics, at activeTopics/{uid}. */
 export type ActiveTopicChoice = {
   folderIds: string[];
-  /** False while it is the app's own first pick, which the person may replace at once. */
+  /** True only for choices made before the apps stopped offering to swap topics. */
   chosenByPerson: boolean;
   /** Null while the device's write waits for the server's time. */
   changedAt: number | null;
@@ -140,21 +140,6 @@ export function resolveTopicAccess(
     lockedFolderIds: new Set(folderIdsInOrder.filter((folderId) => !activeFolderIds.has(folderId))),
     needsFirstPick: choice === null,
   };
-}
-
-/** When a Free account may next change its active topics; null when it may now. */
-export function findNextTopicChangeAt(
-  choice: ActiveTopicChoice | null,
-  swapDays: number,
-  now: number,
-): number | null {
-  if (!choice?.chosenByPerson) {
-    return null;
-  }
-
-  const changedAt = choice.changedAt ?? now;
-  const nextChangeAt = changedAt + swapDays * DAY_MS;
-  return nextChangeAt > now ? nextChangeAt : null;
 }
 
 /** On Free, the first lists stay editable; the later ones become read-only. */

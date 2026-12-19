@@ -16,7 +16,7 @@ import {
   type ChannelFilter,
 } from '@/features/inbox/channelFilter';
 import { useDesktopLayout } from '@/features/layout/desktopLayout';
-import { explainLockedTopic } from '@/features/pro/explainLockedTopic';
+import { useExplainLockedTopic } from '@/features/pro/components/LockedTopicDialog';
 import { colors, spacing } from '@/theme/colors';
 import { isHovered } from '@/utils/pressableState';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +56,7 @@ function TopicPillRow({
   onCreateFolder,
 }: TopicPillsProps) {
   const { t } = useTranslation();
+  const explainLockedTopic = useExplainLockedTopic();
   return (
     <View style={styles.container}>
       <FilterPillRow accessibilityLabel={t('navigation.topics')} contentContainerStyle={styles.rowClearOfButton}>
@@ -139,6 +140,7 @@ function TopicDropdown({
   onCreateFolder,
 }: TopicPillsProps) {
   const { t } = useTranslation();
+  const explainLockedTopic = useExplainLockedTopic();
   const { library, subscribedChannels } = useChannelInbox();
   const options = useMemo<DropdownOption<string>[]>(() => {
     const channelCountByFolderId = countChannelsPerFolder(library, subscribedChannels);

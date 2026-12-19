@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetOption } from '@/components/SheetOption';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
-import { explainLockedTopic } from '@/features/pro/explainLockedTopic';
+import { useExplainLockedTopic } from '@/features/pro/components/LockedTopicDialog';
 import { spacing } from '@/theme/colors';
 
 import { TopicNameStep } from './NewTopicSheet';
@@ -30,6 +30,7 @@ type TopicMenuSheetProps = {
 export function TopicMenuSheet({ isVisible, onClose }: TopicMenuSheetProps) {
   const { t } = useTranslation();
   const { library, lockedFolders } = useChannelInbox();
+  const explainLockedTopic = useExplainLockedTopic();
   const [step, setStep] = useState<TopicMenuStep>({ kind: 'menu' });
 
   function close() {

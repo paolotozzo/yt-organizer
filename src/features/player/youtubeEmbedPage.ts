@@ -62,6 +62,8 @@ type EmbedPageOptions = {
   showsYoutubeControls?: boolean;
   /** True embeds from the privacy-enhanced host, without tracking, as Made for Kids videos need. */
   isPrivacyEnhanced: boolean;
+  /** True starts the video without sound, as browsers allow only muted videos to play unasked. */
+  isMuted?: boolean;
 };
 
 export function buildEmbedPageHtml({
@@ -70,6 +72,7 @@ export function buildEmbedPageHtml({
   origin,
   showsYoutubeControls = true,
   isPrivacyEnhanced,
+  isMuted = false,
 }: EmbedPageOptions): string {
   const playerOptions = {
     ...(isPrivacyEnhanced ? { host: PRIVACY_ENHANCED_PLAYER_HOST } : {}),
@@ -78,6 +81,7 @@ export function buildEmbedPageHtml({
       autoplay: 1,
       playsinline: 1,
       controls: showsYoutubeControls ? 1 : 0,
+      mute: isMuted ? 1 : 0,
       start: Math.floor(startSeconds),
       // Suggestions at the end come from the same channel only.
       rel: 0,
@@ -263,6 +267,22 @@ export function buildEmbedPageHtml({
         languageCode: choice ? choice.languageCode : null,
       };
       reportSubtitles();
+    },
+    setMuted: function (isMuted) {
+      if (player && player.mute && player.unMute) {
+        if (isMuted) {
+          player.mute();
+        } else {
+          player.unMute();
+        }
+      }
+    },
+    // Answers at once, for the web app, whose page shares the app's window and can be asked.
+    getPlaybackPosition: function () {
+      if (!player || !player.getCurrentTime || !player.getDuration) {
+        return null;
+      }
+      return { positionSeconds: player.getCurrentTime(), durationSeconds: player.getDuration() };
     },
     reportSubtitles: reportSubtitles,
     reportProgress: reportProgress,

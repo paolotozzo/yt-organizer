@@ -1,10 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Image } from 'expo-image';
-import { memo } from 'react';
+import { memo, useRef, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CARD_GRID_CARD_PADDING } from '@/components/CardGrid';
 import { IconButton, type IconName } from '@/components/IconButton';
+import { useVideoHoverPreview } from '@/features/player/components/VideoHoverPreview';
 import { WatchProgressBar } from '@/features/player/components/WatchProgressBar';
 import { colors, spacing } from '@/theme/colors';
 import { isHovered } from '@/utils/pressableState';
@@ -34,7 +35,8 @@ type VideoTileProps = {
 
 /**
  * A video as a card in the web app's desktop layout: its thumbnail with how much was watched,
- * and its title and details below. Made for a CardGrid, several to a row.
+ * and its title and details below. Made for a CardGrid, several to a row. Resting the mouse on
+ * it plays a preview (see VideoHoverPreview).
  */
 export const VideoTile = memo(function VideoTile({
   videoId,
@@ -47,12 +49,20 @@ export const VideoTile = memo(function VideoTile({
   onPress,
   action,
 }: VideoTileProps) {
+  const thumbnailRef = useRef<ComponentRef<typeof View>>(null);
+  const preview = useVideoHoverPreview(
+    { videoId, title, details, onOpen: onPress },
+    thumbnailRef,
+  );
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={[title, details].filter(Boolean).join('. ')}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
+      onHoverIn={preview.onHoverIn}
+      onHoverOut={preview.onHoverOut}
       style={(state) => [
         styles.tile,
         isWatched && styles.watchedTile,
@@ -60,7 +70,7 @@ export const VideoTile = memo(function VideoTile({
         state.pressed && styles.pressedTile,
       ]}
     >
-      <View style={styles.thumbnailContainer}>
+      <View ref={thumbnailRef} style={styles.thumbnailContainer}>
         {thumbnailUrl ? (
           <Image
             source={{ uri: thumbnailUrl }}

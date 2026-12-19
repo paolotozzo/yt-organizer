@@ -1,10 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Image } from 'expo-image';
-import { memo } from 'react';
+import { memo, useRef, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { IconButton, type IconName } from '@/components/IconButton';
+import { useVideoHoverPreview } from '@/features/player/components/VideoHoverPreview';
 import { WatchProgressBar } from '@/features/player/components/WatchProgressBar';
 import { formatTimeAgo } from '@/features/sorting/formatRelativeTime';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
@@ -46,15 +47,36 @@ export const VideoCard = memo(function VideoCard({
   action,
   isGridCell = false,
 }: VideoCardProps) {
+  // Only the desktop grid previews videos; an upcoming premiere has nothing to play yet.
+  const canPreview =
+    isGridCell && video.isEmbeddable !== false && video.liveStatus !== 'upcoming';
+  const thumbnailRef = useRef<ComponentRef<typeof View>>(null);
+  const preview = useVideoHoverPreview(
+    canPreview
+      ? {
+          videoId: video.videoId,
+          title: video.title,
+          details: channel.title,
+          onOpen: () => onPress(video),
+        }
+      : null,
+    thumbnailRef,
+  );
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={video.title}
       accessibilityHint={i18n.t('videos.playHint')}
       onPress={() => onPress(video)}
+      onHoverIn={preview.onHoverIn}
+      onHoverOut={preview.onHoverOut}
       style={({ pressed }) => [styles.card, pressed && styles.pressedCard]}
     >
-      <View style={[styles.thumbnailContainer, isGridCell && styles.gridThumbnailContainer]}>
+      <View
+        ref={thumbnailRef}
+        style={[styles.thumbnailContainer, isGridCell && styles.gridThumbnailContainer]}
+      >
         {video.thumbnailUrl ? (
           <Image
             source={{ uri: video.thumbnailUrl }}

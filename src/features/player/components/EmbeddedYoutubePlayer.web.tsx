@@ -8,7 +8,15 @@ import {
 } from 'react';
 import { View } from 'react-native';
 
-import { buildEmbedPageHtml, parseEmbedPageMessage } from '@/features/player/youtubeEmbedPage';
+import { parseEmbedPageMessage } from '@/features/player/youtubeEmbedPage';
+import {
+  buildFramePageHtml,
+  FRAME_ELEMENT_STYLE,
+  FRAME_PERMISSIONS,
+  getPlayerPageCommands,
+  readFramePageMessage,
+  type PlayerPageCommands,
+} from '@/features/player/youtubeFramePage';
 
 import {
   dispatchPageMessage,
@@ -21,45 +29,6 @@ export type {
   EmbeddedYoutubePlayerHandle,
   PlayerStatus,
 } from './embeddedYoutubePlayerContract';
-
-/** The commands the player page offers on `window.vidBentoPlayer` (see youtubeEmbedPage.ts). */
-type PlayerPageCommands = {
-  pause: () => void;
-  togglePlayback: () => void;
-  seekTo: (seconds: number) => void;
-  seekBy: (seconds: number) => void;
-  setPlaybackRate: (rate: number) => void;
-  loadVideo: (videoId: string, startSeconds: number) => void;
-  reportStatus: () => void;
-  reportSubtitles: () => void;
-  setSubtitles: (choice: unknown) => void;
-};
-
-type PlayerPageWindow = Window & { vidBentoPlayer?: PlayerPageCommands };
-
-/**
- * Tag on the page's messages, so the app tells them from YouTube's own, which reach the same
- * window from the player's frame inside the page.
- */
-const PAGE_MESSAGE_SOURCE = 'vidbento-player-page';
-
-/**
- * The page the phone app loads in a WebView talks to the app through
- * `window.ReactNativeWebView`. On the web it runs in an iframe of the app's own origin, and this
- * stand-in passes its messages to the app window instead.
- */
-const MESSAGE_BRIDGE_SCRIPT = `<script>
-  window.ReactNativeWebView = {
-    postMessage: function (data) {
-      window.parent.postMessage({ source: '${PAGE_MESSAGE_SOURCE}', data: data }, window.origin);
-    },
-  };
-</script>`;
-
-/** The page for an iframe: the phone app's player page with the message bridge in front. */
-function buildFramePageHtml(options: Parameters<typeof buildEmbedPageHtml>[0]): string {
-  return buildEmbedPageHtml(options).replace('<body>', `<body>\n${MESSAGE_BRIDGE_SCRIPT}`);
-}
 
 /**
  * The web version of the embedded player: YouTube's own IFrame player, unmodified, in a 16:9
@@ -118,10 +87,10 @@ function YoutubePlayerFrame({
 
   /** Runs a command once the page has set up its player; earlier commands are dropped. */
   const runInPage = useCallback((command: (player: PlayerPageCommands) => void) => {
-    const pageWindow = frameRef.current?.contentWindow as PlayerPageWindow | null | undefined;
+    const commands = getPlayerPageCommands(frameRef.current);
 
-    if (pageWindow?.vidBentoPlayer) {
-      command(pageWindow.vidBentoPlayer);
+    if (commands) {
+      command(commands);
     }
   }, []);
 
@@ -154,16 +123,8 @@ function YoutubePlayerFrame({
 
   useEffect(() => {
     function handleWindowMessage(event: MessageEvent) {
-      const isFromThisPage =
-        event.source === frameRef.current?.contentWindow &&
-        event.origin === window.location.origin &&
-        isPageMessage(event.data);
-
-      if (!isFromThisPage) {
-        return;
-      }
-
-      const message = parseEmbedPageMessage(event.data.data);
+      const pageMessage = readFramePageMessage(event, frameRef.current);
+      const message = pageMessage === null ? null : parseEmbedPageMessage(pageMessage);
 
       if (message) {
         dispatchPageMessage(message, { onProgress, onEnded, onError, onStatus, onSubtitles });
@@ -182,26 +143,10 @@ function YoutubePlayerFrame({
         ref: frameRef,
         srcDoc: pageHtml,
         title: 'YouTube video player',
-        allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture',
+        allow: FRAME_PERMISSIONS,
         allowFullScreen: true,
         style: FRAME_ELEMENT_STYLE,
       })}
     </View>
   );
 }
-
-function isPageMessage(data: unknown): data is { source: string; data: string } {
-  return (
-    typeof data === 'object' &&
-    data !== null &&
-    (data as { source?: unknown }).source === PAGE_MESSAGE_SOURCE &&
-    typeof (data as { data?: unknown }).data === 'string'
-  );
-}
-
-const FRAME_ELEMENT_STYLE = {
-  width: '100%',
-  height: '100%',
-  border: 'none',
-  display: 'block',
-} as const;

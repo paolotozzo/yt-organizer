@@ -10,5 +10,10 @@
   "viewCount_other": "{{count}} visualizzazioni",
   "loading": "Caricamento dei video…",
   "loadingMore": "Caricamento di altri video…",
-  "createAndSave": "Crea e salva"
+  "createAndSave": "Crea e salva",
+  "previewOpen": "Guarda {{title}}",
+  "previewOpenHint": "Apre il video dal punto raggiunto dall'anteprima",
+  "previewMute": "Disattiva l'audio dell'anteprima",
+  "previewUnmute": "Attiva l'audio dell'anteprima",
+  "previewWatch": "Guarda"
 }

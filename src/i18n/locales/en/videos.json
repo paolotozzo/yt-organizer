@@ -9,5 +9,10 @@
   "viewCount_other": "{{count}} views",
   "loading": "Loading videos…",
   "loadingMore": "Loading more videos…",
-  "createAndSave": "Create and save"
+  "createAndSave": "Create and save",
+  "previewOpen": "Watch {{title}}",
+  "previewOpenHint": "Opens the video where the preview got to",
+  "previewMute": "Mute the preview",
+  "previewUnmute": "Turn on the preview's sound",
+  "previewWatch": "Watch"
 }

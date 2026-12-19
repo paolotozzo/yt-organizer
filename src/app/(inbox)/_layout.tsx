@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { ChannelInboxProvider } from '@/features/inbox/ChannelInboxProvider';
 import { WatchProgressProvider } from '@/features/player/WatchProgressProvider';
 import { DesktopShell } from '@/features/navigation/DesktopShell';
+import { VideoHoverPreviewProvider } from '@/features/player/components/VideoHoverPreview';
 import { WatchQueueProvider } from '@/features/player/WatchQueueProvider';
 import { LockedTopicDialogProvider } from '@/features/pro/components/LockedTopicDialog';
 import { ProGate } from '@/features/pro/components/ProGate';
@@ -55,16 +56,18 @@ export default function InboxLayout() {
                         <WatchQueueProvider>
                           <HideShortsProvider>
                             <LockedTopicDialogProvider>
-                              <DesktopShell>
-                                <ProGate>
-                                  <Stack
-                                    screenOptions={{
-                                      headerShown: false,
-                                      contentStyle: { backgroundColor: colors.background },
-                                    }}
-                                  />
-                                </ProGate>
-                              </DesktopShell>
+                              <VideoHoverPreviewProvider>
+                                <DesktopShell>
+                                  <ProGate>
+                                    <Stack
+                                      screenOptions={{
+                                        headerShown: false,
+                                        contentStyle: { backgroundColor: colors.background },
+                                      }}
+                                    />
+                                  </ProGate>
+                                </DesktopShell>
+                              </VideoHoverPreviewProvider>
                             </LockedTopicDialogProvider>
                           </HideShortsProvider>
                         </WatchQueueProvider>

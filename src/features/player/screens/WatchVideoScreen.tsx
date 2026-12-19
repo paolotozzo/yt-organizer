@@ -39,6 +39,7 @@ import { useFullVideoDescription } from '@/features/player/useFullVideoDescripti
 import { useRotationWhileFocused } from '@/features/player/useRotationWhileFocused';
 import { useUpNextCountdown } from '@/features/player/useUpNextCountdown';
 import { findCurrentChapterIndex, parseVideoChapters } from '@/features/player/videoChapters';
+import { readPreviewPosition } from '@/features/player/previewHandoff';
 import { getResumePositionSeconds } from '@/features/player/watchProgress';
 import { isEmbedRefusedError } from '@/features/player/youtubeEmbedPage';
 import { buildVideoUrl } from '@/features/videos/channelVideo';
@@ -136,7 +137,15 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
     [video.videoId],
   );
 
-  const startSeconds = getResumePositionSeconds(getLatestProgress(video.videoId));
+  // A video opened from its hover preview (web app) continues where the preview got to.
+  const [previewStart] = useState(() => {
+    const positionSeconds = readPreviewPosition(video.videoId);
+    return positionSeconds === null ? null : { videoId: video.videoId, positionSeconds };
+  });
+  const startSeconds =
+    previewStart?.videoId === video.videoId
+      ? previewStart.positionSeconds
+      : getResumePositionSeconds(getLatestProgress(video.videoId));
   const description = useFullVideoDescription(video);
   const chapters = useMemo(
     () => parseVideoChapters(description ?? '', video.durationSeconds),

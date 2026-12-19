@@ -1,15 +1,11 @@
-import { useMemo } from "react";
+import { useMemo } from 'react';
 
-import { useRemoteFlags } from "@/features/flags/RemoteFlagsProvider";
-import type { ChannelVideosByChannelId } from "@/features/topics/channelFeedStore";
-import { useChannelFeedVideos } from "@/features/topics/useChannelFeedVideos";
+import { useRemoteFlags } from '@/features/flags/RemoteFlagsProvider';
+import type { ChannelVideosByChannelId } from '@/features/topics/channelFeedStore';
+import { useChannelFeedVideos } from '@/features/topics/useChannelFeedVideos';
 
-import { useHideShortsSetting } from "./HideShortsProvider";
-import {
-  addLongVideos,
-  findShortsHeavyChannelIds,
-  mapLongVideoFeedIds,
-} from "./longVideoFeeds";
+import { useHideShortsSetting } from './HideShortsProvider';
+import { addLongVideos, findShortsHeavyChannelIds, mapLongVideoFeedIds } from './longVideoFeeds';
 
 const NO_FEED_IDS: readonly string[] = [];
 
@@ -30,17 +26,13 @@ export function useWithLongVideoFeeds(
   const longVideoFeedIdByChannelId = useMemo(
     () =>
       isEnabled
-        ? mapLongVideoFeedIds(
-            findShortsHeavyChannelIds(channelIds, videosByChannelId),
-          )
+        ? mapLongVideoFeedIds(findShortsHeavyChannelIds(channelIds, videosByChannelId))
         : new Map<string, string>(),
     [channelIds, isEnabled, videosByChannelId],
   );
   const longVideoFeedIds = useMemo(
     () =>
-      longVideoFeedIdByChannelId.size > 0
-        ? [...longVideoFeedIdByChannelId.values()]
-        : NO_FEED_IDS,
+      longVideoFeedIdByChannelId.size > 0 ? [...longVideoFeedIdByChannelId.values()] : NO_FEED_IDS,
     [longVideoFeedIdByChannelId],
   );
   const longVideoFeeds = useChannelFeedVideos(longVideoFeedIds);
@@ -52,10 +44,6 @@ export function useWithLongVideoFeeds(
         longVideoFeedIdByChannelId,
         longVideoFeeds.videosByChannelId,
       ),
-    [
-      longVideoFeedIdByChannelId,
-      longVideoFeeds.videosByChannelId,
-      videosByChannelId,
-    ],
+    [longVideoFeedIdByChannelId, longVideoFeeds.videosByChannelId, videosByChannelId],
   );
 }

@@ -30,11 +30,24 @@ async function readCachedChannelFeeds(
     const entry = entries.get(youtubeCacheEntryNames.channelFeedVideos(channelId));
 
     if (entry) {
-      cachedFeeds.set(channelId, entry);
+      const isOutdated = wasSavedBeforeShortsLinks(entry);
+      cachedFeeds.set(channelId, isOutdated ? { ...entry, storedAt: 0 } : entry);
     }
   }
 
   return cachedFeeds;
+}
+
+/**
+ * Whether the feed was saved before the app read which videos YouTube links as Shorts. Such a
+ * feed still shows, but counts as outdated, so it is read again at once and Hide Shorts can
+ * tell which channels post mostly Shorts (see longVideoFeeds.ts).
+ */
+export function wasSavedBeforeShortsLinks(entry: CachedEntry<ChannelVideo[]>): boolean {
+  return (
+    entry.value.length > 0 &&
+    entry.value.every((video) => typeof video.isLinkedAsShort !== 'boolean')
+  );
 }
 
 /** Where a user's channel feeds come from: the device cache, then YouTube's free feeds. */

@@ -3,7 +3,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { youtubeCacheEntryNames } from '@/features/youtube/freshnessPolicy';
 import { buildCacheKey } from '@/features/youtube/youtubeDataCacheKeys';
 
-import { findUnusedChannelFeedKeys } from './channelFeedVideosLoader';
+import { findUnusedChannelFeedKeys, wasSavedBeforeShortsLinks } from './channelFeedVideosLoader';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -37,5 +37,25 @@ describe('findUnusedChannelFeedKeys', () => {
     const storedKeys = [feedKey(USER_ID, 'UC_a'), feedKey(USER_ID, 'UC_b')];
 
     expect(findUnusedChannelFeedKeys(storedKeys, USER_ID, new Set())).toEqual(storedKeys);
+  });
+});
+
+describe('wasSavedBeforeShortsLinks', () => {
+  const video = {
+    videoId: 'video',
+    title: 'Video',
+    thumbnailUrl: null,
+    publishedAt: 1,
+    durationSeconds: null,
+    viewCount: null,
+    liveStatus: 'none' as const,
+  };
+
+  it('tells feeds saved before the Shorts links were read from those saved since', () => {
+    expect(wasSavedBeforeShortsLinks({ storedAt: 1, value: [video] })).toBe(true);
+    expect(
+      wasSavedBeforeShortsLinks({ storedAt: 1, value: [{ ...video, isLinkedAsShort: false }] }),
+    ).toBe(false);
+    expect(wasSavedBeforeShortsLinks({ storedAt: 1, value: [] })).toBe(false);
   });
 });

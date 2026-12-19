@@ -1,6 +1,6 @@
-import type { ChannelVideosByChannelId } from "@/features/topics/channelFeedStore";
-import type { ChannelVideo } from "@/features/videos/channelVideo";
-import { getLongVideosPlaylistId } from "@/features/youtube/uploadsPlaylist";
+import type { ChannelVideosByChannelId } from '@/features/topics/channelFeedStore';
+import type { ChannelVideo } from '@/features/videos/channelVideo';
+import { getLongVideosPlaylistId } from '@/features/youtube/uploadsPlaylist';
 
 /**
  * A channel's free feed only holds its 15 newest uploads. When most of them are Shorts, hiding
@@ -20,9 +20,7 @@ export function findShortsHeavyChannelIds(
 }
 
 /** The long-video feed of each channel that has one, keyed by channel id. */
-export function mapLongVideoFeedIds(
-  channelIds: readonly string[],
-): Map<string, string> {
+export function mapLongVideoFeedIds(channelIds: readonly string[]): Map<string, string> {
   const feedIdByChannelId = new Map<string, string>();
 
   for (const channelId of channelIds) {
@@ -55,10 +53,7 @@ export function addLongVideos(
     const longVideos = videosByFeedId.get(feedId);
 
     if (longVideos && longVideos.length > 0) {
-      combined.set(
-        channelId,
-        mergeNewestFirst(videosByChannelId.get(channelId) ?? [], longVideos),
-      );
+      combined.set(channelId, mergeNewestFirst(videosByChannelId.get(channelId) ?? [], longVideos));
     }
   }
 
@@ -77,7 +72,5 @@ function mergeNewestFirst(
     }
   }
 
-  return [...videosById.values()].sort(
-    (first, second) => second.publishedAt - first.publishedAt,
-  );
+  return [...videosById.values()].sort((first, second) => second.publishedAt - first.publishedAt);
 }

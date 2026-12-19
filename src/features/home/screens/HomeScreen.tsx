@@ -13,6 +13,7 @@ import { AccountMenuButton } from '@/features/home/components/AccountMenuButton'
 import { ContinueWatchingRow } from '@/features/home/components/ContinueWatchingRow';
 import { useContinueWatching } from '@/features/home/useContinueWatching';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
+import { useDesktopReadingPadding } from '@/features/layout/useDesktopReadingPadding';
 import { usePlayVideo, type QueuedVideo } from '@/features/player/WatchQueueProvider';
 import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
@@ -34,6 +35,9 @@ import { useTranslation } from 'react-i18next';
 
 /** Newest videos shown under each topic; "See all" opens the rest. */
 const LATEST_VIDEOS_PER_TOPIC = 3;
+
+/** Home's widest in the desktop layout: room for the plan card and longer video titles. */
+const DESKTOP_HOME_WIDTH = 1200;
 
 /**
  * Home, where the app opens: videos to continue, a random viewing plan that fits the time the user
@@ -75,6 +79,7 @@ function HomeBriefingView() {
   const { feeds, plan } = briefing;
   const now = useCurrentTime();
   const playFromList = usePlayFromList();
+  const readingPadding = useDesktopReadingPadding(DESKTOP_HOME_WIDTH);
 
   const planTopicNames = useMemo(
     () => getTopicNamesOfChannels(library, plan.items.map((item) => item.video.channelId)),
@@ -100,7 +105,7 @@ function HomeBriefingView() {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, readingPadding]}
         refreshControl={
           <AccentRefreshControl refreshing={feeds.isRefreshing} onRefresh={feeds.refresh} />
         }

@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { useCallback } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ListStatus } from '@/components/ListStatus';
@@ -11,6 +11,7 @@ import { useUnfinishedVideos, useWatchProgress } from '@/features/player/WatchPr
 import { usePlayVideo } from '@/features/player/WatchQueueProvider';
 import type { UnfinishedVideo } from '@/features/player/watchProgress';
 import { formatVideoCount } from '@/features/videos/components/SaveTargetOption';
+import { useDesktopReadingPadding } from '@/features/layout/useDesktopReadingPadding';
 import { colors, spacing } from '@/theme/colors';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
 import { useTranslation } from 'react-i18next';
@@ -36,12 +37,16 @@ export function ContinueWatchingScreen() {
     [removeFromContinueWatching],
   );
 
+  const readingPadding = useDesktopReadingPadding();
+
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <ScreenTopBar
-        title={t('yourList.continueWatching')}
-        subtitle={formatVideoCount(unfinishedVideos.length)}
-      />
+      <View style={readingPadding}>
+        <ScreenTopBar
+          title={t('yourList.continueWatching')}
+          subtitle={formatVideoCount(unfinishedVideos.length)}
+        />
+      </View>
       <FlashList
         data={unfinishedVideos}
         keyExtractor={({ video }) => video.videoId}
@@ -52,7 +57,7 @@ export function ContinueWatchingScreen() {
             onRemove={removeVideo}
           />
         )}
-        contentContainerStyle={{ paddingBottom: listBottomPadding }}
+        contentContainerStyle={{ paddingBottom: listBottomPadding, ...readingPadding }}
         ListEmptyComponent={
           <ListStatus
             status="empty"

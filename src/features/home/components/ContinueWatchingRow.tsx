@@ -92,6 +92,7 @@ const ContinueWatchingCard = memo(function ContinueWatchingCard({
 const styles = StyleSheet.create({
   section: {
     gap: spacing.small,
+    paddingTop: spacing.large,
     paddingBottom: spacing.large,
   },
   sectionTitle: {

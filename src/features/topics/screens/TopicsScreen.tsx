@@ -11,6 +11,7 @@ import { describeDataStatus } from '@/features/dataStatus/describeDataStatus';
 import { findFolder, type TopicFolder } from '@/features/folders/folderLibrary';
 import { countChannelsPerFolder } from '@/features/folders/folderViews';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
+import { useDesktopReadingPadding } from '@/features/layout/useDesktopReadingPadding';
 import { FolderActionsSheet } from '@/features/inbox/components/FolderActionsSheet';
 import { NewTopicSheet } from '@/features/inbox/components/NewTopicSheet';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
@@ -103,6 +104,7 @@ function TopicList() {
     videosByChannelId,
   ]);
 
+  const readingPadding = useDesktopReadingPadding();
   const openTopic = useCallback(
     (folderId: string) => router.push({ pathname: '/topic/[folderId]', params: { folderId } }),
     [],
@@ -110,7 +112,7 @@ function TopicList() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <View style={styles.header}>
+      <View style={[styles.header, readingPadding]}>
         <Text style={styles.title} accessibilityRole="header">
           {t('navigation.topics')}
         </Text>
@@ -138,7 +140,7 @@ function TopicList() {
             onOpenMenu={setFolderIdForActions}
           />
         )}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, readingPadding]}
         refreshControl={
           <AccentRefreshControl refreshing={feeds.isRefreshing} onRefresh={feeds.refresh} />
         }

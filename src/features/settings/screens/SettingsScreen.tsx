@@ -8,6 +8,7 @@ import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
 import type { AuthenticatedUser } from '@/features/auth/authSession';
 import { useCloudSyncSummary } from '@/features/sync/useCloudSyncSummary';
+import { useDesktopReadingPadding } from '@/features/layout/useDesktopReadingPadding';
 import { colors, spacing } from '@/theme/colors';
 import { openWebPage } from '@/utils/openWebPage';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
@@ -33,11 +34,19 @@ export function SettingsScreen() {
   const sync = useCloudSyncSummary();
   const contentBottomPadding = useNavigationBarClearance(spacing.extraLarge);
 
+  const readingPadding = useDesktopReadingPadding();
+
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <ScreenTopBar title={t('settings.title')} />
+      <View style={readingPadding}>
+        <ScreenTopBar title={t('settings.title')} />
+      </View>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: contentBottomPadding }]}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: contentBottomPadding },
+          readingPadding,
+        ]}
       >
         {settings.user ? <AccountSummary user={settings.user} /> : null}
 

@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
 import { ScreenTopBar } from '@/components/ScreenTopBar';
+import { useDesktopReadingPadding } from '@/features/layout/useDesktopReadingPadding';
 import { colors, spacing } from '@/theme/colors';
 import { openWebPage } from '@/utils/openWebPage';
 import { useNavigationBarClearance } from '@/utils/useNavigationBarClearance';
@@ -17,12 +18,16 @@ export function OpenSourceLicensesScreen() {
   const { t } = useTranslation();
   const listBottomPadding = useNavigationBarClearance(spacing.large);
 
+  const readingPadding = useDesktopReadingPadding();
+
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <ScreenTopBar
-        title={t('settings.licenses.title')}
-        subtitle={t('settings.licenses.packageCount', { count: OPEN_SOURCE_PACKAGES.length })}
-      />
+      <View style={readingPadding}>
+        <ScreenTopBar
+          title={t('settings.licenses.title')}
+          subtitle={t('settings.licenses.packageCount', { count: OPEN_SOURCE_PACKAGES.length })}
+        />
+      </View>
       <FlatList
         data={OPEN_SOURCE_PACKAGES}
         keyExtractor={(openSourcePackage) =>
@@ -32,7 +37,7 @@ export function OpenSourceLicensesScreen() {
         ListHeaderComponent={
           <Text style={styles.intro}>{t('settings.licenses.intro')}</Text>
         }
-        contentContainerStyle={{ paddingBottom: listBottomPadding }}
+        contentContainerStyle={{ paddingBottom: listBottomPadding, ...readingPadding }}
       />
       <NavigationBarScrim />
     </SafeAreaView>

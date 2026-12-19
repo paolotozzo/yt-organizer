@@ -17,6 +17,7 @@ import {
   useYoutubeCollections,
   type VideoCollection,
 } from '@/features/yourList/useVideoCollections';
+import { useDesktopReadingPadding } from '@/features/layout/useDesktopReadingPadding';
 import { colors, spacing } from '@/theme/colors';
 import { useTranslation } from 'react-i18next';
 
@@ -44,6 +45,8 @@ export function YourListScreen() {
     ],
     [device.collections, youtube.collections],
   );
+
+  const readingPadding = useDesktopReadingPadding();
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
@@ -107,7 +110,7 @@ export function YourListScreen() {
         refreshControl={
           <AccentRefreshControl refreshing={youtube.isRefreshing} onRefresh={youtube.refresh} />
         }
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, readingPadding]}
       />
 
       <NameSheet

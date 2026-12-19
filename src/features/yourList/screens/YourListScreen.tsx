@@ -9,11 +9,9 @@ import { CollectionCard } from '@/components/CollectionCard';
 import { CollectionRow } from '@/components/CollectionRow';
 import { IconButton } from '@/components/IconButton';
 import { ListStatus } from '@/components/ListStatus';
-import { NameSheet } from '@/components/NameSheet';
 import { PillButton } from '@/components/PillButton';
 import { RefreshProblemText } from '@/features/dataStatus/RefreshProblemText';
-import { useSavedVideoLists } from '@/features/savedLists/SavedVideoListsProvider';
-import { LIST_NAME_FIELD } from '@/features/savedLists/savedVideoLists';
+import { NewListSheet } from '@/features/savedLists/components/NewListSheet';
 import type { ChannelVideo } from '@/features/videos/channelVideo';
 import {
   useDeviceCollections,
@@ -44,7 +42,6 @@ export function YourListScreen() {
   const device = useDeviceCollections(getThumbnailUrl);
   const youtube = useYoutubeCollections();
   const [isNewListSheetVisible, setIsNewListSheetVisible] = useState(false);
-  const { createList } = useSavedVideoLists();
 
   const sections = useMemo<CollectionSection[]>(
     () => [
@@ -56,12 +53,8 @@ export function YourListScreen() {
 
   const { isDesktop } = useDesktopLayout();
   const newListSheet = (
-    <NameSheet
-      {...LIST_NAME_FIELD}
+    <NewListSheet
       isVisible={isNewListSheetVisible}
-      title={t('yourList.newList')}
-      submitLabel={t('common.create')}
-      onSubmit={createList}
       onClose={() => setIsNewListSheetVisible(false)}
     />
   );

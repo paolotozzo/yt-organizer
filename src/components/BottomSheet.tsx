@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/IconButton';
@@ -41,7 +41,7 @@ export function BottomSheet({
   if (isDesktop) {
     return (
       <Modal visible={isVisible} transparent animationType="fade" onRequestClose={onClose}>
-        <View style={styles.dialogContainer}>
+        <View style={[styles.dialogContainer, { paddingBottom: spacing.large + keyboardHeight }]}>
           <Pressable
             style={styles.scrim}
             // Not a stop for the Tab key: Escape and the close button already close the dialog.
@@ -84,7 +84,15 @@ export function BottomSheet({
           accessibilityLabel={t('common.close')}
           onPress={onClose}
         />
-        <View style={[styles.sheet, { paddingBottom: bottomInset + spacing.medium }]}>
+        <View
+          style={[
+            styles.sheet,
+            // A browser page is shorter than the phone's screen: above the keyboard, a sheet with
+            // a list in it needs all the height there is.
+            Platform.OS === 'web' && keyboardHeight > 0 && styles.sheetAboveKeyboard,
+            { paddingBottom: bottomInset + spacing.medium },
+          ]}
+        >
           <View style={styles.handle} />
           <Text style={styles.title}>{title}</Text>
           {children}
@@ -113,6 +121,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
     backgroundColor: colors.surface,
+  },
+  sheetAboveKeyboard: {
+    maxHeight: '96%',
   },
   handle: {
     alignSelf: 'center',

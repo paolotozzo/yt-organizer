@@ -15,6 +15,8 @@ import {
   type TopicCheckState,
 } from '@/features/folders/topicChecks';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
+import { ProLimitNotice } from '@/features/pro/components/ProLimitNotice';
+import { useProAccess } from '@/features/pro/ProAccessProvider';
 import { colors, spacing } from '@/theme/colors';
 import { useTranslation } from 'react-i18next';
 
@@ -92,7 +94,9 @@ function TopicChecklist({
   onCancel,
 }: TopicChecklistProps) {
   const { t } = useTranslation();
-  const { library, lockedFolders, createFolder, changeFolderMemberships } = useChannelInbox();
+  const { library, lockedFolders, canCreateFolder, createFolder, changeFolderMemberships } =
+    useChannelInbox();
+  const { config } = useProAccess();
   const [initialStates] = useState(() => getTopicCheckStates(library, channelIds));
   const [currentStates, setCurrentStates] = useState(initialStates);
   const topicsScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -133,6 +137,15 @@ function TopicChecklist({
       getTopicMembershipChanges(initialStates, currentStates),
     );
     onApplied();
+  }
+
+  if (isCreatingTopic && !canCreateFolder) {
+    return (
+      <ProLimitNotice
+        message={t('pro.topicLimitReached', { count: config.freeTopicLimit })}
+        onOpenPro={onCancel}
+      />
+    );
   }
 
   if (isCreatingTopic) {

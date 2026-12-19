@@ -1,4 +1,11 @@
-import { createContext, useCallback, useContext, useMemo, type PropsWithChildren } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type PropsWithChildren,
+} from 'react';
 
 import { useCloudSyncedReducer } from '@/utils/useCloudSyncedReducer';
 
@@ -16,6 +23,11 @@ type AccountPreferencesContextValue = {
   /** False until the stored preferences have been read; the defaults apply until then. */
   isLoaded: boolean;
   changePreferences: (change: Partial<AccountPreferences>) => void;
+  /**
+   * The values this device set in this session. A preference whose value differs from the one
+   * set here, or that was never set here, came from storage or from another device.
+   */
+  valuesSetOnThisDevice: Partial<AccountPreferences>;
 };
 
 const AccountPreferencesContext = createContext<AccountPreferencesContextValue | null>(null);
@@ -43,10 +55,15 @@ export function AccountPreferencesProvider({
     cloud: accountPreferencesCloudAdapter,
   });
 
+  const [valuesSetOnThisDevice, setValuesSetOnThisDevice] = useState<Partial<AccountPreferences>>(
+    {},
+  );
+
   // A change made before the stored preferences arrive would be overwritten by them.
   const changePreferences = useCallback(
     (change: Partial<AccountPreferences>) => {
       if (isLoaded) {
+        setValuesSetOnThisDevice((values) => ({ ...values, ...change }));
         dispatch({ type: 'preferencesChanged', change });
       }
     },
@@ -54,8 +71,13 @@ export function AccountPreferencesProvider({
   );
 
   const contextValue = useMemo(
-    () => ({ preferences: state, isLoaded, changePreferences }),
-    [changePreferences, isLoaded, state],
+    () => ({
+      preferences: state,
+      isLoaded,
+      changePreferences,
+      valuesSetOnThisDevice,
+    }),
+    [changePreferences, isLoaded, state, valuesSetOnThisDevice],
   );
 
   return (
@@ -78,6 +100,8 @@ export function useAccountPreferences(): AccountPreferencesContextValue {
 type AccountPreference<Value> = {
   value: Value;
   isLoaded: boolean;
+  /** True when this device set the current value, false when it came from storage or the cloud. */
+  isSetOnThisDevice: boolean;
   setValue: (value: Value) => void;
 };
 
@@ -85,7 +109,10 @@ type AccountPreference<Value> = {
 export function useAccountPreference<Key extends keyof AccountPreferences>(
   key: Key,
 ): AccountPreference<AccountPreferences[Key]> {
-  const { preferences, isLoaded, changePreferences } = useAccountPreferences();
+  const { preferences, isLoaded, changePreferences, valuesSetOnThisDevice } =
+    useAccountPreferences();
+  const value = preferences[key];
+  const isSetOnThisDevice = key in valuesSetOnThisDevice && valuesSetOnThisDevice[key] === value;
   const setValue = useCallback(
     (value: AccountPreferences[Key]) =>
       changePreferences({ [key]: value } as Partial<AccountPreferences>),
@@ -93,7 +120,7 @@ export function useAccountPreference<Key extends keyof AccountPreferences>(
   );
 
   return useMemo(
-    () => ({ value: preferences[key], isLoaded, setValue }),
-    [isLoaded, key, preferences, setValue],
+    () => ({ value, isLoaded, isSetOnThisDevice, setValue }),
+    [isLoaded, isSetOnThisDevice, setValue, value],
   );
 }

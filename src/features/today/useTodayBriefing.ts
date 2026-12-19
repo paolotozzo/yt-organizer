@@ -8,6 +8,7 @@ import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useWatchProgress } from '@/features/player/WatchProgressProvider';
 import { useAccountPreference } from '@/features/preferences/AccountPreferencesProvider';
 import { getFolderIdsOfChannel, type TopicFolder } from '@/features/folders/folderLibrary';
+import { useHideShortsSetting } from '@/features/shorts/HideShortsProvider';
 import { useShortsFilter } from '@/features/shorts/useShortsFilter';
 import { useWithLongVideoFeeds } from '@/features/shorts/useWithLongVideoFeeds';
 import { getChannelIdsInAnyTopic, getTopicChannels } from '@/features/topics/topicChannels';
@@ -34,6 +35,12 @@ import { i18n } from '@/i18n/i18n';
 export function describeBriefing(): string {
   return i18n.t('today.briefingDescription');
 }
+
+/**
+ * How long a device waits for the plan of the device where the time budget or Hide Shorts was
+ * changed, before it picks one itself (that device may have been closed before it could).
+ */
+const SYNCED_PLAN_WAIT_MS = 5000;
 
 /** The budgets offered on the plan card, in minutes. */
 export const DAILY_BUDGET_CHOICES_MINUTES = [15, 30, 60, 90, 120, 150, 180] as const;
@@ -139,7 +146,8 @@ export function useTodayBriefing(): TodayBriefing {
     [channelIds, library],
   );
 
-  const { access, config } = useProAccess();
+  const { access, config, syncUserId } = useProAccess();
+  const hideShortsSetting = useHideShortsSetting();
   const isBudgetLocked = useCallback(
     (minutes: number) => !isSelectionBudgetAllowed(minutes, config, access.hasFullAccess),
     [access.hasFullAccess, config],
@@ -148,18 +156,13 @@ export function useTodayBriefing(): TodayBriefing {
   const budgetMinutes = isBudgetLocked(budget.value)
     ? config.freeSelectionBudgets[0]
     : budget.value;
-  const { setValue: saveBudgetMinutes } = budget;
-  const setBudgetMinutes = useCallback(
-    (minutes: number) => (isBudgetLocked(minutes) ? openProScreen() : saveBudgetMinutes(minutes)),
-    [isBudgetLocked, saveBudgetMinutes],
-  );
   const { history, recordPassedOver, recordRemoved } = queueHistory;
   const pickPlan = useCallback(
-    (previousPlanVideoIds: readonly string[] = []) => {
+    (planBudgetMinutes: number, previousPlanVideoIds: readonly string[] = []) => {
       const now = Date.now();
       return pickPlanVideoIds(videosToShow, {
         now,
-        budgetSeconds: budgetMinutes * 60,
+        budgetSeconds: planBudgetMinutes * 60,
         getProgress,
         durationSecondsByVideoId,
         topicIdsByChannelId,
@@ -168,14 +171,7 @@ export function useTodayBriefing(): TodayBriefing {
         random: Math.random,
       });
     },
-    [
-      budgetMinutes,
-      durationSecondsByVideoId,
-      getProgress,
-      history,
-      topicIdsByChannelId,
-      videosToShow,
-    ],
+    [durationSecondsByVideoId, getProgress, history, topicIdsByChannelId, videosToShow],
   );
   const createNewPlan = useCallback(() => {
     const previousVideoIds = savedPlan?.videoIds ?? [];
@@ -183,7 +179,7 @@ export function useTodayBriefing(): TodayBriefing {
 
     recordPassedOver(neverPlayedVideoIds);
     savePlan({
-      videoIds: pickPlan(previousVideoIds),
+      videoIds: pickPlan(budgetMinutes, previousVideoIds),
       budgetMinutes,
       excludesShorts: isHidingShorts,
     });
@@ -217,6 +213,46 @@ export function useTodayBriefing(): TodayBriefing {
   const isSavedPlanCurrent =
     savedPlan !== null && isPlanMadeFor(savedPlan, budgetMinutes, isHidingShorts);
 
+  const { setValue: saveBudgetMinutes } = budget;
+  // The new plan is saved with the new budget, so the old plan never shows as out of date and
+  // the account's other devices get both together instead of each picking a plan of their own.
+  const setBudgetMinutes = useCallback(
+    (minutes: number) => {
+      if (isBudgetLocked(minutes)) {
+        openProScreen();
+        return;
+      }
+
+      saveBudgetMinutes(minutes);
+
+      if (isDataReady && minutes !== budgetMinutes) {
+        savePlan({
+          videoIds: pickPlan(minutes),
+          budgetMinutes: minutes,
+          excludesShorts: isHidingShorts,
+        });
+      }
+    },
+    [
+      budgetMinutes,
+      isBudgetLocked,
+      isDataReady,
+      isHidingShorts,
+      pickPlan,
+      saveBudgetMinutes,
+      savePlan,
+    ],
+  );
+
+  const isAwaitingPlanFromOtherDevice = useAwaitedPlanFromOtherDevice({
+    isSyncOn: syncUserId !== null,
+    savedPlan,
+    budgetMinutes,
+    isHidingShorts,
+    isBudgetSetOnThisDevice: budget.isSetOnThisDevice,
+    isHideShortsSetOnThisDevice: hideShortsSetting.isSetOnThisDevice,
+  });
+
   // Later checks, when coming back to the app, leave the plan on screen.
   const [hasDataBeenReady, setHasDataBeenReady] = useState(false);
 
@@ -233,13 +269,18 @@ export function useTodayBriefing(): TodayBriefing {
       return;
     }
 
-    const videoIds = pickPlan();
+    if (isAwaitingPlanFromOtherDevice) {
+      return;
+    }
+
+    const videoIds = pickPlan(budgetMinutes);
 
     if (!isSavedPlanCurrent || videoIds.length > 0) {
       savePlan({ videoIds, budgetMinutes, excludesShorts: isHidingShorts });
     }
   }, [
     budgetMinutes,
+    isAwaitingPlanFromOtherDevice,
     isDataReady,
     isHidingShorts,
     isSavedPlanCurrent,
@@ -276,4 +317,57 @@ export function useTodayBriefing(): TodayBriefing {
 /** Whether a stored plan was picked with the current budget and Hide Shorts choice. */
 function isPlanMadeFor(plan: SavedPlan, budgetMinutes: number, isHidingShorts: boolean): boolean {
   return plan.budgetMinutes === budgetMinutes && (plan.excludesShorts ?? false) === isHidingShorts;
+}
+
+type AwaitedPlanOptions = {
+  isSyncOn: boolean;
+  savedPlan: SavedPlan | null;
+  budgetMinutes: number;
+  isHidingShorts: boolean;
+  isBudgetSetOnThisDevice: boolean;
+  isHideShortsSetOnThisDevice: boolean;
+};
+
+/**
+ * True while the stored plan was made for another time budget or Hide Shorts choice that some
+ * other device changed: that device picks the new plan and syncs it, so this one waits for it
+ * rather than picking its own, which would replace that plan and be replaced in turn, flashing
+ * different videos on every screen. After SYNCED_PLAN_WAIT_MS this device picks one itself.
+ */
+function useAwaitedPlanFromOtherDevice({
+  isSyncOn,
+  savedPlan,
+  budgetMinutes,
+  isHidingShorts,
+  isBudgetSetOnThisDevice,
+  isHideShortsSetOnThisDevice,
+}: AwaitedPlanOptions): boolean {
+  const isBudgetChangedElsewhere =
+    savedPlan !== null && savedPlan.budgetMinutes !== budgetMinutes && !isBudgetSetOnThisDevice;
+  const isHideShortsChangedElsewhere =
+    savedPlan !== null &&
+    (savedPlan.excludesShorts ?? false) !== isHidingShorts &&
+    !isHideShortsSetOnThisDevice;
+  const awaitedSettings =
+    isSyncOn &&
+    savedPlan !== null &&
+    savedPlan.videoIds.length > 0 &&
+    (isBudgetChangedElsewhere || isHideShortsChangedElsewhere)
+      ? `${budgetMinutes}:${isHidingShorts}`
+      : null;
+  const [settingsNoLongerAwaited, setSettingsNoLongerAwaited] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (awaitedSettings === null) {
+      return;
+    }
+
+    const timer = setTimeout(
+      () => setSettingsNoLongerAwaited(awaitedSettings),
+      SYNCED_PLAN_WAIT_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [awaitedSettings]);
+
+  return awaitedSettings !== null && awaitedSettings !== settingsNoLongerAwaited;
 }

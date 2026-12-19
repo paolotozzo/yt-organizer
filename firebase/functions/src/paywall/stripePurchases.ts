@@ -6,9 +6,13 @@ import { idOf } from './stripeClient';
 /** Checkout sessions carry the buyer's Firebase uid here and in `client_reference_id`. */
 export const FIREBASE_USER_METADATA_KEY = 'firebaseUserId';
 
-/** The buyer of a checkout session, as the server set it when creating the session. */
+/**
+ * The buyer of a checkout session, as the server set it when creating the session. The Stripe
+ * account sells other products too; their sessions have no VidBento buyer and are left alone.
+ */
 export function buyerOfCheckoutSession(session: Stripe.Checkout.Session): string | null {
-  return session.client_reference_id ?? session.metadata?.[FIREBASE_USER_METADATA_KEY] ?? null;
+  const buyer = session.metadata?.[FIREBASE_USER_METADATA_KEY];
+  return buyer && buyer === session.client_reference_id ? buyer : null;
 }
 
 /**

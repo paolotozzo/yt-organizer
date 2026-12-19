@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import {
   PRIVACY_POLICY_URL,
   TERMS_OF_USE_URL,
@@ -14,30 +15,60 @@ import type { ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 export function SignInScreen() {
-  const { t } = useTranslation();
-  const { status, errorMessage, signIn } = useAuth();
+  const { isDesktop } = useDesktopLayout();
+
+  if (isDesktop) {
+    return (
+      <SafeAreaView style={[styles.container, styles.desktopContainer]}>
+        <View style={styles.desktopCard}>
+          <Image source={VIDBENTO_LOGO} style={styles.desktopLogo} />
+          <SignInIntro isCentered />
+          <SignInActions />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.title}>VidBento</Text>
-        <Text style={styles.subtitle}>{t('auth.signIn.subtitlePhone')}</Text>
+        <SignInIntro />
       </View>
-
-      <View style={styles.footer}>
-        <Text style={styles.permissionsNote}>{t('auth.signIn.permissionsPhone')}</Text>
-
-        {errorMessage ? <Text style={styles.errorMessage}>{errorMessage}</Text> : null}
-
-        <PrimaryButton
-          label={t('auth.signIn.continueWithGoogle')}
-          onPress={signIn}
-          isLoading={status === 'signingIn'}
-        />
-
-        <LegalAgreementNote />
-      </View>
+      <SignInActions />
     </SafeAreaView>
+  );
+}
+
+function SignInIntro({ isCentered = false }: { isCentered?: boolean }) {
+  const { t } = useTranslation();
+  const textAlignment = isCentered ? styles.centeredText : null;
+
+  return (
+    <View style={styles.intro}>
+      <Text style={[styles.title, textAlignment]}>VidBento</Text>
+      <Text style={[styles.subtitle, textAlignment]}>{t('auth.signIn.subtitlePhone')}</Text>
+    </View>
+  );
+}
+
+function SignInActions() {
+  const { t } = useTranslation();
+  const { status, errorMessage, signIn } = useAuth();
+
+  return (
+    <View style={styles.footer}>
+      <Text style={styles.permissionsNote}>{t('auth.signIn.permissionsPhone')}</Text>
+
+      {errorMessage ? <Text style={styles.errorMessage}>{errorMessage}</Text> : null}
+
+      <PrimaryButton
+        label={t('auth.signIn.continueWithGoogle')}
+        onPress={signIn}
+        isLoading={status === 'signingIn'}
+      />
+
+      <LegalAgreementNote />
+    </View>
   );
 }
 
@@ -69,6 +100,11 @@ function LegalLink({ url, children }: { url: string; children?: ReactNode }) {
   );
 }
 
+const VIDBENTO_LOGO = require('../../../../assets/vidbento-logo.png');
+
+/** Wide enough for the permissions note to read as a short paragraph. */
+const DESKTOP_SIGN_IN_CARD_WIDTH = 480;
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -79,7 +115,30 @@ const styles = StyleSheet.create({
   hero: {
     flex: 1,
     justifyContent: 'center',
+  },
+  intro: {
     gap: spacing.medium,
+  },
+  desktopContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.large,
+  },
+  desktopCard: {
+    width: '100%',
+    maxWidth: DESKTOP_SIGN_IN_CARD_WIDTH,
+    gap: spacing.large * 1.5,
+    padding: spacing.large * 2,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+  },
+  desktopLogo: {
+    width: 56,
+    height: 56,
+    alignSelf: 'center',
+  },
+  centeredText: {
+    textAlign: 'center',
   },
   title: {
     color: colors.textPrimary,

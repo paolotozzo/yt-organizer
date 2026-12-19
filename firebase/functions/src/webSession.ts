@@ -52,7 +52,9 @@ export async function handleWebSessionRequest(
   response: Response,
   settings: WebSessionSettings,
 ): Promise<void> {
-  response.set('Cache-Control', 'no-store');
+  // Firebase Hosting removes Set-Cookie from any answer not marked private, which would drop the
+  // session cookie and sign the person out on every reload.
+  response.set('Cache-Control', 'private, no-store');
 
   if (request.method !== 'POST' || request.get(WEB_CLIENT_HEADER) !== 'web') {
     sendError(response, 'bad_request');

@@ -47,6 +47,19 @@ export const MAX_VIDEOS_PER_CHANNEL = 2;
 const REPEATED_CHANNEL_WEIGHT = 0.3;
 /** On Reshuffle, videos of the replaced queue are this much less likely to come back. */
 const PREVIOUS_QUEUE_WEIGHT = 0.1;
+/** No video takes more than this share of the budget, so a queue is a mix, not one long video. */
+export const MAX_VIDEO_BUDGET_SHARE = 0.4;
+/** The share limit never shuts out videos up to this long, so short budgets keep typical uploads. */
+export const MIN_VIDEO_LENGTH_LIMIT_SECONDS = 15 * 60;
+/** How often a queue is built around one long main video, so long uploads still get their turn. */
+export const MAIN_VIDEO_CHANCE = 0.25;
+/** The main video of such a queue takes up to this share of the budget; shorter ones fill the rest. */
+export const MAX_MAIN_VIDEO_BUDGET_SHARE = 0.7;
+/**
+ * A video that ends the queue near the budget is preferred only once this little of the budget is
+ * left; earlier, a single video as long as the whole budget would end the queue at its first pick.
+ */
+const QUEUE_CLOSING_BUDGET_SHARE = 0.4;
 
 export type PlanPickContext = {
   now: number;
@@ -75,9 +88,11 @@ type PlanCandidate = {
  * A new queue from the last two weeks' uploads that were never played. Topics take turns, in a
  * random order, and no channel gets more than two videos, so busy channels and big topics don't
  * crowd out the rest. Within a topic newer uploads are likelier, and on Reshuffle the replaced
- * queue's videos rarely come back. Once a video can close the queue within a few minutes of the
- * budget it is preferred, whatever its topic, so the queue ends close to the time chosen (the last one may run a
- * little over). Started videos are left out; they live in "Continue watching" instead.
+ * queue's videos rarely come back. No video takes more than a share of the budget, so the queue
+ * is a mix of several, except that now and then one long main video opens it. Once most of the
+ * budget is used, a video that can close the queue within a few minutes of it is preferred,
+ * whatever its topic, so the queue ends close to the time chosen (the last one may run a little
+ * over). Started videos are left out; they live in "Continue watching" instead.
  */
 export function pickPlanVideoIds(
   videos: readonly TopicVideo[],
@@ -86,10 +101,36 @@ export function pickPlanVideoIds(
   const candidates = videos
     .filter((video) => isPlanCandidate(video, context))
     .map((video) => toPlanCandidate(video, context));
+  const { budgetSeconds } = context;
+  const videoLengthLimitSeconds = Math.max(
+    MIN_VIDEO_LENGTH_LIMIT_SECONDS,
+    budgetSeconds * MAX_VIDEO_BUDGET_SHARE,
+  );
   const pickedVideoIds: string[] = [];
   const pickedCountByChannelId = new Map<string, number>();
+  let remainingSeconds = budgetSeconds;
+  const getChannelBalancedWeight = (candidate: PlanCandidate) =>
+    candidate.weight *
+    ((pickedCountByChannelId.get(candidate.video.channelId) ?? 0) > 0
+      ? REPEATED_CHANNEL_WEIGHT
+      : 1);
+  const addToQueue = (picked: PlanCandidate) => {
+    const { channelId } = picked.video;
+
+    pickedVideoIds.push(picked.video.videoId);
+    pickedCountByChannelId.set(channelId, (pickedCountByChannelId.get(channelId) ?? 0) + 1);
+    remainingSeconds -= picked.durationSeconds;
+  };
+  const mainVideo =
+    context.random() < MAIN_VIDEO_CHANCE
+      ? pickMainVideo(candidates, budgetSeconds, videoLengthLimitSeconds, context.random)
+      : undefined;
+
+  if (mainVideo) {
+    addToQueue(mainVideo);
+  }
+
   const topicTurns = shuffle(collectTopicIds(candidates), context.random);
-  let remainingSeconds = context.budgetSeconds;
   let turn = 0;
 
   while (
@@ -100,10 +141,14 @@ export function pickPlanVideoIds(
     const fittingCandidates = candidates.filter(
       (candidate) =>
         !pickedVideoIds.includes(candidate.video.videoId) &&
-        candidate.durationSeconds <= remainingSeconds + ALLOWED_OVERRUN_SECONDS &&
+        candidate.durationSeconds <=
+          Math.min(remainingSeconds, videoLengthLimitSeconds) + ALLOWED_OVERRUN_SECONDS &&
         (pickedCountByChannelId.get(candidate.video.channelId) ?? 0) < MAX_VIDEOS_PER_CHANNEL,
     );
-    const queueClosers = findQueueClosers(fittingCandidates, remainingSeconds);
+    const queueClosers =
+      remainingSeconds <= budgetSeconds * QUEUE_CLOSING_BUDGET_SHARE
+        ? findQueueClosers(fittingCandidates, remainingSeconds)
+        : [];
     const topicIndex = turn % topicTurns.length;
     const topicId = topicTurns[topicIndex];
     const topicOptions = fittingCandidates.filter((candidate) =>
@@ -118,24 +163,38 @@ export function pickPlanVideoIds(
 
     // A video that ends the queue close to the budget wins over the topic's turn: it is the
     // last one, and the queue then lasts about the time chosen.
-    const picked = pickWeighted(
-      queueClosers.length > 0 ? queueClosers : topicOptions,
-      (candidate) =>
-        candidate.weight *
-        ((pickedCountByChannelId.get(candidate.video.channelId) ?? 0) > 0
-          ? REPEATED_CHANNEL_WEIGHT
-          : 1),
-      context.random,
+    addToQueue(
+      pickWeighted(
+        queueClosers.length > 0 ? queueClosers : topicOptions,
+        getChannelBalancedWeight,
+        context.random,
+      ),
     );
-    const { channelId } = picked.video;
-
-    pickedVideoIds.push(picked.video.videoId);
-    pickedCountByChannelId.set(channelId, (pickedCountByChannelId.get(channelId) ?? 0) + 1);
-    remainingSeconds -= picked.durationSeconds;
     turn += 1;
   }
 
   return pickedVideoIds;
+}
+
+/**
+ * One video longer than a queue usually allows, to open a queue built around it, or undefined
+ * when none fits. Newer uploads are likelier, as in the rest of the queue.
+ */
+function pickMainVideo(
+  candidates: readonly PlanCandidate[],
+  budgetSeconds: number,
+  videoLengthLimitSeconds: number,
+  random: () => number,
+): PlanCandidate | undefined {
+  const longCandidates = candidates.filter(
+    (candidate) =>
+      candidate.durationSeconds > videoLengthLimitSeconds &&
+      candidate.durationSeconds <= budgetSeconds * MAX_MAIN_VIDEO_BUDGET_SHARE,
+  );
+
+  return longCandidates.length > 0
+    ? pickWeighted(longCandidates, (candidate) => candidate.weight, random)
+    : undefined;
 }
 
 function isPlanCandidate(video: TopicVideo, context: PlanPickContext): boolean {

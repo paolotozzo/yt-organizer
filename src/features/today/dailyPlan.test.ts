@@ -77,18 +77,61 @@ describe('pickPlanVideoIds', () => {
     }
   });
 
-  it('prefers a video that ends the queue close to the budget', () => {
-    const videos = [buildVideo('b', { minutes: 5 }), buildVideo('c', { minutes: 9 })];
+  it('once the queue is mostly full, prefers a video that ends it close to the budget', () => {
+    // pickFirst shuffles the topic turns of these single-video channels to opener, filler, closer.
+    const videos = [
+      buildVideo('closer', { minutes: 7 }),
+      buildVideo('opener', { minutes: 12 }),
+      buildVideo('filler', { minutes: 2 }),
+    ];
+
+    const videoIds = pickPlanVideoIds(
+      videos,
+      buildContext({ budgetSeconds: 20 * MINUTE_SECONDS, random: pickFirst }),
+    );
+
+    // After 12 of 20 minutes, 7 lands at 19 and wins over the filler's turn.
+    expect(videoIds).toEqual(['opener', 'closer']);
+  });
+
+  it('mixes several videos instead of one that fills the whole budget', () => {
+    const videos = [
+      buildVideo('whole-hour', { minutes: 59 }),
+      ...['a', 'b', 'c', 'd', 'e', 'f'].map((videoId) => buildVideo(videoId, { minutes: 12 })),
+    ];
 
     for (const random of [pickFirst, pickLast]) {
       const videoIds = pickPlanVideoIds(
         videos,
-        buildContext({ budgetSeconds: 10 * MINUTE_SECONDS, random }),
+        buildContext({ budgetSeconds: 60 * MINUTE_SECONDS, random }),
       );
 
-      // 9 minutes lands at 9 of 10, where 5 would leave 5 unused and nothing else fits.
-      expect(videoIds).toEqual(['c']);
+      expect(videoIds).not.toContain('whole-hour');
+      expect(videoIds).toHaveLength(5);
     }
+  });
+
+  it('now and then opens the queue with one long main video', () => {
+    const videos = [
+      buildVideo('too-long', { minutes: 50 }),
+      buildVideo('main', { minutes: 40 }),
+      ...['a', 'b', 'c'].map((videoId) => buildVideo(videoId, { minutes: 10 })),
+    ];
+
+    const withMainVideo = pickPlanVideoIds(
+      videos,
+      buildContext({ budgetSeconds: 60 * MINUTE_SECONDS, random: pickFirst }),
+    );
+    const withoutMainVideo = pickPlanVideoIds(
+      videos,
+      buildContext({ budgetSeconds: 60 * MINUTE_SECONDS, random: pickLast }),
+    );
+
+    // 40 of 60 minutes is within the main video's share; 50 is not.
+    expect(withMainVideo[0]).toBe('main');
+    expect(withMainVideo).toHaveLength(3);
+    expect(withoutMainVideo).not.toContain('main');
+    expect(withoutMainVideo).not.toContain('too-long');
   });
 
   it('gives a different queue for a different random order', () => {
@@ -114,7 +157,11 @@ describe('pickPlanVideoIds', () => {
 
     const videoIds = pickPlanVideoIds(
       videos,
-      buildContext({ budgetSeconds: 10 * MINUTE_SECONDS, topicIdsByChannelId, random: pickFirst }),
+      buildContext({
+        budgetSeconds: 10 * MINUTE_SECONDS,
+        topicIdsByChannelId,
+        random: pickFirst,
+      }),
     );
 
     expect(videoIds).toHaveLength(2);
@@ -183,8 +230,18 @@ describe('pickPlanVideoIds', () => {
         durationSecondsByVideoId: new Map([['short', 40]]),
         isHeldBack: (videoId) => videoId === 'held-back',
         getProgress: progressLookup({
-          started: { positionSeconds: 30, durationSeconds: 600, watchedAt: null, updatedAt: NOW },
-          watched: { positionSeconds: 600, durationSeconds: 600, watchedAt: NOW, updatedAt: NOW },
+          started: {
+            positionSeconds: 30,
+            durationSeconds: 600,
+            watchedAt: null,
+            updatedAt: NOW,
+          },
+          watched: {
+            positionSeconds: 600,
+            durationSeconds: 600,
+            watchedAt: NOW,
+            updatedAt: NOW,
+          },
         }),
       }),
     );
@@ -205,7 +262,12 @@ describe('describePlan', () => {
       ['watched', 'unknown', 'fetched', 'gone-from-feed'],
       videosById,
       progressLookup({
-        watched: { positionSeconds: 720, durationSeconds: 720, watchedAt: NOW, updatedAt: NOW },
+        watched: {
+          positionSeconds: 720,
+          durationSeconds: 720,
+          watchedAt: NOW,
+          updatedAt: NOW,
+        },
       }),
       new Map([['fetched', 8 * MINUTE_SECONDS]]),
     );

@@ -1,6 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import { colors, spacing } from '@/theme/colors';
 
 import type { DailyPlan } from '../dailyPlan';
@@ -29,24 +28,13 @@ export function DailyPlanCard({
   onSelectBudget,
 }: DailyPlanCardProps) {
   const { t } = useTranslation();
-  const { isDesktop } = useDesktopLayout();
-  const estimatePrefix = plan.hasEstimatedDurations ? '~' : '';
-  const plannedLabel = `${estimatePrefix}${formatMinutes(plan.plannedSeconds)}`;
-  const watchedFraction = plan.plannedSeconds > 0 ? plan.watchedSeconds / plan.plannedSeconds : 0;
-  const videoSummary = [t('common.videoCount', { count: plan.items.length }), joinNames(topicNames)]
-    .filter(Boolean)
-    .join(' · ');
-
-  const budgetPicker = (
-    <BudgetPicker
-      choicesMinutes={budgetChoicesMinutes}
-      selectedMinutes={budgetMinutes}
-      onSelect={onSelectBudget}
-    />
+  const { plannedLabel, watchedFraction, videoSummary, progressText } = usePlanSummary(
+    plan,
+    topicNames,
   );
 
   return (
-    <View style={[styles.card, isDesktop && styles.desktopCard]}>
+    <View style={styles.card}>
       <Text style={styles.caption}>{t('today.yourPlan')}</Text>
       <Text style={styles.total}>{plannedLabel}</Text>
       <Text style={styles.summary} numberOfLines={2}>
@@ -59,24 +47,18 @@ export function DailyPlanCard({
         accessibilityRole="progressbar"
         accessibilityValue={{ min: 0, max: 100, now: Math.round(watchedFraction * 100) }}
       >
-        <View style={[styles.fill, { width: `${Math.min(1, watchedFraction) * 100}%` }]} />
+        <View style={[styles.fill, { width: `${watchedFraction * 100}%` }]} />
       </View>
-      <Text style={styles.progressText}>
-        {t('today.watchedOfPlanned', {
-          watched: formatMinutes(plan.watchedSeconds),
-          planned: plannedLabel,
-        })}
-      </Text>
+      <Text style={styles.progressText}>{progressText}</Text>
 
-      {isDesktop ? (
-        // The dropdown names itself, so it needs no caption above it.
-        <View style={styles.budget}>{budgetPicker}</View>
-      ) : (
-        <View style={styles.budget}>
-          <Text style={styles.caption}>{t('today.timeForToday')}</Text>
-          {budgetPicker}
-        </View>
-      )}
+      <View style={styles.budget}>
+        <Text style={styles.caption}>{t('today.timeForToday')}</Text>
+        <BudgetPicker
+          choicesMinutes={budgetChoicesMinutes}
+          selectedMinutes={budgetMinutes}
+          onSelect={onSelectBudget}
+        />
+      </View>
 
       {plan.hasEstimatedDurations ? (
         <Text style={styles.note}>
@@ -85,6 +67,23 @@ export function DailyPlanCard({
       ) : null}
     </View>
   );
+}
+
+/** The plan in words and numbers, as the plan card and the desktop Home both show it. */
+export function usePlanSummary(plan: DailyPlan, topicNames: readonly string[]) {
+  const { t } = useTranslation();
+  const estimatePrefix = plan.hasEstimatedDurations ? '~' : '';
+  const plannedLabel = `${estimatePrefix}${formatMinutes(plan.plannedSeconds)}`;
+  const watchedFraction = plan.plannedSeconds > 0 ? plan.watchedSeconds / plan.plannedSeconds : 0;
+  const videoSummary = [t('common.videoCount', { count: plan.items.length }), joinNames(topicNames)]
+    .filter(Boolean)
+    .join(' · ');
+  const progressText = t('today.watchedOfPlanned', {
+    watched: formatMinutes(plan.watchedSeconds),
+    planned: plannedLabel,
+  });
+
+  return { plannedLabel, watchedFraction: Math.min(1, watchedFraction), videoSummary, progressText };
 }
 
 const styles = StyleSheet.create({
@@ -96,11 +95,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
     backgroundColor: colors.surface,
-  },
-  // Beside the selection in the desktop layout, which sets its width and margins.
-  desktopCard: {
-    marginHorizontal: 0,
-    padding: spacing.large,
   },
   caption: {
     color: colors.textSecondary,

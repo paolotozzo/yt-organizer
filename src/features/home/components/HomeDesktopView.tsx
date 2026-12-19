@@ -8,7 +8,6 @@ import { ListStatus } from '@/components/ListStatus';
 import { PillButton } from '@/components/PillButton';
 import { getFolderNamesOfChannel, type FolderLibrary } from '@/features/folders/folderLibrary';
 import { AccountMenuButton } from '@/features/home/components/AccountMenuButton';
-import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import {
   DESKTOP_PAGE_PADDING,
   DesktopPageHeader,
@@ -19,7 +18,8 @@ import { usePlayVideo } from '@/features/player/WatchQueueProvider';
 import type { UnfinishedVideo } from '@/features/player/watchProgress';
 import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
 import { formatTimeAgo } from '@/features/sorting/formatRelativeTime';
-import { DailyPlanCard } from '@/features/today/components/DailyPlanCard';
+import { BudgetPicker } from '@/features/today/components/BudgetPicker';
+import { usePlanSummary } from '@/features/today/components/DailyPlanCard';
 import type { PlanItem } from '@/features/today/dailyPlan';
 import {
   DAILY_BUDGET_CHOICES_MINUTES,
@@ -31,11 +31,6 @@ import { VIDEO_TILE_TARGET_WIDTH, VideoTile } from '@/features/videos/components
 import { formatMinutes } from '@/features/videos/videoFormatting';
 import { colors, spacing } from '@/theme/colors';
 import { isHovered } from '@/utils/pressableState';
-
-/** The plan card's width when the selection sits beside it. */
-const PLAN_CARD_WIDTH = 360;
-/** Below this much room, the plan card goes above the selection instead of beside it. */
-const SIDE_BY_SIDE_MIN_CONTENT_WIDTH = 1000;
 
 type HomeDesktopViewProps = {
   briefing: TodayBriefing;
@@ -52,8 +47,8 @@ type HomeDesktopViewProps = {
 };
 
 /**
- * Home in the web app's desktop layout: the plan card beside the selection it describes, then
- * the videos to continue and each topic's newest, all as rows of video cards across the window.
+ * Home in the web app's desktop layout: today's plan with its videos in one panel, then the
+ * videos to continue and each topic's newest, all as rows of video cards across the window.
  */
 export function HomeDesktopView({
   briefing,
@@ -68,9 +63,7 @@ export function HomeDesktopView({
   onPlayFromList,
 }: HomeDesktopViewProps) {
   const { t } = useTranslation();
-  const { contentWidth } = useDesktopLayout();
-  const { feeds, plan } = briefing;
-  const isSideBySide = contentWidth >= SIDE_BY_SIDE_MIN_CONTENT_WIDTH;
+  const { feeds } = briefing;
   const continueWatching =
     unfinishedVideos.length > 0 ? (
       <ContinueWatchingSection unfinishedVideos={unfinishedVideos} />
@@ -115,49 +108,14 @@ export function HomeDesktopView({
         </>
       ) : (
         <>
-          <View style={isSideBySide ? styles.planAndSelection : styles.stackedPlanAndSelection}>
-            <View style={isSideBySide ? styles.planColumn : null}>
-              <DailyPlanCard
-                plan={plan}
-                topicNames={planTopicNames}
-                budgetChoicesMinutes={DAILY_BUDGET_CHOICES_MINUTES}
-                budgetMinutes={briefing.budgetMinutes}
-                onSelectBudget={briefing.setBudgetMinutes}
-              />
-            </View>
-
-            <View style={styles.selectionColumn}>
-              <SectionHeader title={t('home.queue')}>
-                <PillButton
-                  label={t('home.reshuffle')}
-                  iconName="shuffle-variant"
-                  accessibilityHint={t('home.reshuffleHint')}
-                  onPress={briefing.createNewPlan}
-                />
-              </SectionHeader>
-              {!briefing.isPlanReady ? (
-                <ListStatus status="loading" />
-              ) : plan.items.length === 0 ? (
-                <ListStatus status="empty" message={t('home.emptyPlanPhone')} />
-              ) : (
-                <CardGrid
-                  items={plan.items}
-                  keyExtractor={(item) => item.video.videoId}
-                  targetCardWidth={VIDEO_TILE_TARGET_WIDTH}
-                  renderCard={(item) => (
-                    <PlanTile
-                      item={item}
-                      rank={plan.items.indexOf(item) + 1}
-                      channelTitle={getChannelTitle(item.video.channelId)}
-                      topicName={getFolderNamesOfChannel(library, item.video.channelId)[0] ?? null}
-                      onPress={onPlayPlanItem}
-                      onRemove={onRemovePlanItem}
-                    />
-                  )}
-                />
-              )}
-            </View>
-          </View>
+          <PlanPanel
+            briefing={briefing}
+            library={library}
+            planTopicNames={planTopicNames}
+            getChannelTitle={getChannelTitle}
+            onPlayPlanItem={onPlayPlanItem}
+            onRemovePlanItem={onRemovePlanItem}
+          />
 
           {continueWatching}
 
@@ -171,6 +129,104 @@ export function HomeDesktopView({
         </>
       )}
     </ScrollView>
+  );
+}
+
+/**
+ * Today's plan as one panel: how long it is and how much of it was watched, the time budget
+ * and "New selection" that change it, and the planned videos themselves.
+ */
+function PlanPanel({
+  briefing,
+  library,
+  planTopicNames,
+  getChannelTitle,
+  onPlayPlanItem,
+  onRemovePlanItem,
+}: Pick<
+  HomeDesktopViewProps,
+  | 'briefing'
+  | 'library'
+  | 'planTopicNames'
+  | 'getChannelTitle'
+  | 'onPlayPlanItem'
+  | 'onRemovePlanItem'
+>) {
+  const { t } = useTranslation();
+  const { plan } = briefing;
+  const { plannedLabel, watchedFraction, videoSummary, progressText } = usePlanSummary(
+    plan,
+    planTopicNames,
+  );
+
+  return (
+    <View style={styles.planPanel}>
+      <View style={styles.planHeader}>
+        <Text style={styles.sectionTitle} numberOfLines={1} accessibilityRole="header">
+          {t('today.yourPlan')}
+        </Text>
+        <View style={styles.planActions}>
+          <BudgetPicker
+            choicesMinutes={DAILY_BUDGET_CHOICES_MINUTES}
+            selectedMinutes={briefing.budgetMinutes}
+            onSelect={briefing.setBudgetMinutes}
+          />
+          <PillButton
+            label={t('home.reshuffle')}
+            iconName="shuffle-variant"
+            accessibilityHint={t('home.reshuffleHint')}
+            onPress={briefing.createNewPlan}
+          />
+        </View>
+      </View>
+
+      <View style={styles.planStats}>
+        <Text style={styles.planTotal}>{plannedLabel}</Text>
+        <View style={styles.planDetails}>
+          <Text style={styles.planSummary} numberOfLines={2}>
+            {videoSummary}
+          </Text>
+          <View style={styles.planProgress}>
+            <View
+              style={styles.planTrack}
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityValue={{ min: 0, max: 100, now: Math.round(watchedFraction * 100) }}
+            >
+              <View style={[styles.planFill, { width: `${watchedFraction * 100}%` }]} />
+            </View>
+            <Text style={styles.planProgressText}>{progressText}</Text>
+          </View>
+        </View>
+      </View>
+      {plan.hasEstimatedDurations ? (
+        <Text style={styles.planNote}>{t('today.estimateNote')}</Text>
+      ) : null}
+
+      <View style={styles.planVideos}>
+        {!briefing.isPlanReady ? (
+          <ListStatus status="loading" />
+        ) : plan.items.length === 0 ? (
+          <ListStatus status="empty" message={t('home.emptyPlanPhone')} />
+        ) : (
+          <CardGrid
+            items={plan.items}
+            keyExtractor={(item) => item.video.videoId}
+            targetCardWidth={VIDEO_TILE_TARGET_WIDTH}
+            renderCard={(item) => (
+              <PlanTile
+                item={item}
+                rank={plan.items.indexOf(item) + 1}
+                channelTitle={getChannelTitle(item.video.channelId)}
+                topicName={getFolderNamesOfChannel(library, item.video.channelId)[0] ?? null}
+                onPress={onPlayPlanItem}
+                onRemove={onRemovePlanItem}
+              />
+            )}
+          />
+        )}
+      </View>
+    </View>
   );
 }
 
@@ -369,21 +425,80 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
   },
-  planAndSelection: {
+  planPanel: {
+    padding: spacing.large,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.surfaceBorder,
+    backgroundColor: colors.surface,
+  },
+  planHeader: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: DESKTOP_PAGE_PADDING,
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.medium,
   },
-  stackedPlanAndSelection: {
-    gap: spacing.large,
+  planActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.small,
   },
-  planColumn: {
-    width: PLAN_CARD_WIDTH,
+  planStats: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing.large,
+    rowGap: spacing.small,
+    marginTop: spacing.small,
   },
-  selectionColumn: {
-    flex: 1,
-    // Lets the grid inside shrink with the window instead of holding its last width.
-    minWidth: 0,
+  planTotal: {
+    color: colors.accent,
+    fontSize: 40,
+    fontWeight: '800',
+  },
+  planDetails: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 280,
+    gap: spacing.small,
+  },
+  planSummary: {
+    color: colors.textPrimary,
+    fontSize: 15,
+  },
+  planProgress: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.medium,
+  },
+  // No wider than a bar reads well: across a wide window it would be a line, not a bar.
+  planTrack: {
+    flexGrow: 1,
+    flexShrink: 1,
+    maxWidth: 360,
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceBorder,
+  },
+  planFill: {
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: colors.accent,
+  },
+  planProgressText: {
+    color: colors.textSecondary,
+    fontSize: 13,
+  },
+  planNote: {
+    marginTop: spacing.small,
+    color: colors.textSecondary,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  planVideos: {
+    marginTop: spacing.large,
   },
   section: {
     marginTop: DESKTOP_PAGE_PADDING,

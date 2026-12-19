@@ -11,6 +11,7 @@ import { useContinueWatching } from '@/features/home/useContinueWatching';
 import { useTvScreenFirstFocus } from '@/features/navigation/tvMainTabsFocus';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { usePlayVideo, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { useTrialNotice } from '@/features/pro/useTrialNotice';
 import { TvHideShortsChip } from '@/features/shorts/components/tv/TvHideShortsChip';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import type { TopicVideo } from '@/features/topics/topicFeed';
@@ -67,6 +68,7 @@ function HomeBriefingView() {
   const { subscribedChannels } = useChannelInbox();
   const playVideo = usePlayVideo();
   const unfinishedVideos = useContinueWatching();
+  const { notice: trialNotice } = useTrialNotice();
   const [firstCardView, setFirstCardView] = useState<TvFocusableView | null>(null);
   useTvScreenFirstFocus(firstCardView);
   const now = useCurrentTime();
@@ -151,6 +153,10 @@ function HomeBriefingView() {
         </View>
         <TvHideShortsChip />
       </View>
+
+      {trialNotice ? (
+        <Text style={styles.message}>{t(`pro.trialNotice.${trialNotice}.tv`)}</Text>
+      ) : null}
 
       {briefing.channelCount === 0 ? (
         <Text style={styles.message}>{t('home.noTopicChannelsTv')}</Text>

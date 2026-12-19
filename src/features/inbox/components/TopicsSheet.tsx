@@ -92,7 +92,7 @@ function TopicChecklist({
   onCancel,
 }: TopicChecklistProps) {
   const { t } = useTranslation();
-  const { library, createFolder, changeFolderMemberships } = useChannelInbox();
+  const { library, lockedFolders, createFolder, changeFolderMemberships } = useChannelInbox();
   const [initialStates] = useState(() => getTopicCheckStates(library, channelIds));
   const [currentStates, setCurrentStates] = useState(initialStates);
   const topicsScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -168,6 +168,17 @@ function TopicChecklist({
             onPress={() => toggleTopic(folder.id)}
           />
         ))}
+        {/* Not tappable here: leaving for the Pro screen would drop the ticks made so far. */}
+        {lockedFolders.map((folder) => (
+          <SheetOption
+            key={folder.id}
+            iconName="lock-outline"
+            label={folder.name}
+            isDisabled
+            accessibilityHint={t('pro.lockedHint')}
+            onPress={NO_ACTION}
+          />
+        ))}
       </ScrollView>
       <View style={styles.buttons}>
         <PrimaryButton label={t('common.cancel')} variant="outlined" onPress={onCancel} style={styles.button} />
@@ -176,6 +187,8 @@ function TopicChecklist({
     </View>
   );
 }
+
+const NO_ACTION = () => {};
 
 const CHECK_ICON_BY_STATE: Record<TopicCheckState, IconName> = {
   checked: 'checkbox-marked',

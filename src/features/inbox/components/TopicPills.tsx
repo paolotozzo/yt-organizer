@@ -16,12 +16,15 @@ import {
   type ChannelFilter,
 } from '@/features/inbox/channelFilter';
 import { useDesktopLayout } from '@/features/layout/desktopLayout';
+import { explainLockedTopic } from '@/features/pro/explainLockedTopic';
 import { colors, spacing } from '@/theme/colors';
 import { isHovered } from '@/utils/pressableState';
 import { useTranslation } from 'react-i18next';
 
 type TopicPillsProps = {
   folders: readonly TopicFolder[];
+  /** Topics beyond the Free plan's limit, shown greyed out after the others. */
+  lockedFolders: readonly TopicFolder[];
   selectedFilter: ChannelFilter;
   /** Adds an "Unassigned" pill, for channels that are in no folder yet. */
   hasUnassignedPill: boolean;
@@ -45,6 +48,7 @@ export function TopicPills(props: TopicPillsProps) {
 
 function TopicPillRow({
   folders,
+  lockedFolders,
   selectedFilter,
   hasUnassignedPill,
   onSelect,
@@ -82,6 +86,17 @@ function TopicPillRow({
             onPress={() => onSelect(UNASSIGNED_FILTER)}
           />
         ) : null}
+        {lockedFolders.map((folder) => (
+          <FilterPill
+            key={folder.id}
+            label={folder.name}
+            iconName="lock-outline"
+            isSelected={false}
+            isDimmed
+            onPress={() => explainLockedTopic(folder.name)}
+            accessibilityHint={t('pro.lockedHint')}
+          />
+        ))}
       </FilterPillRow>
       <View style={styles.fixedActions}>
         {/* Pills fade out as they scroll under the button instead of being cut off. */}
@@ -116,6 +131,7 @@ const UNASSIGNED_KEY = 'unassigned';
  */
 function TopicDropdown({
   folders,
+  lockedFolders,
   selectedFilter,
   hasUnassignedPill,
   onSelect,
@@ -149,15 +165,26 @@ function TopicDropdown({
             },
           ]
         : []),
+      ...lockedFolders.map((folder) => ({
+        value: folder.id,
+        label: folder.name,
+        iconName: 'lock-outline' as const,
+        detail: t('pro.lockedLabel'),
+        isDimmed: true,
+      })),
     ];
-  }, [folders, hasUnassignedPill, library, subscribedChannels, t]);
+  }, [folders, hasUnassignedPill, library, lockedFolders, subscribedChannels, t]);
   const selectedFolder =
     selectedFilter.kind === 'folder'
       ? folders.find((folder) => folder.id === selectedFilter.folderId)
       : undefined;
 
   function selectOption(key: string) {
-    if (key === ALL_CHANNELS_KEY) {
+    const lockedFolder = lockedFolders.find((folder) => folder.id === key);
+
+    if (lockedFolder) {
+      explainLockedTopic(lockedFolder.name);
+    } else if (key === ALL_CHANNELS_KEY) {
       onSelect(ALL_CHANNELS_FILTER);
     } else if (key === UNASSIGNED_KEY) {
       onSelect(UNASSIGNED_FILTER);

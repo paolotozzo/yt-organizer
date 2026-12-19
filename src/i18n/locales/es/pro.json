@@ -73,5 +73,27 @@
     "save": "Guardar",
     "tooSoon": "Tus temas activos cambiaron hace poco. Inténtalo más adelante.",
     "failed": "No se pudieron guardar tus temas activos. Inténtalo de nuevo."
+  },
+  "lockedLabel": "Bloqueado",
+  "lockedTopic": {
+    "title": "\"{{topic}}\" está bloqueado",
+    "message": "El plan gratuito mantiene activos solo algunos temas. Este sigue guardado tal como lo dejaste. Cambia tus temas activos o desbloquéalos todos con VidBento Pro."
+  },
+  "trialNotice": {
+    "endsSoon": {
+      "title": "Tu prueba gratuita termina en 2 días",
+      "detail": "Después VidBento sigue siendo gratis con algunos límites. No se borra nada de lo que hayas creado.",
+      "tv": "Tu prueba gratuita termina en 2 días. Después la app para TV necesita VidBento Pro."
+    },
+    "endsToday": {
+      "title": "Tu prueba gratuita termina en menos de un día",
+      "detail": "Después VidBento sigue siendo gratis con algunos límites. No se borra nada de lo que hayas creado.",
+      "tv": "Tu prueba gratuita termina en menos de un día. Después la app para TV necesita VidBento Pro."
+    },
+    "ended": {
+      "title": "Tu prueba gratuita ha terminado",
+      "detail": "Ahora tienes el plan gratuito. Los temas y listas que superan sus límites están bloqueados, no borrados, y vuelven con Pro.",
+      "tv": "Tu prueba gratuita ha terminado. La app para TV necesita VidBento Pro."
+    }
   }
 }

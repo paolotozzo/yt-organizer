@@ -11,6 +11,9 @@ type SheetOptionProps = {
   label: string;
   tone?: SheetOptionTone;
   isDisabled?: boolean;
+  /** Greyed out but still tappable, e.g. a locked topic that says why when tapped. */
+  isDimmed?: boolean;
+  accessibilityHint?: string;
   onPress: () => void;
 };
 
@@ -26,6 +29,8 @@ export function SheetOption({
   label,
   tone = 'default',
   isDisabled = false,
+  isDimmed = false,
+  accessibilityHint,
   onPress,
 }: SheetOptionProps) {
   const contentColor = TONE_COLORS[tone];
@@ -34,13 +39,14 @@ export function SheetOption({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled }}
       disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.option,
         pressed && styles.pressedOption,
-        isDisabled && styles.disabledOption,
+        (isDisabled || isDimmed) && styles.disabledOption,
       ]}
     >
       <MaterialCommunityIcons name={iconName} size={22} color={contentColor} />

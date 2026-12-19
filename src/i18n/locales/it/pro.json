@@ -73,5 +73,27 @@
     "save": "Salva",
     "tooSoon": "I tuoi temi attivi sono cambiati da poco. Riprova più avanti.",
     "failed": "Impossibile salvare i temi attivi. Riprova."
+  },
+  "lockedLabel": "Bloccato",
+  "lockedTopic": {
+    "title": "\"{{topic}}\" è bloccato",
+    "message": "Il piano gratuito tiene attivi solo alcuni temi. Questo resta salvato così com'era. Cambia i temi attivi oppure sbloccali tutti con VidBento Pro."
+  },
+  "trialNotice": {
+    "endsSoon": {
+      "title": "La prova gratuita finisce tra 2 giorni",
+      "detail": "Poi VidBento resta gratuito con qualche limite. Nulla di ciò che hai creato viene cancellato.",
+      "tv": "La prova gratuita finisce tra 2 giorni. Poi per l'app TV serve VidBento Pro."
+    },
+    "endsToday": {
+      "title": "La prova gratuita finisce entro un giorno",
+      "detail": "Poi VidBento resta gratuito con qualche limite. Nulla di ciò che hai creato viene cancellato.",
+      "tv": "La prova gratuita finisce entro un giorno. Poi per l'app TV serve VidBento Pro."
+    },
+    "ended": {
+      "title": "La prova gratuita è finita",
+      "detail": "Ora hai il piano gratuito. I temi e le liste oltre i limiti sono bloccati, non cancellati, e tornano con Pro.",
+      "tv": "La prova gratuita è finita. Per l'app TV serve VidBento Pro."
+    }
   }
 }

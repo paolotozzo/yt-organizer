@@ -100,6 +100,7 @@ function OrganizedInbox({ topicsHintBesideList }: InboxScreenProps) {
   const { isDesktop } = useDesktopLayout();
   const {
     library,
+    lockedFolders,
     subscribedChannels,
     sortOrder,
     latestUploadAtByChannelId,
@@ -246,6 +247,7 @@ function OrganizedInbox({ topicsHintBesideList }: InboxScreenProps) {
         />
         <TopicPills
           folders={library.folders}
+          lockedFolders={lockedFolders}
           selectedFilter={channelFilter}
           hasUnassignedPill={hasUnassignedChannels && library.folders.length > 0}
           onSelect={selectFilter}

@@ -16,6 +16,7 @@ import {
 import { describeUnfinishedVideo } from '@/features/player/describeUnfinishedVideo';
 import { usePlayVideo } from '@/features/player/WatchQueueProvider';
 import type { UnfinishedVideo } from '@/features/player/watchProgress';
+import { TrialNoticeBanner } from '@/features/pro/components/TrialNoticeBanner';
 import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
 import { formatTimeAgo } from '@/features/sorting/formatRelativeTime';
 import { BudgetPicker } from '@/features/today/components/BudgetPicker';
@@ -80,6 +81,8 @@ export function HomeDesktopView({
         ) : null}
         <AccountMenuButton />
       </DesktopPageHeader>
+
+      <TrialNoticeBanner />
 
       {briefing.channelCount === 0 ? (
         <>

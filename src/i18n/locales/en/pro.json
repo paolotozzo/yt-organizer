@@ -67,5 +67,27 @@
     "save": "Save",
     "tooSoon": "Your active topics changed recently. Please try again later.",
     "failed": "Couldn't save your active topics. Please try again."
+  },
+  "lockedLabel": "Locked",
+  "lockedTopic": {
+    "title": "\"{{topic}}\" is locked",
+    "message": "The Free plan keeps a few topics active. This one is saved as you left it. Change your active topics, or unlock them all with VidBento Pro."
+  },
+  "trialNotice": {
+    "endsSoon": {
+      "title": "Your free trial ends in 2 days",
+      "detail": "After that VidBento stays free with a few limits. Nothing you made is deleted.",
+      "tv": "Your free trial ends in 2 days. After that the TV app needs VidBento Pro."
+    },
+    "endsToday": {
+      "title": "Your free trial ends within a day",
+      "detail": "After that VidBento stays free with a few limits. Nothing you made is deleted.",
+      "tv": "Your free trial ends within a day. After that the TV app needs VidBento Pro."
+    },
+    "ended": {
+      "title": "Your free trial has ended",
+      "detail": "You're on the Free plan now. Topics and lists over its limits are locked, not deleted, and come back with Pro.",
+      "tv": "Your free trial has ended. The TV app needs VidBento Pro."
+    }
   }
 }

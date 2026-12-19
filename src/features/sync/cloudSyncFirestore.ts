@@ -8,6 +8,7 @@ import {
   serverTimestamp,
   setDoc,
   SYNC_PLATFORM_NAME,
+  waitForPendingWrites,
   writeBatch,
   type DocumentReference,
   type DocumentSnapshot,
@@ -134,8 +135,14 @@ export function deleteCloudUserData(firebaseUserId: string): Promise<void> {
  * Whether the account's cloud data was deleted on purpose: Delete my data or Disconnect on some
  * device, or access removed from the Google Account (see firebase/functions). When a store's document is gone otherwise, the daily cleanup removed it after a year
  * without use, and the device's own copy should be uploaded again rather than erased.
+ *
+ * A deletion made on this device, or in another tab of the same browser, shows up here before
+ * the server has it. The account's record must be read after that, or it would still lack the
+ * mark and the data just deleted would be uploaded again.
  */
 export async function wasCloudDataDeletedByPerson(firebaseUserId: string): Promise<boolean> {
-  const record = await getDocFromServer(doc(getSyncFirestore(), USERS_COLLECTION, firebaseUserId));
+  const firestore = getSyncFirestore();
+  await waitForPendingWrites(firestore);
+  const record = await getDocFromServer(doc(firestore, USERS_COLLECTION, firebaseUserId));
   return record.exists() && record.data()?.dataDeletedAt != null;
 }

@@ -28,6 +28,8 @@ export type DropdownOption<Value extends string | number> = {
   iconName?: IconName;
   /** Drawn before the label instead of an icon, e.g. a channel avatar. */
   leading?: ReactNode;
+  /** Greyed out but still clickable, e.g. a locked topic that says why when clicked. */
+  isDimmed?: boolean;
 };
 
 type DropdownProps<Value extends string | number> = {
@@ -237,6 +239,7 @@ function DropdownMenu<Value extends string | number>({
                 style={(state) => [
                   styles.option,
                   (isHovered(state) || state.pressed) && styles.hoveredOption,
+                  option.isDimmed && styles.dimmedOption,
                 ]}
               >
                 {option.leading}
@@ -391,6 +394,9 @@ const styles = StyleSheet.create({
   },
   hoveredOption: {
     backgroundColor: colors.surfaceBorder,
+  },
+  dimmedOption: {
+    opacity: 0.5,
   },
   optionTexts: {
     flex: 1,

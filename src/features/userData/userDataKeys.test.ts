@@ -27,6 +27,7 @@ describe('buildUserDataKey', () => {
       `preferences:${USER_ID}`,
       `cloudSync:${USER_ID}`,
       `proAccess:${USER_ID}`,
+      `proNotices:${USER_ID}`,
     ]);
   });
 });

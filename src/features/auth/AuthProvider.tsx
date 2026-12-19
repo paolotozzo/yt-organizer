@@ -47,6 +47,7 @@ import {
   signInWithGoogle,
   signOutOfGoogle,
 } from './googleAuthClient';
+import { announceDataErased, listenForDataErasedInOtherTabs } from '@/features/userData/otherTabs';
 import { i18n } from '@/i18n/i18n';
 
 /** `erasingData`: access ended, and the account's data is being deleted from the device. */
@@ -81,6 +82,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   /** The account whose data is deleted while the status is `erasingData`. */
   const [userIdToErase, setUserIdToErase] = useState<string | null>(null);
   const signInAbortControllerRef = useRef<AbortController | null>(null);
+  /** Called once `erasingData` has unmounted the account's screens and the stores under them. */
+  const onScreensUnmountedRef = useRef<(() => void) | null>(null);
 
   const startSession = useCallback((newSession: AuthSession) => {
     rememberSignedInUser(newSession.user.id);
@@ -188,6 +191,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
 
     deleteUserData(userIdToErase, 'accessEnded')
+      .then(announceDataErased)
       .catch((error: unknown) => {
         console.warn("Could not delete the account's data from the device", error);
       })
@@ -196,6 +200,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setStatus('signedOut');
       });
   }, [status, userIdToErase]);
+
+  // Runs after the screens' own cleanup: a parent's effects come after its children's.
+  useEffect(() => {
+    if (status === 'erasingData') {
+      onScreensUnmountedRef.current?.();
+      onScreensUnmountedRef.current = null;
+    }
+  }, [status]);
+
+  // This tab still holds the data another tab erased; starting over lets go of it.
+  useEffect(() => listenForDataErasedInOtherTabs(() => window.location.reload()), []);
 
   // YouTube rejecting a token may mean the person revoked access on their Google account.
   useEffect(() => {
@@ -278,12 +293,24 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   const disconnect = useCallback(async () => {
-    if (signedInUserId) {
-      // While the account can still reach its cloud copy, which it can't once disconnected.
-      await deleteCloudDataOfAccount(signedInUserId, null);
+    // The stores stop syncing first, so none uploads the data again as the cloud copy goes.
+    await new Promise<void>((resolve) => {
+      onScreensUnmountedRef.current = resolve;
+      setStatus('erasingData');
+    });
+
+    try {
+      if (signedInUserId) {
+        // While the account can still reach its cloud copy, which it can't once disconnected.
+        await deleteCloudDataOfAccount(signedInUserId, null);
+      }
+
+      await disconnectGoogleAccount();
+    } catch (error) {
+      setStatus('signedIn');
+      throw error;
     }
 
-    await disconnectGoogleAccount();
     await signOutOfCloudSyncQuietly();
     setErrorMessage(null);
     endSessionAndEraseData(signedInUserId);

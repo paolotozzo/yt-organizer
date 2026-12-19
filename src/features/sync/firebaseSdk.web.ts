@@ -16,6 +16,7 @@ export {
   onSnapshot,
   serverTimestamp,
   setDoc,
+  waitForPendingWrites,
   writeBatch,
 } from 'firebase/firestore';
 

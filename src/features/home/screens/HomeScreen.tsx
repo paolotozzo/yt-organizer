@@ -16,6 +16,7 @@ import { useContinueWatching } from '@/features/home/useContinueWatching';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
 import { useDesktopLayout } from '@/features/layout/desktopLayout';
 import { usePlayVideo, type QueuedVideo } from '@/features/player/WatchQueueProvider';
+import { TrialNoticeBanner } from '@/features/pro/components/TrialNoticeBanner';
 import { HideShortsToggle } from '@/features/shorts/components/HideShortsToggle';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import type { TopicVideo } from '@/features/topics/topicFeed';
@@ -148,6 +149,8 @@ function HomeBriefingView() {
           </View>
           <Text style={styles.subtitle}>{statusText}</Text>
         </View>
+
+        <TrialNoticeBanner />
 
         {briefing.channelCount === 0 ? (
           <>

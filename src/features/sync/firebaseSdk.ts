@@ -21,6 +21,7 @@ export {
   onSnapshot,
   serverTimestamp,
   setDoc,
+  waitForPendingWrites,
   writeBatch,
   type DocumentReference,
   type DocumentSnapshot,

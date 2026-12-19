@@ -12,6 +12,8 @@ type FilterPillProps = {
   /** Drawn before the label instead of an icon, e.g. a channel avatar. */
   leading?: ReactNode;
   isSelected: boolean;
+  /** Greyed out but still tappable, e.g. a locked topic that says why when tapped. */
+  isDimmed?: boolean;
   onPress: () => void;
   onLongPress?: () => void;
   accessibilityHint?: string;
@@ -25,6 +27,7 @@ export function FilterPill({
   iconName,
   leading,
   isSelected,
+  isDimmed = false,
   onPress,
   onLongPress,
   accessibilityHint,
@@ -45,6 +48,7 @@ export function FilterPill({
         leading ? styles.pillWithLeading : null,
         isSelected && styles.selectedPill,
         pressed && !isSelected && styles.pressedPill,
+        isDimmed && styles.dimmedPill,
       ]}
     >
       {leading}
@@ -84,6 +88,9 @@ const styles = StyleSheet.create({
   },
   pressedPill: {
     backgroundColor: colors.surfaceBorder,
+  },
+  dimmedPill: {
+    opacity: 0.5,
   },
   label: {
     flexShrink: 1,

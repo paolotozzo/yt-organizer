@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetOption } from '@/components/SheetOption';
 import { useChannelInbox } from '@/features/inbox/ChannelInboxProvider';
+import { explainLockedTopic } from '@/features/pro/explainLockedTopic';
 import { spacing } from '@/theme/colors';
 
 import { TopicNameStep } from './NewTopicSheet';
@@ -28,7 +29,7 @@ type TopicMenuSheetProps = {
  */
 export function TopicMenuSheet({ isVisible, onClose }: TopicMenuSheetProps) {
   const { t } = useTranslation();
-  const { library } = useChannelInbox();
+  const { library, lockedFolders } = useChannelInbox();
   const [step, setStep] = useState<TopicMenuStep>({ kind: 'menu' });
 
   function close() {
@@ -77,6 +78,19 @@ export function TopicMenuSheet({ isVisible, onClose }: TopicMenuSheetProps) {
                   isNewTopic: false,
                 })
               }
+            />
+          ))}
+          {lockedFolders.map((folder) => (
+            <SheetOption
+              key={folder.id}
+              iconName="lock-outline"
+              label={folder.name}
+              isDimmed
+              accessibilityHint={t('pro.lockedHint')}
+              onPress={() => {
+                close();
+                explainLockedTopic(folder.name);
+              }}
             />
           ))}
         </ScrollView>

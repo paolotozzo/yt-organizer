@@ -14,6 +14,7 @@ import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { deleteCloudDataOfAccount } from '@/features/sync/cloudDataDeletion';
 import { useCloudSync } from '@/features/sync/CloudSyncProvider';
 
+import { announceDataErased } from './otherTabs';
 import { deleteUserData } from './userDataStorage';
 import { i18n } from '@/i18n/i18n';
 
@@ -52,6 +53,7 @@ export function UserDataDeletionProvider({ userId, children }: UserDataDeletionP
     // The cloud copy goes first: kept, it would sync back to this device once it is empty.
     deleteCloudDataOfAccount(userId, firebaseUserId)
       .then(() => deleteUserData(userId, 'requestedByUser'))
+      .then(announceDataErased)
       .then(showDeletionConfirmation, showDeletionFailure)
       .finally(() => {
         setDataGeneration((generation) => generation + 1);

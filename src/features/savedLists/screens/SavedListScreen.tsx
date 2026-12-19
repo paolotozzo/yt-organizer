@@ -1,9 +1,10 @@
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { showAlert } from '@/components/appAlert';
 import { IconButton } from '@/components/IconButton';
 import { NameSheet } from '@/components/NameSheet';
 import { NavigationBarScrim } from '@/components/NavigationBarScrim';
@@ -67,7 +68,7 @@ function SavedListContents({ list }: { list: SavedVideoList }) {
   );
 
   function confirmDelete() {
-    Alert.alert(t('savedLists.deleteTitle', { name: list.name }), t('savedLists.deleteMessage'), [
+    showAlert(t('savedLists.deleteTitle', { name: list.name }), t('savedLists.deleteMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),

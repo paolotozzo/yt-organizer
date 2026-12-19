@@ -13,6 +13,7 @@ import { RemoteFlagsProvider } from '@/features/flags/RemoteFlagsProvider';
 import { OfflineBanner } from '@/features/network/OfflineBanner';
 import { useSystemNetworkSignal } from '@/features/network/networkStatus';
 import { registerServiceWorker } from '@/features/pwa/registerServiceWorker';
+import { AppAlertHost } from '@/components/appAlert';
 import { SaveFailureAlert } from '@/features/userData/SaveFailureAlert';
 import { runStartupCacheCleanup } from '@/features/youtube/startupCacheCleanup';
 import { colors, navigationTheme } from '@/theme/colors';
@@ -38,6 +39,7 @@ export default function RootLayout() {
             <StatusBar style="light" />
             <SaveFailureAlert />
             <AuthenticatedNavigator />
+            <AppAlertHost />
           </AuthProvider>
         </RemoteFlagsProvider>
       </ThemeProvider>

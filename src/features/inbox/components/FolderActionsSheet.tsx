@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { showAlert } from '@/components/appAlert';
 import { BottomSheet } from '@/components/BottomSheet';
 import { NameSheet } from '@/components/NameSheet';
 import { SheetOption } from '@/components/SheetOption';
@@ -36,7 +37,7 @@ export function FolderActionsSheet({ folder, onClose, onDeleted }: FolderActions
 
   function confirmDelete(folderToDelete: TopicFolder) {
     onClose();
-    Alert.alert(
+    showAlert(
       t('topics.deleteTitle', { name: folderToDelete.name }),
       t('topics.deleteMessage'),
       [

@@ -8,8 +8,8 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { Alert } from 'react-native';
 
+import { showAlert } from '@/components/appAlert';
 import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { deleteCloudDataOfAccount } from '@/features/sync/cloudDataDeletion';
 import { useCloudSync } from '@/features/sync/CloudSyncProvider';
@@ -80,7 +80,7 @@ export function useUserDataDeletion(): UserDataDeletionContextValue {
 }
 
 function showDeletionConfirmation(): void {
-  Alert.alert(
+  showAlert(
     i18n.t('userData.deletedTitle'),
     i18n.t('userData.deletedMessage'),
   );
@@ -88,5 +88,5 @@ function showDeletionConfirmation(): void {
 
 function showDeletionFailure(error: unknown): void {
   console.warn("Could not delete the account's data", error);
-  Alert.alert(i18n.t('userData.deleteFailedTitle'), i18n.t('userData.deleteFailedMessage'));
+  showAlert(i18n.t('userData.deleteFailedTitle'), i18n.t('userData.deleteFailedMessage'));
 }

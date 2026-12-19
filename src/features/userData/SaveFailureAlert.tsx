@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Alert } from 'react-native';
 
+import { showAlert } from '@/components/appAlert';
 import {
   describeSaveFailure,
   shouldAlertSaveFailure,
@@ -25,7 +25,7 @@ export function SaveFailureAlert() {
 
         lastAlertAtRef.current = now;
         const { title, message } = describeSaveFailure(failure);
-        Alert.alert(title, message);
+        showAlert(title, message);
       }),
     [],
   );

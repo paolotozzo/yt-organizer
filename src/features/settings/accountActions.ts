@@ -1,5 +1,4 @@
-import { Alert } from 'react-native';
-
+import { showAlert } from '@/components/appAlert';
 import type { IconName } from '@/components/IconButton';
 import { i18n } from '@/i18n/i18n';
 
@@ -31,7 +30,7 @@ export const DELETE_DATA_ACTION: AccountActionCopy = {
 
 /** Asks before revoking access, then runs `disconnect`; its error message is shown as is. */
 export function confirmDisconnect(disconnect: () => Promise<void>): void {
-  Alert.alert(
+  showAlert(
     i18n.t('settings.accountActions.disconnect.confirmTitle'),
     i18n.t('settings.accountActions.disconnect.confirmMessage'),
     [
@@ -41,7 +40,7 @@ export function confirmDisconnect(disconnect: () => Promise<void>): void {
         style: 'destructive',
         onPress: () => {
           disconnect().catch((error: unknown) => {
-            Alert.alert(i18n.t('settings.accountActions.disconnect.failed'), describeError(error));
+            showAlert(i18n.t('settings.accountActions.disconnect.failed'), describeError(error));
           });
         },
       },
@@ -51,7 +50,7 @@ export function confirmDisconnect(disconnect: () => Promise<void>): void {
 
 /** Asks before clearing the cached YouTube data, then runs `clearCache`. */
 export function confirmClearCache(clearCache: () => void): void {
-  Alert.alert(
+  showAlert(
     i18n.t('settings.clearCache.confirmTitle'),
     i18n.t('settings.clearCache.confirmMessage'),
     [
@@ -63,7 +62,7 @@ export function confirmClearCache(clearCache: () => void): void {
 
 /** Asks before erasing the account's data everywhere, then runs `deleteData`. */
 export function confirmDeleteData(deleteData: () => void): void {
-  Alert.alert(
+  showAlert(
     i18n.t('settings.accountActions.deleteData.confirmTitle'),
     i18n.t('settings.accountActions.deleteData.confirmMessage'),
     [

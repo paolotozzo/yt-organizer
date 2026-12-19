@@ -8,7 +8,9 @@
   "topicsHint": {
     "title": "Meter canales en temas",
     "select": "<bold>Mantén pulsado</bold> un canal para seleccionarlo, toca los demás que quieras y luego toca <bold>Temas…</bold> abajo para meterlos todos en un tema.",
-    "plus": "O toca <bold>+</bold> junto a los temas para crear un tema nuevo o llenar uno con canales."
+    "plus": "O toca <bold>+</bold> junto a los temas para crear un tema nuevo o llenar uno con canales.",
+    "selectWithMouse": "<bold>Mantén pulsado</bold> un canal para seleccionarlo, haz clic en los demás que quieras y luego en <bold>Temas…</bold> al final de la lista para meterlos todos en un tema.",
+    "plusWithMouse": "O haz clic en <bold>+</bold> encima de la lista para crear un tema nuevo o llenar uno con canales."
   },
   "firstTopic": {
     "title": "Organiza tus suscripciones en temas",
@@ -51,6 +53,9 @@
   "channelCountWithHint_one": "{{count}} canal · mantén pulsado para seleccionar",
   "channelCountWithHint_many": "{{count}} canales · mantén pulsado para seleccionar",
   "channelCountWithHint_other": "{{count}} canales · mantén pulsado para seleccionar",
+  "channelCountWithMouseHint_one": "{{count}} canal · mantén el clic para seleccionar",
+  "channelCountWithMouseHint_many": "{{count}} canales · mantén el clic para seleccionar",
+  "channelCountWithMouseHint_other": "{{count}} canales · mantén el clic para seleccionar",
   "empty": {
     "search": "Ningún canal de aquí coincide con tu búsqueda.",
     "all": "Todavía no estás suscrito a ningún canal.",

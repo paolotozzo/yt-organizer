@@ -45,5 +45,6 @@
   "noTopicYet": "Sin tema",
   "checkingNewVideos": "Buscando vídeos nuevos…",
   "topicsFor": "Temas de {{channel}}",
-  "pickChannelBesideList": "Elige un canal a la izquierda para ver sus vídeos."
+  "pickChannelBesideList": "Elige un canal a la izquierda para ver sus vídeos.",
+  "selectChannelsBesideList": "Mantén pulsado un canal para seleccionar varios y meterlos en un tema."
 }

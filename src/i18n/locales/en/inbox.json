@@ -7,7 +7,9 @@
   "topicsHint": {
     "title": "Putting channels into topics",
     "select": "<bold>Press and hold</bold> a channel to select it, tap any others you want, then tap <bold>Topics…</bold> at the bottom to put them all in a topic.",
-    "plus": "Or tap <bold>+</bold> beside the topics to make a new topic or fill one with channels."
+    "plus": "Or tap <bold>+</bold> beside the topics to make a new topic or fill one with channels.",
+    "selectWithMouse": "<bold>Click and hold</bold> a channel to select it, click any others you want, then click <bold>Topics…</bold> at the bottom of the list to put them all in a topic.",
+    "plusWithMouse": "Or click <bold>+</bold> above the list to make a new topic or fill one with channels."
   },
   "firstTopic": {
     "title": "Sort your subscriptions into topics",
@@ -46,6 +48,8 @@
   "channelsWithNewUploads_other": "{{count}} channels with new uploads",
   "channelCountWithHint_one": "{{count}} channel · long press to select",
   "channelCountWithHint_other": "{{count}} channels · long press to select",
+  "channelCountWithMouseHint_one": "{{count}} channel · click and hold to select",
+  "channelCountWithMouseHint_other": "{{count}} channels · click and hold to select",
   "empty": {
     "search": "No channel here matches your search.",
     "all": "You are not subscribed to any channel yet.",

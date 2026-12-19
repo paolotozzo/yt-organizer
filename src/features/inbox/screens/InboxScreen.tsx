@@ -21,6 +21,7 @@ import {
 import { filterChannelsByName } from '@/features/inbox/channelNameSearch';
 import { ChannelRow } from '@/features/inbox/components/ChannelRow';
 import { ChannelTopicsHint } from '@/features/inbox/components/ChannelTopicsHint';
+import { ChannelTopicsHintBanner } from '@/features/inbox/components/ChannelTopicsHintDesktop';
 import { FirstTopicGuide } from '@/features/inbox/components/FirstTopicGuide';
 import { FolderActionsSheet } from '@/features/inbox/components/FolderActionsSheet';
 import { InboxHeader } from '@/features/inbox/components/InboxHeader';
@@ -36,10 +37,13 @@ import { DESKTOP_PAGE_PADDING } from '@/features/layout/DesktopPageHeader';
 import type { SubscribedChannel } from '@/features/subscriptions/subscribedChannel';
 import { useChannelPressHandlers } from '@/features/inbox/useChannelPressHandlers';
 import { useChannelSelection } from '@/features/inbox/useChannelSelection';
+import {
+  useChannelTopicsHint,
+  type ChannelTopicsHintState,
+} from '@/features/inbox/useChannelTopicsHint';
 import { useGestureHint } from '@/features/inbox/useGestureHint';
 import { colors, spacing } from '@/theme/colors';
 import { useCurrentTime } from '@/utils/useCurrentTime';
-import { usePersistedBoolean } from '@/utils/usePersistedBoolean';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/i18n';
 
@@ -52,11 +56,19 @@ type ChannelListItem = {
 /** Leaves room so the last channel is not hidden behind the selection bar. */
 const SELECTION_BAR_CLEARANCE = 120;
 
+type InboxScreenProps = {
+  /**
+   * The tip on topics when the web app's desktop Channels shows it beside the list; the list
+   * then leaves it out and only dismisses it once a channel is selected.
+   */
+  topicsHintBesideList?: ChannelTopicsHintState;
+};
+
 /**
  * The organized inbox: topic pills on top ("All" first, then each folder), and the chosen
  * topic's channels below. Long press channels to select them and move them to a folder.
  */
-export function InboxScreen() {
+export function InboxScreen({ topicsHintBesideList }: InboxScreenProps) {
   const { t } = useTranslation();
   const inbox = useChannelInbox();
 
@@ -80,10 +92,10 @@ export function InboxScreen() {
     );
   }
 
-  return <OrganizedInbox />;
+  return <OrganizedInbox topicsHintBesideList={topicsHintBesideList} />;
 }
 
-function OrganizedInbox() {
+function OrganizedInbox({ topicsHintBesideList }: InboxScreenProps) {
   const { t } = useTranslation();
   const { isDesktop } = useDesktopLayout();
   const {
@@ -103,8 +115,8 @@ function OrganizedInbox() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isTopicsSheetVisible, setIsTopicsSheetVisible] = useState(false);
   const [isTopicMenuVisible, setIsTopicMenuVisible] = useState(false);
-  const topicsHint = usePersistedBoolean('hintSeen:channelTopicsLongPress', false);
-  const { setValue: setTopicsHintSeen } = topicsHint;
+  const topicsHintInList = useChannelTopicsHint();
+  const { dismiss: dismissTopicsHint } = topicsHintBesideList ?? topicsHintInList;
   const [folderIdForActions, setFolderIdForActions] = useState<string | null>(null);
   const channelSelectionHint = useGestureHint('selectChannels');
   const { markGestureUsed: markChannelSelectionUsed } = channelSelectionHint;
@@ -156,12 +168,13 @@ function OrganizedInbox() {
     if (hasSelection) {
       markChannelSelectionUsed();
       // Found the long press: the tip has done its job.
-      setTopicsHintSeen(true);
+      dismissTopicsHint();
     }
-  }, [hasSelection, markChannelSelectionUsed, setTopicsHintSeen]);
+  }, [hasSelection, markChannelSelectionUsed, dismissTopicsHint]);
 
-  const isTopicsHintVisible =
-    topicsHint.isLoaded && !topicsHint.value && library.folders.length > 0;
+  const isTopicsHintVisible = !topicsHintBesideList && topicsHintInList.isVisible;
+  // It would wrap in the narrow column; the area beside the list explains selecting instead.
+  const isSelectionHintVisible = !topicsHintBesideList && channelSelectionHint.isVisible;
 
   const selectFilter = useCallback(
     (filter: ChannelFilter) => {
@@ -271,7 +284,11 @@ function OrganizedInbox() {
             ) : null}
             {isTopicsHintVisible ? (
               <View style={styles.firstTopicGuide}>
-                <ChannelTopicsHint onDismiss={() => setTopicsHintSeen(true)} />
+                {isDesktop ? (
+                  <ChannelTopicsHintBanner onDismiss={dismissTopicsHint} />
+                ) : (
+                  <ChannelTopicsHint onDismiss={dismissTopicsHint} />
+                )}
               </View>
             ) : null}
             <RefreshProblemText
@@ -282,7 +299,7 @@ function OrganizedInbox() {
             <View style={styles.listToolbar}>
               <SortPicker />
               <Text style={styles.channelCount}>
-                {describeChannelCount(channelListItems.length, channelSelectionHint.isVisible)}
+                {describeChannelCount(channelListItems.length, isSelectionHintVisible, isDesktop)}
               </Text>
             </View>
           </>
@@ -371,10 +388,18 @@ function describeTopicsOfChannel(library: FolderLibrary, channelId: string): str
   return folderNames.length > 0 ? folderNames.join(', ') : undefined;
 }
 
-function describeChannelCount(channelCount: number, isSelectionHintVisible: boolean): string {
-  return isSelectionHintVisible
-    ? i18n.t('inbox.channelCountWithHint', { count: channelCount })
-    : i18n.t('common.channelCount', { count: channelCount });
+function describeChannelCount(
+  channelCount: number,
+  isSelectionHintVisible: boolean,
+  isDesktop: boolean,
+): string {
+  if (!isSelectionHintVisible) {
+    return i18n.t('common.channelCount', { count: channelCount });
+  }
+
+  return isDesktop
+    ? i18n.t('inbox.channelCountWithMouseHint', { count: channelCount })
+    : i18n.t('inbox.channelCountWithHint', { count: channelCount });
 }
 
 function describeEmptyChannelList(channelFilter: ChannelFilter, isSearching: boolean): string {

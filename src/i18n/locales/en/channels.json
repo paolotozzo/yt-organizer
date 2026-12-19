@@ -44,5 +44,6 @@
   "noTopicYet": "No topic yet",
   "checkingNewVideos": "Checking for new videos…",
   "topicsFor": "Topics for {{channel}}",
-  "pickChannelBesideList": "Pick a channel on the left to see its videos."
+  "pickChannelBesideList": "Pick a channel on the left to see its videos.",
+  "selectChannelsBesideList": "Click and hold a channel to select several and put them into a topic."
 }

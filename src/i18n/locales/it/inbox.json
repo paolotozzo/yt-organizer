@@ -8,7 +8,9 @@
   "topicsHint": {
     "title": "Catalogare canali per argomento",
     "select": "<bold>Tieni premuto</bold> per selezionare un canale, aggiungi gli altri cliccandoli, poi clicca <bold>Temi…</bold> in basso per inserirli tutti in un tema.",
-    "plus": "Oppure clicca <bold>+</bold> accanto ai temi per crearne uno nuovo o riempirne uno di canali."
+    "plus": "Oppure clicca <bold>+</bold> accanto ai temi per crearne uno nuovo o riempirne uno di canali.",
+    "selectWithMouse": "<bold>Tieni premuto</bold> su un canale per selezionarlo, aggiungi gli altri cliccandoli, poi clicca <bold>Temi…</bold> in fondo alla lista per inserirli tutti in un tema.",
+    "plusWithMouse": "Oppure clicca <bold>+</bold> sopra la lista per creare un nuovo tema o riempirne uno di canali."
   },
   "firstTopic": {
     "title": "Dividi le tue iscrizioni in temi",
@@ -51,6 +53,9 @@
   "channelCountWithHint_one": "{{count}} canale · tieni premuto per selezionare",
   "channelCountWithHint_many": "{{count}} canali · tieni premuto per selezionare",
   "channelCountWithHint_other": "{{count}} canali · tieni premuto per selezionare",
+  "channelCountWithMouseHint_one": "{{count}} canale · tieni premuto per selezionare",
+  "channelCountWithMouseHint_many": "{{count}} canali · tieni premuto per selezionare",
+  "channelCountWithMouseHint_other": "{{count}} canali · tieni premuto per selezionare",
   "empty": {
     "search": "Nessun canale qui corrisponde alla ricerca.",
     "all": "Non sei ancora iscritto a nessun canale.",

@@ -77,13 +77,13 @@
           ]
         },
         {
-          "source": "**/*.@(html|webmanifest)",
           "headers": [
             {
               "key": "Cache-Control",
               "value": "no-cache"
             }
-          ]
+          ],
+          "regex": "^/(?!_expo/static/|api/).*"
         },
         {
           "source": "/service-worker.js",

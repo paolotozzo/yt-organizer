@@ -9,7 +9,7 @@
  *   the app handles those answers and their caching itself.
  */
 
-const SHELL_CACHE = 'vidbento-shell-v1';
+const SHELL_CACHE = 'vidbento-shell-v2';
 const STATIC_CACHE = 'vidbento-static-v1';
 /** Older builds' files are dropped beyond this many, oldest first. */
 const MAX_STATIC_ENTRIES = 80;
@@ -59,7 +59,9 @@ async function serveAppPage(request) {
   const cache = await caches.open(SHELL_CACHE);
 
   try {
-    const response = await fetch(request);
+    // Revalidated with the server every time, so a new build shows on the next reload instead of
+    // a page the browser kept from an earlier visit.
+    const response = await fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' });
 
     if (response.ok) {
       await cache.put(APP_SHELL_URL, response.clone());

@@ -7,9 +7,15 @@ export type DesktopLayout = {
   isDesktop: boolean;
   /** The width beside the desktop side menu, where screens are drawn; 0 on phones. */
   contentWidth: number;
+  /** True when a screen has room for a second column beside it, such as Up next. */
+  hasRoomForSidePanel: boolean;
 };
 
-const PHONE_LAYOUT: DesktopLayout = { isDesktop: false, contentWidth: 0 };
+const PHONE_LAYOUT: DesktopLayout = {
+  isDesktop: false,
+  contentWidth: 0,
+  hasRoomForSidePanel: false,
+};
 
 export function useDesktopLayout(): DesktopLayout {
   return PHONE_LAYOUT;

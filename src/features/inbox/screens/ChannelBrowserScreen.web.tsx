@@ -15,13 +15,14 @@ const DESKTOP_CHANNEL_LIST_WIDTH = 400;
 /**
  * Channels in the web app. In a phone's browser it is the phone's organized inbox. In the
  * desktop layout, the channel list stays on the left and the picked channel's page opens beside
- * it, as on the TV, so browsing channel after channel needs no going back.
+ * it, as on the TV, so browsing channel after channel needs no going back. A desktop window
+ * too narrow for both opens channels on their own page, as on the phone.
  */
 export function ChannelBrowserScreen() {
-  const { isDesktop } = useDesktopLayout();
+  const { hasRoomForSidePanel } = useDesktopLayout();
   const [openChannelId, setOpenChannelId] = useState<string | null>(null);
 
-  if (!isDesktop) {
+  if (!hasRoomForSidePanel) {
     return <InboxScreen />;
   }
 

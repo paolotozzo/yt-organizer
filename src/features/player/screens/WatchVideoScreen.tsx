@@ -95,7 +95,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
   const detailsBottomPadding = useNavigationBarClearance(spacing.extraLarge);
   const [playbackPosition, setPlaybackPosition] = useState<PlaybackPosition | null>(null);
   const windowSize = useWindowDimensions();
-  const { isDesktop } = useDesktopLayout();
+  const { isDesktop, hasRoomForSidePanel } = useDesktopLayout();
   // A desktop browser window is wider than tall too, but keeps the desktop layout.
   const isLandscape = !isDesktop && windowSize.width > windowSize.height;
   useRotationWhileFocused();
@@ -296,7 +296,7 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
 
   if (isDesktop) {
     // The web app's desktop layout, as on YouTube's website: the player and its details on the
-    // left, up next in a column on the right.
+    // left, up next in a column on the right, or below the details in a narrower window.
     return (
       <View style={styles.screen}>
         {topBar}
@@ -304,14 +304,19 @@ function WatchVideoContents({ queue, queueIndex }: { queue: QueuedVideo[]; queue
           <ScrollView style={styles.desktopMainColumn} contentContainerStyle={styles.desktopMain}>
             {videoArea}
             {upNextCountdownBanner}
-            <View style={styles.desktopDetails}>{videoDetails}</View>
+            <View style={styles.desktopDetails}>
+              {videoDetails}
+              {hasRoomForSidePanel ? null : upNextList}
+            </View>
           </ScrollView>
-          <ScrollView
-            style={styles.desktopSideColumn}
-            contentContainerStyle={styles.desktopSide}
-          >
-            {upNextList}
-          </ScrollView>
+          {hasRoomForSidePanel ? (
+            <ScrollView
+              style={styles.desktopSideColumn}
+              contentContainerStyle={styles.desktopSide}
+            >
+              {upNextList}
+            </ScrollView>
+          ) : null}
         </View>
         {saveSheet}
       </View>

@@ -3,8 +3,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { spacing } from '@/theme/colors';
 
-/** The tab bar's own height above the safe area: React Navigation's default for icon + label. */
-const TAB_BAR_CONTENT_HEIGHT = 49;
+/**
+ * The tab bar's own height above the safe area. The apps use React Navigation's default for
+ * icon + label, where a label slightly too tall just runs into the space below. Browsers shrink
+ * the label to the bar instead, cutting its text off, so the web needs room for all of it.
+ */
+const TAB_BAR_CONTENT_HEIGHT = Platform.OS === 'web' ? 57 : 49;
 
 /**
  * Android's navigation buttons (or gesture handle) fill the whole bottom inset, or sit right

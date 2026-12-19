@@ -41,7 +41,7 @@
   "paymentPending": "Your payment is still being processed. Pro turns on as soon as it's complete.",
   "availableAt": "VidBento Pro is available at {{site}}.",
   "availableAtDetail": "Sign in there with the same Google account, and Pro turns on here too.",
-  "seePro": "See VidBento Pro",
+  "seePro": "Get VidBento Pro",
   "lockedHint": "Locked on the Free plan",
   "topicLimitReached_one": "The Free plan keeps {{count}} topic. VidBento Pro has no limit.",
   "topicLimitReached_other": "The Free plan keeps {{count}} topics. VidBento Pro has no limit.",

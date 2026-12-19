@@ -82,7 +82,7 @@ export function HomeDesktopView({
         <AccountMenuButton />
       </DesktopPageHeader>
 
-      <TrialNoticeBanner />
+      <TrialNoticeBanner style={styles.trialNotice} />
 
       {briefing.channelCount === 0 ? (
         <>
@@ -416,6 +416,9 @@ const styles = StyleSheet.create({
   content: {
     padding: DESKTOP_PAGE_PADDING,
     paddingBottom: DESKTOP_PAGE_PADDING * 2,
+  },
+  trialNotice: {
+    marginBottom: spacing.large,
   },
   planPanel: {
     padding: spacing.large,

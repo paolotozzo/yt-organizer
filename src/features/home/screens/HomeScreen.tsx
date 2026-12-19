@@ -150,7 +150,7 @@ function HomeBriefingView() {
           <Text style={styles.subtitle}>{statusText}</Text>
         </View>
 
-        <TrialNoticeBanner />
+        <TrialNoticeBanner style={styles.trialNotice} />
 
         {briefing.channelCount === 0 ? (
           <>
@@ -355,6 +355,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.medium,
     paddingTop: spacing.small,
     paddingBottom: spacing.medium,
+  },
+  trialNotice: {
+    marginHorizontal: spacing.medium,
+    marginBottom: spacing.medium,
   },
   titleRow: {
     flexDirection: 'row',

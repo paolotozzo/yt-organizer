@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { IconButton } from '@/components/IconButton';
 import { PillButton } from '@/components/PillButton';
@@ -13,7 +13,7 @@ import { useTrialNotice } from '../useTrialNotice';
  * At the top of Home as the trial runs out and once when it is over: what changes, that nothing
  * is deleted, and the way to Pro.
  */
-export function TrialNoticeBanner() {
+export function TrialNoticeBanner({ style }: { style?: StyleProp<ViewStyle> }) {
   const { t } = useTranslation();
   const { notice, close } = useTrialNotice();
 
@@ -22,7 +22,7 @@ export function TrialNoticeBanner() {
   }
 
   return (
-    <View style={styles.banner}>
+    <View style={[styles.banner, style]}>
       <View style={styles.header}>
         <MaterialCommunityIcons name="timer-sand" size={20} color={colors.accent} />
         <Text style={styles.title} accessibilityRole="header">
@@ -41,8 +41,6 @@ export function TrialNoticeBanner() {
 const styles = StyleSheet.create({
   banner: {
     gap: spacing.small,
-    marginHorizontal: spacing.medium,
-    marginBottom: spacing.medium,
     padding: spacing.medium,
     borderRadius: 16,
     borderWidth: 1,

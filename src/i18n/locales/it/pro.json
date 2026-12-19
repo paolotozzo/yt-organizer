@@ -43,7 +43,7 @@
   "paymentPending": "Il pagamento è ancora in elaborazione. Pro si attiva appena è completato.",
   "availableAt": "VidBento Pro è disponibile su {{site}}.",
   "availableAtDetail": "Accedi lì con lo stesso account Google e Pro si attiva anche qui.",
-  "seePro": "Scopri VidBento Pro",
+  "seePro": "Ottieni VidBento Pro",
   "lockedHint": "Bloccato nel piano gratuito",
   "topicLimitReached_one": "Il piano gratuito tiene {{count}} tema. VidBento Pro non ha limiti.",
   "topicLimitReached_many": "Il piano gratuito tiene {{count}} temi. VidBento Pro non ha limiti.",
